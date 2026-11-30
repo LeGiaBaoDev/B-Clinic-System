@@ -1,5 +1,6 @@
 package com.quanlynhakhoa.ui.dialog;
 
+import java.math.BigDecimal;
 import com.quanlynhakhoa.entity.Voucher;
 import com.quanlynhakhoa.exception.BusinessException;
 import com.quanlynhakhoa.exception.DataAccessException;
@@ -18,7 +19,7 @@ class DlgVoucherTest {
     private final AtomicBoolean closed = new AtomicBoolean();
 
     private Voucher voucher() {
-        return new Voucher("VC001", "Ưu đãi cũ", true, 10, 20000,
+        return new Voucher("VC001", "Ưu đãi cũ", true, BigDecimal.valueOf(10), BigDecimal.valueOf(20000),
                 LocalDate.of(2026, 11, 1), LocalDate.of(2026, 12, 1), true);
     }
     private void create(Voucher value, boolean readOnly, Function<Voucher, Boolean> save) throws Exception {
@@ -59,7 +60,7 @@ class DlgVoucherTest {
     @Test void them_duLieuHopLe_luuNen_vaNhanMaSauLuu() throws Exception {
         create(null, false, v -> {
             assertFalse(SwingUtilities.isEventDispatchThread()); calls.incrementAndGet();
-            assertNull(v.getMaVoucher()); assertEquals(12.5, v.getGiaGiam()); assertEquals(50000, v.getGiaTriGiamToiDa());
+            assertNull(v.getMaVoucher()); assertEquals(0, new java.math.BigDecimal("12.5").compareTo(v.getGiaGiam())); assertEquals(0, new java.math.BigDecimal("50000").compareTo(v.getGiaTriGiamToiDa()));
             v.setMaVoucher("VC003"); return true;
         });
         SwingUtilities.invokeAndWait(() -> { valid(); form.btnLuu.doClick(); });
@@ -90,10 +91,10 @@ class DlgVoucherTest {
     @Test void mucToiDa_deTrong_vaLoaiTien_boQuaMucToiDa() throws Exception {
         create(null, false, v -> true);
         SwingUtilities.invokeAndWait(() -> {
-            valid(); form.txtToiDa.setText(""); assertEquals(0, form.docDuLieu().getGiaTriGiamToiDa());
+            valid(); form.txtToiDa.setText(""); assertEquals(0, new java.math.BigDecimal("0").compareTo(form.docDuLieu().getGiaTriGiamToiDa()));
             form.cboLoai.setSelectedIndex(0); form.txtGiaGiam.setText("100000"); form.txtToiDa.setText("không phải số");
             assertFalse(form.txtToiDa.isEnabled());
-            assertEquals(0, form.docDuLieu().getGiaTriGiamToiDa());
+            assertEquals(0, new java.math.BigDecimal("0").compareTo(form.docDuLieu().getGiaTriGiamToiDa()));
             assertFalse(form.docDuLieu().isLoaiGiam());
         });
     }

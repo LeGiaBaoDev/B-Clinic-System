@@ -2,15 +2,19 @@ package com.quanlynhakhoa.entity;
 
 import com.quanlynhakhoa.util.DinhDang;
 import java.util.Objects;
+import java.math.BigDecimal;
+import java.util.stream.Stream;
+import com.quanlynhakhoa.entity.enums.LoaiGTGT;
 
 public class ChiTietPhieuKham {
     private int maCTPK;
     private String trieuChung;
     private String chanDoan;
-    private double donGia;
+    private BigDecimal donGia = BigDecimal.ZERO;
     private int soLuong;
     private String donViTinh;
-    private double mucThueGTGT;
+    private BigDecimal mucThueGTGT = BigDecimal.ZERO;
+    private LoaiGTGT loaiGTGT=LoaiGTGT.KHONG_CHIU_THUE;
     private String ketQuaDieuTri;
     private PhieuKham phieuKham;
     private DichVu dichVu;
@@ -19,7 +23,7 @@ public class ChiTietPhieuKham {
     public ChiTietPhieuKham() {
     }
 
-    public ChiTietPhieuKham(int maCTPK, String trieuChung, String chanDoan, double donGia, int soLuong, String donViTinh, double mucThueGTGT, String ketQuaDieuTri, PhieuKham phieuKham, DichVu dichVu, NhanVien nhaSi) {
+    public ChiTietPhieuKham(int maCTPK, String trieuChung, String chanDoan, BigDecimal donGia, int soLuong, String donViTinh, BigDecimal mucThueGTGT, String ketQuaDieuTri, PhieuKham phieuKham, DichVu dichVu, NhanVien nhaSi) {
         setMaCTPK(maCTPK);
         setTrieuChung(trieuChung);
         setChanDoan(chanDoan);
@@ -41,6 +45,7 @@ public class ChiTietPhieuKham {
         this.soLuong = other.soLuong;
         this.donViTinh = other.donViTinh;
         this.mucThueGTGT = other.mucThueGTGT;
+        this.loaiGTGT=other.loaiGTGT;
         this.ketQuaDieuTri = other.ketQuaDieuTri;
         this.phieuKham = other.phieuKham;
         this.dichVu = other.dichVu;
@@ -77,15 +82,10 @@ public class ChiTietPhieuKham {
         this.chanDoan = DinhDang.toiDa(chanDoan, DinhDang.NOI_DUNG_TOI_DA, "Chẩn đoán");
     }
 
-    public double getDonGia() {
-        return donGia;
-    }
-
-    public void setDonGia(double donGia) {
-        if (donGia <= 0) {
-            throw new IllegalArgumentException("Đơn giá phải lớn hơn 0");
-        }
-        this.donGia = donGia;
+    public BigDecimal getDonGia() { return donGia; }
+    public void setDonGia(BigDecimal value) {
+        if(value==null || value.signum()<=0) throw new IllegalArgumentException("Đơn giá phải lớn hơn 0");
+        donGia=ChiTietHoaDon.tien(value);
     }
 
     public int getSoLuong() {
@@ -110,15 +110,22 @@ public class ChiTietPhieuKham {
         this.donViTinh = donViTinh.trim();
     }
 
-    public double getMucThueGTGT() {
+    public LoaiGTGT getLoaiGTGT() { return loaiGTGT; }
+    public void setLoaiGTGT(LoaiGTGT value) {
+        if(value==null || value==LoaiGTGT.KHONG_CHIU_THUE && mucThueGTGT.signum()!=0) throw new IllegalArgumentException("Loại GTGT không khớp thuế suất.");
+        loaiGTGT=value;
+    }
+
+    public BigDecimal getMucThueGTGT() {
         return mucThueGTGT;
     }
 
-    public void setMucThueGTGT(double mucThueGTGT) {
-        if (mucThueGTGT != 0 && mucThueGTGT != 5 && mucThueGTGT != 10) {
+    public void setMucThueGTGT(BigDecimal value) {
+        if (value == null || Stream.of(0, 5, 10).noneMatch(muc -> value.compareTo(BigDecimal.valueOf(muc)) == 0)) {
             throw new IllegalArgumentException("Mức thuế GTGT chỉ nhận 0, 5 hoặc 10");
         }
-        this.mucThueGTGT = mucThueGTGT;
+        mucThueGTGT = value;
+        if (value.signum() > 0) loaiGTGT = LoaiGTGT.CHIU_THUE;
     }
 
     public String getKetQuaDieuTri() {
@@ -160,18 +167,6 @@ public class ChiTietPhieuKham {
             throw new IllegalArgumentException("Phải có nha sĩ chỉ định");
         }
         this.nhaSi = nhaSi;
-    }
-
-    public double getThanhTien() {
-        return soLuong * donGia;
-    }
-
-    public double getTienThue() {
-        return Math.round(getThanhTien() * mucThueGTGT / 100);
-    }
-
-    public double getThanhTienSauThue() {
-        return getThanhTien() + getTienThue();
     }
 
     @Override

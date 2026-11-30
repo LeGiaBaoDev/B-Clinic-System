@@ -1,5 +1,6 @@
 package com.quanlynhakhoa.ui.panel;
 
+import java.math.BigDecimal;
 import com.formdev.flatlaf.FlatLightLaf;
 import com.quanlynhakhoa.entity.*;
 import com.quanlynhakhoa.entity.enums.VaiTro;
@@ -32,7 +33,7 @@ class PnlVoucherTest {
     private boolean confirmed = true;
 
     @BeforeEach void setup() {
-        NhanVien nv = new NhanVien("NV001", "Người kiểm thử", true, "0900000001", "test@example.com", "Quản lý");
+        NhanVien nv = new NhanVien("QL001", "Người kiểm thử", true, "0900000001", "test@example.com", "Quản lý");
         SessionManager.getInstance().login(new TaiKhoan("TK001", "test.quanly", "x", VaiTro.QUANLY, true, nv));
         data.add(voucher("VC001", "Chăm sóc nụ cười", true, 10, DAY.minusDays(2), DAY.plusDays(10), true));
         data.add(voucher("VC002", "Khách hàng mới", false, 100000, DAY.minusDays(2), DAY.plusDays(10), true));
@@ -45,7 +46,7 @@ class PnlVoucherTest {
         SessionManager.getInstance().logout();
     }
     private static Voucher voucher(String id, String name, boolean percent, double value, LocalDate start, LocalDate end, boolean active) {
-        return new Voucher(id, name, percent, value, percent ? 50000 : 0, start, end, active);
+        return new Voucher(id, name, percent, BigDecimal.valueOf(value), BigDecimal.valueOf(percent ? 50000 : 0), start, end, active);
     }
     private void create(Supplier<PnlVoucher.DuLieu> source) throws Exception {
         SwingUtilities.invokeAndWait(() -> panel = new PnlVoucher(source, v -> true, v -> {

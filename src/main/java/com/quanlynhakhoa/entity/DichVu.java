@@ -1,6 +1,7 @@
 package com.quanlynhakhoa.entity;
 
 import java.util.Objects;
+import java.math.BigDecimal;
 
 public class DichVu {
     /** Khớp cột DichVu.tenDV NVARCHAR(150). */
@@ -8,23 +9,13 @@ public class DichVu {
 
     private String maDV;
     private String tenDV;
-    private double donGia;
+    private BigDecimal donGia = BigDecimal.ZERO;
     private int thoiLuong;
     private String loTrinhDichVu;
     private boolean trangThai = true;
     private LoaiDichVu loaiDichVu;
 
     public DichVu() {
-    }
-
-    public DichVu(String maDV, String tenDV, double donGia, int thoiLuong, String loTrinhDichVu, boolean trangThai, LoaiDichVu loaiDichVu) {
-        setMaDV(maDV);
-        setTenDV(tenDV);
-        setDonGia(donGia);
-        setThoiLuong(thoiLuong);
-        setLoTrinhDichVu(loTrinhDichVu);
-        setTrangThai(trangThai);
-        setLoaiDichVu(loaiDichVu);
     }
 
     public DichVu(DichVu other) {
@@ -35,6 +26,16 @@ public class DichVu {
         this.loTrinhDichVu = other.loTrinhDichVu;
         this.trangThai = other.trangThai;
         this.loaiDichVu = other.loaiDichVu;
+    }
+
+    public DichVu(String maDV, String tenDV, BigDecimal donGia, int thoiLuong, String loTrinhDichVu, boolean trangThai, LoaiDichVu loaiDichVu) {
+        setMaDV(maDV);
+        setTenDV(tenDV);
+        setDonGia(donGia);
+        setThoiLuong(thoiLuong);
+        setLoTrinhDichVu(loTrinhDichVu);
+        setTrangThai(trangThai);
+        setLoaiDichVu(loaiDichVu);
     }
 
     public String getMaDV() {
@@ -62,15 +63,10 @@ public class DichVu {
         this.tenDV = tenDV.trim();
     }
 
-    public double getDonGia() {
-        return donGia;
-    }
-
-    public void setDonGia(double donGia) {
-        if (donGia <= 0) {
-            throw new IllegalArgumentException("Đơn giá phải lớn hơn 0");
-        }
-        this.donGia = donGia;
+    public BigDecimal getDonGia() { return donGia; }
+    public void setDonGia(BigDecimal value) {
+        if(value==null || value.signum()<=0) throw new IllegalArgumentException("Đơn giá phải lớn hơn 0");
+        donGia=ChiTietHoaDon.tien(value);
     }
 
     public int getThoiLuong() {

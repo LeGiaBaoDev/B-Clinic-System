@@ -1,5 +1,6 @@
 package com.quanlynhakhoa.ui.panel;
 
+import java.math.BigDecimal;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.quanlynhakhoa.entity.DichVu;
@@ -16,7 +17,7 @@ import org.junit.jupiter.api.Test;
 
 class PnlCapNhatDichVuTest {
 
-    private final DichVu caoVoi = new DichVu("DV001", "Cạo vôi răng", 300_000, 30,
+    private final DichVu caoVoi = new DichVu("DV001", "Cạo vôi răng", BigDecimal.valueOf(300_000), 30,
             "Buổi 1: cạo vôi", true, new LoaiDichVu("LDV01", LoaiDichVu.DIEU_TRI, MucThue.THUE_0));
     private PnlCapNhatDichVu trang;
     private final AtomicReference<DichVu> daGui = new AtomicReference<>();
@@ -120,9 +121,9 @@ class PnlCapNhatDichVuTest {
         assertTrue(ngoaiEdt.get());
         assertEquals("DV001", gui.getMaDV(), "Đúng mã để DAO cập nhật đúng dòng");
         assertEquals("Cạo vôi răng siêu âm", gui.getTenDV());
-        assertEquals(350_000, gui.getDonGia());
+        assertEquals(0, new java.math.BigDecimal("350000").compareTo(gui.getDonGia()));
         assertNull(gui.getLoTrinhDichVu(), "Lộ trình để trống -> lưu NULL");
-        assertEquals(300_000, caoVoi.getDonGia(), "Không sửa đối tượng đang hiện trên bảng");
+        assertEquals(0, new java.math.BigDecimal("300000").compareTo(caoVoi.getDonGia()), "Không sửa đối tượng đang hiện trên bảng");
     }
 
     @Test

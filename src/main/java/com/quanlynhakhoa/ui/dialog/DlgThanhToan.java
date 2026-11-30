@@ -45,8 +45,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
-import java.util.TreeMap;
 import java.util.concurrent.ExecutionException;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -136,7 +134,6 @@ public class DlgThanhToan extends JDialog {
 
     private BigDecimal tongHang = BigDecimal.ZERO;
     private BigDecimal tongThue = BigDecimal.ZERO;
-    private BigDecimal tongTruocGiam = BigDecimal.ZERO;
     private BigDecimal tienGiam = BigDecimal.ZERO;
     private BigDecimal tongThanhToan = BigDecimal.ZERO;
     private boolean daThanhToan;
@@ -519,7 +516,7 @@ public class DlgThanhToan extends JDialog {
                     for (DongThanhToan d : dsDong) {
                         modelDong.addRow(new Object[]{
                             d.tenDV(), d.donViTinh(), d.soLuong(), money(d.donGia()),
-                            nhanThue(d.mucThueGTGT()), money(d.thanhTien().add(d.tienThue()))});
+                            nhanThue(d.mucThueGTGT()), money(HoaDonDAO.tinhSauThue(d))});
                     }
                     cboVoucher.removeAllItems();
                     cboVoucher.addItem(new LuaChonVoucher("Không áp dụng", null));
@@ -566,37 +563,21 @@ public class DlgThanhToan extends JDialog {
         if (dangTai || dsDong.isEmpty()) {
             return;
         }
-        tongHang = BigDecimal.ZERO;
-        tongThue = BigDecimal.ZERO;
-        Map<Integer, BigDecimal> nhomThue = new TreeMap<>();
-        for (DongThanhToan d : dsDong) {
-            tongHang = tongHang.add(d.thanhTien());
-            tongThue = tongThue.add(d.tienThue());
-            int thue = d.mucThueGTGT().intValueExact();
-            nhomThue.merge(thue, d.thanhTien(), BigDecimal::add);
-        }
-        tongTruocGiam = tongHang.add(tongThue);
         LuaChonVoucher lc = (LuaChonVoucher) cboVoucher.getSelectedItem();
         Voucher vc = lc == null ? null : lc.voucher();
         if (vc == null && hoaDon.getVoucher() != null) {
             vc = hoaDon.getVoucher();
         }
-        tienGiam = vc == null ? BigDecimal.ZERO
-                : HoaDonDAO.tinhTienGiam(vc, tongTruocGiam);
-        tongThanhToan = tongTruocGiam.subtract(tienGiam).max(BigDecimal.ZERO);
-
-        BigDecimal kct = nhomThue.getOrDefault(0, BigDecimal.ZERO);
-        BigDecimal base5 = nhomThue.getOrDefault(5, BigDecimal.ZERO);
-        BigDecimal base10 = nhomThue.getOrDefault(10, BigDecimal.ZERO);
-        BigDecimal thue5 = base5.multiply(BigDecimal.valueOf(5))
-                .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
-        BigDecimal thue10 = base10.multiply(BigDecimal.valueOf(10))
-                .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
+        HoaDonDAO.TomTatThanhToan tomTat = HoaDonDAO.tinhTomTat(dsDong, vc);
+        tongHang = tomTat.tienHang();
+        tongThue = tomTat.tienThue();
+        tienGiam = tomTat.tienGiam();
+        tongThanhToan = tomTat.tongThanhToan();
         lblTongHang.setText(money(tongHang));
         lblTongThue.setText(money(tongThue));
-        lblKCT.setText("KCT: " + money(kct));
-        lblThue5.setText("Thuế 5%: " + money(thue5));
-        lblThue10.setText("Thuế 10%: " + money(thue10));
+        lblKCT.setText("KCT: " + money(tomTat.doanhSoKCT()));
+        lblThue5.setText("Thuế 5%: " + money(tomTat.thue5()));
+        lblThue10.setText("Thuế 10%: " + money(tomTat.thue10()));
         lblGiam.setText(tienGiam.signum() > 0 ? "-" + money(tienGiam) : "0 đ");
         lblGiam.setForeground(tienGiam.signum() > 0 ? GREEN : TEXT);
         lblTong.setText(money(tongThanhToan));
@@ -634,7 +615,7 @@ public class DlgThanhToan extends JDialog {
             lblTienThoi.setText("—");
             return;
         }
-        BigDecimal thoi = khachDua.subtract(tongThanhToan);
+        BigDecimal thoi = HoaDonDAO.tinhTienThoi(khachDua, tongThanhToan);
         if (thoi.signum() < 0) {
             lblTienThoi.setForeground(RED);
             lblTienThoi.setText("Thiếu " + money(thoi.abs()));
@@ -846,7 +827,7 @@ public class DlgThanhToan extends JDialog {
                     + " · " + escape(d.donViTinh()) + "</html>");
             trai.setFont(font(9));
             trai.setForeground(TEXT);
-            JLabel phai = new JLabel(money(d.thanhTien().add(d.tienThue())));
+            JLabel phai = new JLabel(money(HoaDonDAO.tinhSauThue(d)));
             phai.setFont(font(10));
             phai.setForeground(TEXT);
             dong.add(trai, BorderLayout.CENTER);
@@ -867,7 +848,7 @@ public class DlgThanhToan extends JDialog {
             khachDua = tongThanhToan;
         }
         phieu.add(dongTien("Tiền khách đưa", money(khachDua), false));
-        phieu.add(dongTien("Tiền thối", money(khachDua.subtract(tongThanhToan).max(BigDecimal.ZERO)), false));
+        phieu.add(dongTien("Tiền thối", money(HoaDonDAO.tinhTienThoi(khachDua, tongThanhToan).max(BigDecimal.ZERO)), false));
         phieu.add(Box.createVerticalStrut(18));
 
         JPanel ky = new JPanel(new GridLayout(1, 2, 30, 0));

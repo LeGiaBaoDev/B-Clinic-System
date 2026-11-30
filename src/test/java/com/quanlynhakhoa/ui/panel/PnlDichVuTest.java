@@ -1,5 +1,6 @@
 package com.quanlynhakhoa.ui.panel;
 
+import java.math.BigDecimal;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.quanlynhakhoa.entity.DichVu;
@@ -28,8 +29,8 @@ class PnlDichVuTest {
     private final List<DieuKien> daGoi = new ArrayList<>();
     private final LoaiDichVu dieuTri = new LoaiDichVu("LDV01", LoaiDichVu.DIEU_TRI, MucThue.THUE_0);
     private final LoaiDichVu thamMy = new LoaiDichVu("LDV03", LoaiDichVu.THAM_MY, MucThue.THUE_10);
-    private final DichVu caoVoi = new DichVu("DV001", "Cạo vôi răng", 300_000, 30, null, true, dieuTri);
-    private final DichVu niengRang = new DichVu("DV002", "Niềng răng <mắc cài>", 25_000_000, 60,
+    private final DichVu caoVoi = new DichVu("DV001", "Cạo vôi răng", BigDecimal.valueOf(300_000), 30, null, true, dieuTri);
+    private final DichVu niengRang = new DichVu("DV002", "Niềng răng <mắc cài>", BigDecimal.valueOf(25_000_000), 60,
             "Buổi 1 khám\nBuổi 2 gắn mắc cài sau 7 ngày", false, thamMy);
 
     @AfterEach
@@ -148,7 +149,7 @@ class PnlDichVuTest {
     void phanTrang_10DongMoiTrang_quaTrangSau() throws Exception {
         List<DichVu> muoiHai = new ArrayList<>();
         for (int i = 1; i <= 12; i++) {
-            muoiHai.add(new DichVu(String.format("DV%03d", i), "Dịch vụ " + i, 100_000, 15, null, true, dieuTri));
+            muoiHai.add(new DichVu(String.format("DV%03d", i), "Dịch vụ " + i, BigDecimal.valueOf(100_000), 15, null, true, dieuTri));
         }
         taoPanel((k, t, m) -> muoiHai);
         taiVaCho("12 dịch vụ");
@@ -224,7 +225,7 @@ class PnlDichVuTest {
 
     @Test
     void nutThemDichVu_chiHienVoiQuanLy() throws Exception {
-        NhanVien nv = new NhanVien("NV001", "Người dùng thử", true, "0912345678", "thu@example.com", "Thử");
+        NhanVien nv = new NhanVien("QL001", "Người dùng thử", true, "0912345678", "thu@example.com", "Thử");
         try {
             for (VaiTro vaiTro : VaiTro.values()) {
                 SessionManager.getInstance().login(new TaiKhoan("TK001", "tk.kiemthu", "x", vaiTro, true, nv));
@@ -243,7 +244,7 @@ class PnlDichVuTest {
 
     @Test
     void nhanDup_quanLyMoTrangChinhSua_dichVuNgungThiBao_huyThiVeDanhSach() throws Exception {
-        NhanVien nv = new NhanVien("NV001", "Người dùng thử", true, "0912345678", "thu@example.com", "Thử");
+        NhanVien nv = new NhanVien("QL001", "Người dùng thử", true, "0912345678", "thu@example.com", "Thử");
         try {
             SessionManager.getInstance().login(new TaiKhoan("TK001", "tk.kiemthu", "x", VaiTro.QUANLY, true, nv));
             taoPanel((k, t, m) -> List.of(caoVoi, niengRang));
@@ -337,7 +338,7 @@ class PnlDichVuTest {
     }
 
     private void dangNhap(VaiTro vaiTro) {
-        NhanVien nv = new NhanVien("NV001", "Người dùng thử", true, "0912345678", "thu@example.com", "Thử");
+        NhanVien nv = new NhanVien("QL001", "Người dùng thử", true, "0912345678", "thu@example.com", "Thử");
         SessionManager.getInstance().login(new TaiKhoan("TK001", "tk.kiemthu", "x", vaiTro, true, nv));
     }
 
@@ -459,7 +460,7 @@ class PnlDichVuTest {
     void tenMucThue_thue0HienKct() {
         assertEquals("KCT", PnlDichVu.tenMucThue(MucThue.THUE_0));
         assertEquals("5%", PnlDichVu.tenMucThue(MucThue.THUE_5));
-        assertEquals("1.250.000 ₫", PnlDichVu.dinhDangTien(1_250_000));
+        assertEquals("1.250.000 ₫", PnlDichVu.dinhDangTien(BigDecimal.valueOf(1_250_000)));
     }
 
     private JTable bang() {

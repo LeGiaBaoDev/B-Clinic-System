@@ -44,10 +44,10 @@ class DlgChiTietHoaDonTest {
     private static HoaDon hoaDon(boolean daTra, Voucher voucher, double giam) {
         PhieuKham pk = new PhieuKham("PK261016018", LAP.minusMinutes(40), TrangThaiPhieuKham.HOAN_TAT,
                 null, new HoSoBenhAn(null, null, KHACH), null, null);
-        NhanVien thuNgan = new NhanVien("NV003", "Nguyễn Thảo Linh", false, "0398682232", "letan@example.com", "Lễ tân");
+        NhanVien thuNgan = new NhanVien("LT001", "Nguyễn Thảo Linh", false, "0398682232", "letan@example.com", "Lễ tân");
         return daTra
-                ? new HoaDon("HD261016042", LAP, true, HoaDon.CHUYEN_KHOAN, LAP.plusMinutes(12), giam, pk, voucher, thuNgan)
-                : new HoaDon("HD261016042", LAP, false, null, null, giam, pk, voucher, null);
+                ? new HoaDon("HD261016042", LAP, true, HoaDon.CHUYEN_KHOAN, LAP.plusMinutes(12), BigDecimal.valueOf(giam), pk, voucher, thuNgan)
+                : new HoaDon("HD261016042", LAP, false, null, null, BigDecimal.valueOf(giam), pk, voucher, null);
     }
 
     private static final List<DongThanhToan> DONG = List.of(
@@ -70,7 +70,7 @@ class DlgChiTietHoaDonTest {
     void daThanhToan_hienDuThongTin_tongTien_vaThanhToan() throws Exception {
         AtomicBoolean ngoaiEdt = new AtomicBoolean();
         AtomicReference<String> maPKDaHoi = new AtomicReference<>();
-        Voucher vc = new Voucher("VC001", "Khai trương giảm 10%", true, 10, 500_000,
+        Voucher vc = new Voucher("VC001", "Khai trương giảm 10%", true, BigDecimal.valueOf(10), BigDecimal.valueOf(500_000),
                 LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 31), true);
         tao(ma -> {
             ngoaiEdt.set(!SwingUtilities.isEventDispatchThread());

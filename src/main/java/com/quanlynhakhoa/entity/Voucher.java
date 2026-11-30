@@ -2,29 +2,19 @@ package com.quanlynhakhoa.entity;
 
 import java.time.LocalDate;
 import java.util.Objects;
+import java.math.BigDecimal;
 
 public class Voucher {
     private String maVoucher;
     private String tenVoucher;
     private boolean loaiGiam;
-    private double giaGiam;
-    private double giaTriGiamToiDa;
+    private BigDecimal giaGiam = BigDecimal.ZERO;
+    private BigDecimal giaTriGiamToiDa = BigDecimal.ZERO;
     private LocalDate ngayBatDau;
     private LocalDate ngayKetThuc;
     private boolean trangThai = true;
 
     public Voucher() {
-    }
-
-    public Voucher(String maVoucher, String tenVoucher, boolean loaiGiam, double giaGiam, double giaTriGiamToiDa, LocalDate ngayBatDau, LocalDate ngayKetThuc, boolean trangThai) {
-        setMaVoucher(maVoucher);
-        setTenVoucher(tenVoucher);
-        setLoaiGiam(loaiGiam);
-        setGiaGiam(giaGiam);
-        setGiaTriGiamToiDa(giaTriGiamToiDa);
-        setNgayBatDau(ngayBatDau);
-        setNgayKetThuc(ngayKetThuc);
-        setTrangThai(trangThai);
     }
 
     public Voucher(Voucher other) {
@@ -36,6 +26,17 @@ public class Voucher {
         this.ngayBatDau = other.ngayBatDau;
         this.ngayKetThuc = other.ngayKetThuc;
         this.trangThai = other.trangThai;
+    }
+
+    public Voucher(String maVoucher, String tenVoucher, boolean loaiGiam, BigDecimal giaGiam, BigDecimal giaTriGiamToiDa, LocalDate ngayBatDau, LocalDate ngayKetThuc, boolean trangThai) {
+        setMaVoucher(maVoucher);
+        setTenVoucher(tenVoucher);
+        setLoaiGiam(loaiGiam);
+        setGiaGiam(giaGiam);
+        setGiaTriGiamToiDa(giaTriGiamToiDa);
+        setNgayBatDau(ngayBatDau);
+        setNgayKetThuc(ngayKetThuc);
+        setTrangThai(trangThai);
     }
 
     public String getMaVoucher() {
@@ -65,32 +66,23 @@ public class Voucher {
     }
 
     public void setLoaiGiam(boolean loaiGiam) {
-        if (loaiGiam && giaGiam > 100) {
+        if (loaiGiam && giaGiam.compareTo(BigDecimal.valueOf(100)) > 0) {
             throw new IllegalArgumentException("Giá trị giảm phần trăm không được vượt quá 100");
         }
         this.loaiGiam = loaiGiam;
     }
 
-    public double getGiaGiam() {
-        return giaGiam;
+    public BigDecimal getGiaGiam() { return giaGiam; }
+    public void setGiaGiam(BigDecimal value) {
+        if(value==null || value.signum()<=0 || loaiGiam && value.compareTo(BigDecimal.valueOf(100))>0) throw new IllegalArgumentException("Giá trị giảm không hợp lệ");
+        giaGiam=ChiTietHoaDon.tien(value);
     }
 
-    public void setGiaGiam(double giaGiam) {
-        if (!Double.isFinite(giaGiam) || giaGiam <= 0 || (loaiGiam && giaGiam > 100)) {
-            throw new IllegalArgumentException("Giá trị giảm không hợp lệ");
-        }
-        this.giaGiam = giaGiam;
-    }
-
-    public double getGiaTriGiamToiDa() {
-        return giaTriGiamToiDa;
-    }
-
-    public void setGiaTriGiamToiDa(double giaTriGiamToiDa) {
-        if (!Double.isFinite(giaTriGiamToiDa) || giaTriGiamToiDa < 0) {
-            throw new IllegalArgumentException("Giá trị giảm tối đa không được âm");
-        }
-        this.giaTriGiamToiDa = giaTriGiamToiDa;
+    /** 0 nghĩa là không giới hạn; null được coi là 0. */
+    public BigDecimal getGiaTriGiamToiDa() { return giaTriGiamToiDa; }
+    public void setGiaTriGiamToiDa(BigDecimal value) {
+        if(value!=null && value.signum()<0) throw new IllegalArgumentException("Giá trị giảm tối đa không được âm");
+        giaTriGiamToiDa=ChiTietHoaDon.tien(value==null?BigDecimal.ZERO:value);
     }
 
     public LocalDate getNgayBatDau() {
@@ -125,17 +117,6 @@ public class Voucher {
 
     public boolean kiemTraHieuLuc(LocalDate ngay) {
         return trangThai && !ngay.isBefore(ngayBatDau) && !ngay.isAfter(ngayKetThuc);
-    }
-
-    public double tinhTienGiam(double tongTien) {
-        if (tongTien <= 0) {
-            return 0;
-        }
-        double giam = loaiGiam ? Math.round(tongTien * giaGiam / 100) : giaGiam;
-        if (loaiGiam && giaTriGiamToiDa > 0) {
-            giam = Math.min(giam, giaTriGiamToiDa);
-        }
-        return Math.min(giam, tongTien);
     }
 
     @Override

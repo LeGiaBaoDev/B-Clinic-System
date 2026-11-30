@@ -1,5 +1,6 @@
 package com.quanlynhakhoa.ui.panel;
 
+import java.math.BigDecimal;
 import com.quanlynhakhoa.dao.DichVuDAO;
 import com.quanlynhakhoa.entity.DichVu;
 import com.quanlynhakhoa.entity.LoaiDichVu;
@@ -324,7 +325,7 @@ public class PnlDichVu extends JPanel {
             public Component getTableCellRendererComponent(JTable table, Object value, boolean selected,
                     boolean focus, int row, int column) {
                 Object hienThi = switch (table.convertColumnIndexToModel(column)) {
-                    case COT_DON_GIA -> value instanceof Number n ? dinhDangTien(n.doubleValue()) : value;
+                    case COT_DON_GIA -> value instanceof BigDecimal gia ? dinhDangTien(gia) : value;
                     case COT_THOI_LUONG -> value == null ? null : value + " phút";
                     default -> value;
                 };
@@ -887,7 +888,7 @@ public class PnlDichVu extends JPanel {
         };
     }
 
-    static String dinhDangTien(double soTien) {
+    static String dinhDangTien(BigDecimal soTien) {
         DecimalFormat format = new DecimalFormat("#,##0", DecimalFormatSymbols.getInstance(Locale.of("vi", "VN")));
         return format.format(soTien) + " ₫";
     }

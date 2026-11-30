@@ -11,7 +11,6 @@ import com.quanlynhakhoa.ui.panel.PnlBaoCao.Ky;
 import static com.quanlynhakhoa.ui.component.UiConstants.*;
 import java.awt.*;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.time.DayOfWeek;
@@ -19,7 +18,6 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -250,8 +248,7 @@ public class PnlDoanhThuKy {
         if (truoc == null || sau == null || truoc.signum() == 0) {
             return "—";
         }
-        BigDecimal pt = sau.subtract(truoc).multiply(BigDecimal.valueOf(100))
-                .divide(truoc.abs(), 1, RoundingMode.HALF_UP);
+        BigDecimal pt = ThongKeDoanhThuDAO.tinhPhanTramThayDoi(truoc, sau);
         DecimalFormat f = new DecimalFormat("0.0", DecimalFormatSymbols.getInstance(Locale.of("vi", "VN")));
         String chu = f.format(pt.abs()) + "%";
         return pt.signum() > 0 ? "+" + chu : pt.signum() < 0 ? "−" + chu : chu;
@@ -298,34 +295,23 @@ public class PnlDoanhThuKy {
         switch (ky) {
             case NGAY -> kq.add(new Cot(nay.tu().format(NGAY_DAY_DU), tongNay, tongTruoc));
             case TUAN -> {
-                BigDecimal[] theoThu = mangKhong(7);
-                for (DoanhThuMotNgay d : ngay) {
-                    int i = d.ngay().getDayOfWeek().getValue() - 1;
-                    theoThu[i] = theoThu[i].add(d.thucNhan());
-                }
+                BigDecimal[] theoThu = ThongKeDoanhThuDAO.tinhTongTheoCot(ngay, 7,
+                        d -> d.getDayOfWeek().getValue() - 1);
                 for (int i = 0; i < 7; i++) {
                     kq.add(new Cot(THU[i], theoThu[i], BigDecimal.ZERO));
                 }
             }
             case THANG -> {
-                BigDecimal[] theoThang = mangKhong(12);
-                for (DoanhThuMotNgay d : ngay) {
-                    int i = d.ngay().getMonthValue() - 1;
-                    theoThang[i] = theoThang[i].add(d.thucNhan());
-                }
+                BigDecimal[] theoThang = ThongKeDoanhThuDAO.tinhTongTheoCot(ngay, 12,
+                        d -> d.getMonthValue() - 1);
                 for (int i = 0; i < 12; i++) {
                     kq.add(new Cot("Th" + (i + 1), theoThang[i], BigDecimal.ZERO));
                 }
             }
             case NAM -> {
                 int namDau = nay.tu().getYear() - SO_NAM_BIEU_DO + 1;
-                BigDecimal[] theoNam = mangKhong(SO_NAM_BIEU_DO);
-                for (DoanhThuMotNgay d : ngay) {
-                    int i = d.ngay().getYear() - namDau;
-                    if (i >= 0 && i < SO_NAM_BIEU_DO) {
-                        theoNam[i] = theoNam[i].add(d.thucNhan());
-                    }
-                }
+                BigDecimal[] theoNam = ThongKeDoanhThuDAO.tinhTongTheoCot(ngay, SO_NAM_BIEU_DO,
+                        d -> d.getYear() - namDau);
                 for (int i = 0; i < SO_NAM_BIEU_DO; i++) {
                     kq.add(new Cot(String.valueOf(namDau + i), theoNam[i], BigDecimal.ZERO));
                 }
@@ -333,12 +319,6 @@ public class PnlDoanhThuKy {
             case KHOANG -> kq.addAll(gopCot(ngay, List.of(), nay.soNgay()));
         }
         return kq;
-    }
-
-    private static BigDecimal[] mangKhong(int n) {
-        BigDecimal[] a = new BigDecimal[n];
-        Arrays.fill(a, BigDecimal.ZERO);
-        return a;
     }
 
     /** Chú thích màu đậm: ngày đang xem, tuần (thứ Hai → CN), năm, các năm hoặc khoảng ngày. */
@@ -403,11 +383,7 @@ public class PnlDoanhThuKy {
     }
 
     private static BigDecimal cong(List<DoanhThuMotNgay> ds, int tu, int den) {
-        BigDecimal tong = BigDecimal.ZERO;
-        for (int i = tu; i < Math.min(den, ds.size()); i++) {
-            tong = tong.add(ds.get(i).thucNhan());
-        }
-        return tong;
+        return ThongKeDoanhThuDAO.tinhTongDoan(ds, tu, den);
     }
 
     /** "12/10 – 16/10/2026"; một ngày thì "16/10/2026". */

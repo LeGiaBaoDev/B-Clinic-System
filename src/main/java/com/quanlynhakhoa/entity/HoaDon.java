@@ -1,9 +1,11 @@
 package com.quanlynhakhoa.entity;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
+import java.util.ArrayList;
+import java.math.BigDecimal;
+import com.quanlynhakhoa.entity.enums.TrangThaiThanhToan;
 
 public class HoaDon {
     public static final String TIEN_MAT = "Tiền mặt";
@@ -14,7 +16,17 @@ public class HoaDon {
     private boolean trangThai;
     private String hinhThucThanhToan;
     private LocalDateTime ngayThanhToan;
-    private double tongKhuyenMai;
+    private BigDecimal tongKhuyenMai = BigDecimal.ZERO;
+    private KhachHang khachHang;
+    private String tenKhachHang;
+    private String sdtKhachHang;
+    private String diaChiKhachHang;
+    private BigDecimal tongTienHang = BigDecimal.ZERO;
+    private BigDecimal tongThueGTGT = BigDecimal.ZERO;
+    private BigDecimal tongThanhToan = BigDecimal.ZERO;
+    private BigDecimal tongDaThu = BigDecimal.ZERO;
+    private final List<ChiTietHoaDon> chiTiet = new ArrayList<>();
+    private final List<PhieuThu> phieuThu = new ArrayList<>();
     private PhieuKham phieuKham;
     private Voucher voucher;
     private NhanVien thuNgan;
@@ -22,16 +34,16 @@ public class HoaDon {
     public HoaDon() {
     }
 
-    public HoaDon(String maHD, LocalDateTime ngayLap, boolean trangThai, String hinhThucThanhToan, LocalDateTime ngayThanhToan, double tongKhuyenMai, PhieuKham phieuKham, Voucher voucher, NhanVien thuNgan) {
+    public HoaDon(String maHD, LocalDateTime ngayLap, boolean trangThai, String hinhThucThanhToan, LocalDateTime ngayThanhToan, BigDecimal tongKhuyenMai, PhieuKham phieuKham, Voucher voucher, NhanVien thuNgan) {
         setMaHD(maHD);
         setNgayLap(ngayLap);
-        setTrangThai(trangThai);
         setHinhThucThanhToan(hinhThucThanhToan);
         setNgayThanhToan(ngayThanhToan);
         setTongKhuyenMai(tongKhuyenMai);
         setPhieuKham(phieuKham);
         setVoucher(voucher);
         setThuNgan(thuNgan);
+        setTrangThai(trangThai);
     }
 
     public HoaDon(HoaDon other) {
@@ -44,6 +56,12 @@ public class HoaDon {
         this.phieuKham = other.phieuKham;
         this.voucher = other.voucher;
         this.thuNgan = other.thuNgan;
+        this.khachHang=other.khachHang; this.tenKhachHang=other.tenKhachHang;
+        this.sdtKhachHang=other.sdtKhachHang; this.diaChiKhachHang=other.diaChiKhachHang;
+        this.tongTienHang=other.tongTienHang; this.tongThueGTGT=other.tongThueGTGT;
+        this.tongThanhToan=other.tongThanhToan; this.tongDaThu=other.tongDaThu;
+        for(ChiTietHoaDon d:other.chiTiet) this.chiTiet.add(new ChiTietHoaDon(d));
+        for(PhieuThu p:other.phieuThu) this.phieuThu.add(new PhieuThu(p));
     }
 
     public String getMaHD() {
@@ -106,15 +124,10 @@ public class HoaDon {
         this.ngayThanhToan = ngayThanhToan;
     }
 
-    public double getTongKhuyenMai() {
-        return tongKhuyenMai;
-    }
+    public BigDecimal getTongKhuyenMai() { return tongKhuyenMai; }
 
-    public void setTongKhuyenMai(double tongKhuyenMai) {
-        if (tongKhuyenMai < 0) {
-            throw new IllegalArgumentException("Tổng khuyến mãi không được âm");
-        }
-        this.tongKhuyenMai = tongKhuyenMai;
+    public void setTongKhuyenMai(BigDecimal value) {
+        kiemTraChuaThu(); tongKhuyenMai=ChiTietHoaDon.tien(value);
     }
 
     public PhieuKham getPhieuKham() {
@@ -144,24 +157,6 @@ public class HoaDon {
         this.thuNgan = thuNgan;
     }
 
-    public double tinhTongTien(List<ChiTietPhieuKham> dsChiTiet) {
-        return Math.max(0, PhieuKham.tinhTongChiPhi(dsChiTiet) - tongKhuyenMai);
-    }
-
-    public void apDungVoucher(Voucher v, List<ChiTietPhieuKham> dsChiTiet, LocalDate ngay) {
-        if (trangThai) {
-            throw new IllegalStateException("Hóa đơn đã thanh toán");
-        }
-        if (voucher != null) {
-            throw new IllegalStateException("Mỗi hóa đơn chỉ được áp dụng 1 voucher");
-        }
-        if (!v.kiemTraHieuLuc(ngay)) {
-            throw new IllegalArgumentException("Voucher đã hết hiệu lực");
-        }
-        this.voucher = v;
-        setTongKhuyenMai(v.tinhTienGiam(PhieuKham.tinhTongChiPhi(dsChiTiet)));
-    }
-
     public void thanhToan(String hinhThuc, NhanVien thuNganXacNhan) {
         if (trangThai) {
             throw new IllegalStateException("Hóa đơn đã được thanh toán");
@@ -178,11 +173,74 @@ public class HoaDon {
         this.trangThai = true;
     }
 
-    public static double tinhTienThoi(double tongTien, double soTienKhachDua) {
-        if (soTienKhachDua < tongTien) {
-            throw new IllegalArgumentException("Số tiền khách đưa chưa đủ");
+    public KhachHang getKhachHang() { return khachHang; }
+    public void setKhachHang(KhachHang value) { kiemTraChuaThu();khachHang=Objects.requireNonNull(value,"Thiếu khách hàng."); }
+    public String getTenKhachHang() { return tenKhachHang; }
+    public void setTenKhachHang(String value) { kiemTraChuaThu();tenKhachHang=banChup(value,100,true); }
+    public String getSdtKhachHang() { return sdtKhachHang; }
+    public void setSdtKhachHang(String value) { kiemTraChuaThu();sdtKhachHang=banChup(value,15,true); }
+    public String getDiaChiKhachHang() { return diaChiKhachHang; }
+    public void setDiaChiKhachHang(String value) { kiemTraChuaThu();diaChiKhachHang=banChup(value,255,false); }
+    public void chotKhachHang(KhachHang value) {
+        kiemTraChuaThu();Objects.requireNonNull(value,"Thiếu khách hàng.");
+        String ten=banChup(value.getTenKH(),100,true), sdt=banChup(value.getSdt(),15,true);
+        String diaChi=banChup(value.getDiaChi(),255,false);
+        khachHang=value;tenKhachHang=ten;sdtKhachHang=sdt;diaChiKhachHang=diaChi;
+    }
+    public BigDecimal getTongTienHang() { return tongTienHang; }
+    public BigDecimal getTongThueGTGT() { return tongThueGTGT; }
+    public BigDecimal getTongThanhToan() { return tongThanhToan; }
+    public BigDecimal getTongDaThu() { return tongDaThu; }
+    public TrangThaiThanhToan getTrangThaiThanhToan() {
+        if(trangThai) return TrangThaiThanhToan.DA_THANH_TOAN;
+        return tongDaThu.signum()>0?TrangThaiThanhToan.THANH_TOAN_MOT_PHAN:TrangThaiThanhToan.CHUA_THANH_TOAN;
+    }
+    public List<ChiTietHoaDon> getChiTiet() { return chiTiet.stream().map(ChiTietHoaDon::new).toList(); }
+    public List<PhieuThu> getPhieuThu() { return phieuThu.stream().map(PhieuThu::new).toList(); }
+    /** Nhận các tổng do HoaDonDAO tính. */
+    public void chotChiTiet(List<ChiTietHoaDon> ds, BigDecimal hang, BigDecimal thue, BigDecimal giam, BigDecimal tong) {
+        kiemTraChuaThu();
+        List<ChiTietHoaDon> banSao=ds.stream().map(ChiTietHoaDon::new).toList();
+        hang=ChiTietHoaDon.tien(hang);thue=ChiTietHoaDon.tien(thue);giam=ChiTietHoaDon.tien(giam);
+        tong=ChiTietHoaDon.tien(tong);
+        chiTiet.clear();chiTiet.addAll(banSao);
+        tongTienHang=hang;tongThueGTGT=thue;tongKhuyenMai=giam;tongThanhToan=tong;
+    }
+    /** Số đã thu mới do PhieuThuDAO tính và kiểm tra công nợ. */
+    public void themPhieuThu(PhieuThu value, BigDecimal tongDaThuMoi) {
+        Objects.requireNonNull(value,"Thiếu phiếu thu.");
+        if(trangThai) throw new IllegalStateException("Hóa đơn đã thanh toán.");
+        if(value.getHoaDon()!=this && (maHD==null || value.getHoaDon()==null || !maHD.equals(value.getHoaDon().getMaHD()))) throw new IllegalArgumentException("Phiếu thu thuộc hóa đơn khác.");
+        if(value.getKhoaYeuCau()==null || value.getThuNgan()==null || value.getHinhThucThanhToan()==null) throw new IllegalArgumentException("Phiếu thu thiếu thông tin.");
+        if(value.getNgayThu().isBefore(ngayLap)) throw new IllegalArgumentException("Ngày thu trước ngày lập hóa đơn.");
+        if(phieuThu.stream().anyMatch(p->p.getKhoaYeuCau().equals(value.getKhoaYeuCau()))) throw new IllegalStateException("Lần thu đã được ghi nhận.");
+        phieuThu.add(new PhieuThu(value));tongDaThu=tongDaThuMoi;
+        if(tongDaThu.compareTo(tongThanhToan)==0) {
+            trangThai=true;ngayThanhToan=value.getNgayThu();hinhThucThanhToan=value.getHinhThucThanhToan();thuNgan=value.getThuNgan();
         }
-        return soTienKhachDua - tongTien;
+    }
+    private void kiemTraChuaThu() {
+        if(trangThai || tongDaThu.signum()>0) throw new IllegalStateException("Nội dung hóa đơn đã chốt sau khi thu tiền.");
+    }
+    private static String banChup(String value,int max,boolean batBuoc) {
+        if(value==null || value.isBlank()) { if(batBuoc) throw new IllegalArgumentException("Thông tin khách hàng không được trống.");return null; }
+        if(value.trim().length()>max) throw new IllegalArgumentException("Thông tin khách hàng quá dài.");return value.trim();
+    }
+
+    /** Dựng một đối tượng mới từ bản chụp DB, không sửa hóa đơn đã thu tiền. */
+    public static HoaDon tuDuLieuTaiChinh(HoaDon base, KhachHang kh, String ten, String sdt,
+            String diaChi, BigDecimal hang, BigDecimal thue, BigDecimal giam,
+            BigDecimal tong, BigDecimal daThu) {
+        HoaDon hd=new HoaDon(base);
+        hd.khachHang=Objects.requireNonNull(kh,"Thiếu khách hàng.");
+        hd.tenKhachHang=banChup(ten,100,true);hd.sdtKhachHang=banChup(sdt,15,true);
+        hd.diaChiKhachHang=banChup(diaChi,255,false);
+        hd.tongTienHang=ChiTietHoaDon.tien(hang);hd.tongThueGTGT=ChiTietHoaDon.tien(thue);
+        hd.tongKhuyenMai=ChiTietHoaDon.tien(giam);hd.tongThanhToan=ChiTietHoaDon.tien(tong);
+        hd.tongDaThu=ChiTietHoaDon.tien(daThu);
+        if(hang.add(thue).subtract(giam).compareTo(tong)!=0 || daThu.compareTo(tong)>0)
+            throw new IllegalArgumentException("Các tổng tiền hóa đơn không khớp.");
+        return hd;
     }
 
     @Override
