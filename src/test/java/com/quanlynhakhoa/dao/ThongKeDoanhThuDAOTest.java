@@ -90,14 +90,12 @@ class ThongKeDoanhThuDAOTest {
     @AfterEach
     void don() throws SQLException {
         try (Connection c = ketNoi()) {
-            for (String hd : hoaDon) {
-                chay(c, "DELETE FROM HoaDon WHERE maHD=?", hd); // xóa hóa đơn trước thì trigger mới cho xóa chi tiết
-            }
             for (String pk : phieuKham) {
-                chay(c, "DELETE FROM PhieuKham WHERE maPK=?", pk); // chi tiết xóa theo (ON DELETE CASCADE)
+                HoaDonMau.don(c, pk);
             }
             chay(c, "DELETE FROM HoSoBenhAn WHERE maHSBA=?", maHS);
             chay(c, "DELETE FROM KhachHang WHERE maKH=?", maKH);
+            chay(c, "DELETE FROM VoucherDichVu WHERE maVoucher=?", maVC);
             chay(c, "DELETE FROM Voucher WHERE maVoucher=?", maVC);
             for (String dv : dichVu) {
                 chay(c, "DELETE FROM DichVu WHERE maDV=?", dv);
@@ -232,13 +230,12 @@ class ThongKeDoanhThuDAOTest {
                         + "donGia,mucThueGTGT) VALUES(?,?,?,N'Kiểm thử',N'Kiểm thử',N'Lần',?,?,?)",
                         maPK, dv.getMaDV(), DaoTestSupport.NV_NHA_SI, d[1], dv.getDonGia(), thue);
             }
+            HoaDonMau.lap(c, maHD, maPK, lap);
+            if (giam > 0) {
+                HoaDonMau.giamGia(c, maHD, maVC, BigDecimal.valueOf(giam));
+            }
             if (thanhToan != null) {
-                chay(c, "INSERT INTO HoaDon(maHD,maPK,maVoucher,maNV_ThuNgan,ngayLap,trangThai,hinhThucThanhToan,"
-                        + "ngayThanhToan,tongKhuyenMai) VALUES(?,?,?,?,?,1,?,?,?)",
-                        maHD, maPK, giam > 0 ? maVC : null, DaoTestSupport.NV_LE_TAN, lap, hinhThuc, thanhToan,
-                        BigDecimal.valueOf(giam));
-            } else {
-                chay(c, "INSERT INTO HoaDon(maHD,maPK,ngayLap) VALUES(?,?,?)", maHD, maPK, lap);
+                HoaDonMau.thuDu(c, maHD, DaoTestSupport.NV_LE_TAN, hinhThuc, thanhToan);
             }
             hoaDon.add(maHD);
         }

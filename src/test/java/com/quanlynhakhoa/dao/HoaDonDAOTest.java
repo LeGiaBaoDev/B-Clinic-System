@@ -32,6 +32,7 @@ class HoaDonDAOTest {
     private String maLH;
     private String maPK;
     private String maHD;
+    private final PhieuThuDAO phieuThuDAO = new PhieuThuDAO();
 
     @BeforeAll
     static void chuanBi() {
@@ -48,7 +49,6 @@ class HoaDonDAOTest {
         maLH = "LH" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyMMdd"))
                 + String.format("%03d", so % 1000);
         maPK = "PK" + String.format("%09d", so);
-        maHD = "HD" + String.format("%09d", so);
         try (Connection c = DatabaseConnection.getInstance().getConnection()) {
             JdbcHelper.update(c, "IF NOT EXISTS(SELECT 1 FROM LoaiDichVu WHERE maLoaiDV='LDV99')"
                     + " INSERT INTO LoaiDichVu(maLoaiDV,tenLoaiDV,mucThueGTGT)"
@@ -78,24 +78,24 @@ class HoaDonDAOTest {
                     + "donViTinh,soLuong,donGia,mucThueGTGT)"
                     + " VALUES(?,'DV998','NS001',N'Vật tư',N'Phục hồi',N'Cái',1,200000,5)", maPK);
             JdbcHelper.update(c, "UPDATE PhieuKham SET trangThai='HOAN_TAT' WHERE maPK=?", maPK);
-            JdbcHelper.update(c, "INSERT INTO HoaDon(maHD,maPK,ngayLap,trangThai) VALUES(?,?,?,0)",
-                    maHD, maPK, LocalDateTime.now());
+        }
+        maHD = JdbcHelper.transaction(c -> dao.taoTuPhieuKham(c, maPK));
+        try (Connection c = DatabaseConnection.getInstance().getConnection()) {
+            // Lùi ngày lập 1 phút: ngayLap được làm tròn tới giây còn ngayThu bị cắt xuống, thu ngay trong
+            // cùng giây sẽ bị trigger coi là thu trước khi lập hóa đơn.
+            JdbcHelper.update(c, "UPDATE HoaDon SET ngayLap=DATEADD(MINUTE,-1,ngayLap) WHERE maHD=?", maHD);
         }
     }
 
     @AfterEach
     void don() throws SQLException {
         try (Connection c = DatabaseConnection.getInstance().getConnection()) {
-            JdbcHelper.update(c, "DISABLE TRIGGER trg_KhoaChiTietPhieuKham ON ChiTietPhieuKham");
-            JdbcHelper.update(c, "DISABLE TRIGGER trg_KhoaDuLieuPhieuKhamHoanTat ON PhieuKham");
-            JdbcHelper.update(c, "DELETE FROM HoaDon WHERE maPK=?", maPK);
-            JdbcHelper.update(c, "DELETE FROM PhieuKham WHERE maPK=?", maPK);
-            JdbcHelper.update(c, "ENABLE TRIGGER trg_KhoaChiTietPhieuKham ON ChiTietPhieuKham");
-            JdbcHelper.update(c, "ENABLE TRIGGER trg_KhoaDuLieuPhieuKhamHoanTat ON PhieuKham");
+            HoaDonMau.don(c, maPK);
             JdbcHelper.update(c, "DELETE FROM LichHen WHERE maLH=?", maLH);
             JdbcHelper.update(c, "DELETE FROM LichLamViec WHERE maLLV=?", maLLV);
             JdbcHelper.update(c, "DELETE FROM HoSoBenhAn WHERE maHSBA=?", maHS);
             JdbcHelper.update(c, "DELETE FROM KhachHang WHERE maKH=?", maKH);
+            JdbcHelper.update(c, "DELETE FROM VoucherDichVu WHERE maVoucher='VC999'");
             JdbcHelper.update(c, "DELETE FROM Voucher WHERE maVoucher='VC999'");
             JdbcHelper.update(c, "DELETE FROM DichVu WHERE maDV IN ('DV998','DV999')");
             JdbcHelper.update(c, "DELETE FROM LoaiDichVu WHERE maLoaiDV='LDV99'");
@@ -104,14 +104,48 @@ class HoaDonDAOTest {
     }
 
     @Test
-    void thanhToanTienMat_tinhTienThoiVaCapNhatHoaDonLichHen() throws SQLException {
+    void thanhToanTienMat_tinhTienThoiVaCapNhatHoaDon() throws SQLException {
         BigDecimal thoi = dao.thanhToan(maHD, HoaDon.TIEN_MAT, new BigDecimal("500000"));
 
         assertEquals(0, new BigDecimal("190000").compareTo(thoi));
         assertEquals(1, dem("SELECT COUNT(*) FROM HoaDon WHERE maHD=? AND trangThai=1"
                 + " AND maNV_ThuNgan='LT001' AND hinhThucThanhToan=N'Tiền mặt'", maHD));
-        assertEquals("HOAN_TAT", chuoi("SELECT trangThai FROM LichHen WHERE maLH=?", maLH));
+        // Lịch hẹn được hoàn tất khi nha sĩ hoàn tất phiếu khám, thu tiền không đổi trạng thái lịch.
+        assertEquals("DA_DEN", chuoi("SELECT trangThai FROM LichHen WHERE maLH=?", maLH));
         assertEquals(0, dao.tinhTongTien(maHD).compareTo(new BigDecimal("310000")));
+    }
+
+    @Test
+    void thuHaiDot_motPhanRoiDaThanhToan() throws SQLException {
+        phieuThuDAO.thuTien(maHD, new BigDecimal("100000"), HoaDon.TIEN_MAT, maHD + "-dot1", null);
+
+        assertEquals(1, dem("SELECT COUNT(*) FROM HoaDon WHERE maHD=? AND trangThai=0 AND tongDaThu=100000"
+                + " AND conNo=210000 AND trangThaiThanhToan=N'THANH_TOAN_MOT_PHAN' AND ngayThanhToan IS NULL", maHD));
+
+        phieuThuDAO.thuTien(maHD, new BigDecimal("210000"), HoaDon.CHUYEN_KHOAN, maHD + "-dot2", null);
+
+        assertEquals(1, dem("SELECT COUNT(*) FROM HoaDon WHERE maHD=? AND trangThai=1 AND conNo=0"
+                + " AND trangThaiThanhToan=N'DA_THANH_TOAN' AND hinhThucThanhToan=N'Chuyển khoản'", maHD));
+        assertEquals(2, phieuThuDAO.layTheoHoaDon(maHD).size());
+    }
+
+    @Test
+    void thuTien_guiLaiCungKhoa_khongGhiTrung() {
+        String khoa = maHD + "-dot1";
+        String lanDau = phieuThuDAO.thuTien(maHD, new BigDecimal("100000"), HoaDon.TIEN_MAT, khoa, null).getMaPT();
+        String lanHai = phieuThuDAO.thuTien(maHD, new BigDecimal("100000"), HoaDon.TIEN_MAT, khoa, null).getMaPT();
+
+        assertEquals(lanDau, lanHai);
+        assertEquals(1, phieuThuDAO.layTheoHoaDon(maHD).size());
+    }
+
+    @Test
+    void thuTien_vuotCongNo_nemLoi() {
+        phieuThuDAO.thuTien(maHD, new BigDecimal("100000"), HoaDon.TIEN_MAT, maHD + "-dot1", null);
+
+        assertThrows(BusinessException.class, () -> phieuThuDAO.thuTien(maHD, new BigDecimal("210001"),
+                HoaDon.TIEN_MAT, maHD + "-dot2", null));
+        assertEquals(1, phieuThuDAO.layTheoHoaDon(maHD).size());
     }
 
     @Test
@@ -136,8 +170,9 @@ class HoaDonDAOTest {
         BigDecimal thoi = dao.thanhToan(maHD, HoaDon.TIEN_MAT, new BigDecimal("300000"), "VC999");
 
         assertEquals(0, new BigDecimal("21000").compareTo(thoi));
-        assertEquals(1, dem("SELECT COUNT(*) FROM HoaDon WHERE maHD=? AND maVoucher='VC999'"
-                + " AND tongKhuyenMai=31000", maHD));
+        assertEquals(1, dem("SELECT COUNT(*) FROM HoaDon WHERE maHD=? AND tongKhuyenMai=31000", maHD));
+        // Từ V4, voucher được ghi trên từng dòng hóa đơn.
+        assertEquals(2, dem("SELECT COUNT(*) FROM ChiTietHoaDon WHERE maHD=? AND maVoucher='VC999'", maHD));
     }
 
     @Test
@@ -157,6 +192,8 @@ class HoaDonDAOTest {
                     + "giaTriGiamToiDa,ngayBatDau,ngayKetThuc,trangThai)"
                     + " VALUES('VC999',N'Giảm 10%',1,10,50000,?,?,1)",
                     LocalDate.now().minusDays(1), LocalDate.now().plusDays(1));
+            JdbcHelper.update(c, "INSERT INTO VoucherDichVu(maVoucher,maDV)"
+                    + " VALUES('VC999','DV999'),('VC999','DV998')");
         }
     }
 
