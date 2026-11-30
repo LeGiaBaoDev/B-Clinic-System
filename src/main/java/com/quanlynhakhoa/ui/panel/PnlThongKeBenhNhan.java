@@ -1,5 +1,6 @@
 package com.quanlynhakhoa.ui.panel;
 
+import java.math.BigDecimal;
 import static com.quanlynhakhoa.ui.component.UiConstants.BACKGROUND;
 import static com.quanlynhakhoa.ui.component.UiConstants.BORDER;
 import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
@@ -464,7 +465,7 @@ public class PnlThongKeBenhNhan extends JPanel {
         return "—";
     }
 
-    private static String money(double v) {
+    private static String money(BigDecimal v) {
         NumberFormat nf = NumberFormat.getNumberInstance(Locale.of("vi", "VN"));
         nf.setMaximumFractionDigits(0);
         return nf.format(v) + " đ";

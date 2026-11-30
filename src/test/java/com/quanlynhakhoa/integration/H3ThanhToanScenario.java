@@ -55,7 +55,7 @@ final class H3ThanhToanScenario {
         for (String id : new String[]{"DV701", "DV702", "DV703"}) {
             DichVu dv = new DichVuDAO().layTheoMa(id);
             details.add(new ChiTietPhieuKham(0, "Triệu chứng test", "Chẩn đoán test", dv.getDonGia(), 1,
-                    "Lần", switch (dv.getLoaiDichVu().getMucThueGTGT()) { case THUE_0 -> 0; case THUE_5 -> 5; case THUE_10 -> 10; },
+                    "Lần", switch (dv.getLoaiDichVu().getMucThueGTGT()) { case THUE_0 -> BigDecimal.valueOf(0); case THUE_5 -> BigDecimal.valueOf(5); case THUE_10 -> BigDecimal.valueOf(10); },
                     "Kết quả test", pk, dv, pk.getLichHen().getNhaSi()));
         }
         PK.hoanTatPhieuKham(pk, details);
@@ -72,7 +72,7 @@ final class H3ThanhToanScenario {
     }
     private static Voucher voucher(boolean percent, double value, double cap, LocalDate start, LocalDate end, boolean active) {
         login(VaiTro.QUANLY);
-        Voucher v = new Voucher(null, "Ưu đãi thanh toán test", percent, value, cap, start, end, active);
+        Voucher v = new Voucher(null, "Ưu đãi thanh toán test", percent, BigDecimal.valueOf(value), BigDecimal.valueOf(cap), start, end, active);
         assertTrue(VC.them(v)); return v;
     }
     private static void money(String expected, BigDecimal actual) { assertEquals(0, new BigDecimal(expected).compareTo(actual)); }
@@ -97,7 +97,7 @@ final class H3ThanhToanScenario {
         paid(c, cash, fixed, "50000");
         assertThrows(BusinessException.class, () -> HD.thanhToan(cash.hd(), HoaDon.TIEN_MAT, new BigDecimal("600000"), fixed.getMaVoucher()));
         login(VaiTro.QUANLY);
-        fixed.setGiaGiam(1); assertThrows(BusinessException.class, () -> VC.capNhat(fixed));
+        fixed.setGiaGiam(BigDecimal.valueOf(1)); assertThrows(BusinessException.class, () -> VC.capNhat(fixed));
         assertTrue(VC.xoa(fixed.getMaVoucher())); paid(c, cash, fixed, "50000");
 
         Bill bank = bill(c); Voucher percent = voucher(true, 10, 0);
@@ -160,11 +160,11 @@ final class H3ThanhToanScenario {
         if (lockResults.get(1)) paid(c, locking, locked, "50000"); else untouched(c, locking);
 
         Bill editing = bill(c); Voucher edited = voucher(false, 50000, 0);
-        Voucher copy = new Voucher(edited); copy.setGiaGiam(45000);
+        Voucher copy = new Voucher(edited); copy.setGiaGiam(BigDecimal.valueOf(45000));
         List<Boolean> editResults = race(() -> VC.capNhat(copy), () -> pay(editing, edited));
         assertTrue(editResults.get(1));
         paid(c, editing, edited, editResults.get(0) ? "45000" : "50000");
-        money(editResults.get(0) ? "45000" : "50000", BigDecimal.valueOf(VC.layTheoMa(edited.getMaVoucher()).getGiaGiam()));
+        money(editResults.get(0) ? "45000" : "50000", VC.layTheoMa(edited.getMaVoucher()).getGiaGiam());
         System.out.println("PAYMENT_CONCURRENT_DOUBLE_LOCK_EDIT_OK");
     }
     private static boolean pay(Bill b, Voucher v) {

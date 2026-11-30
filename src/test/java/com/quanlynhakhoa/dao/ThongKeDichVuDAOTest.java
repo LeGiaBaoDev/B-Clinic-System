@@ -180,7 +180,7 @@ class ThongKeDichVuDAOTest {
     // ===================== Tạo dữ liệu =====================
 
     private DichVu themDichVu(String ten, double gia, String tenLoai, MucThue thue) {
-        DichVu dv = new DichVu(null, tien + ten, gia, 30, null, true, new LoaiDichVu(null, tenLoai, thue));
+        DichVu dv = new DichVu(null, tien + ten, BigDecimal.valueOf(gia), 30, null, true, new LoaiDichVu(null, tenLoai, thue));
         assertTrue(dichVuDAO.them(dv));
         dichVu.add(dv.getMaDV());
         return dv;
@@ -206,7 +206,7 @@ class ThongKeDichVuDAOTest {
                 };
                 chay(c, "INSERT INTO ChiTietPhieuKham(maPK,maDV,maNV_NhaSi,trieuChung,chanDoan,donViTinh,soLuong,"
                         + "donGia,mucThueGTGT) VALUES(?,?,?,N'Kiểm thử',N'Kiểm thử',N'Lần',?,?,?)",
-                        maPK, dv.getMaDV(), DaoTestSupport.NV_NHA_SI, d[1], BigDecimal.valueOf(dv.getDonGia()), thue);
+                        maPK, dv.getMaDV(), DaoTestSupport.NV_NHA_SI, d[1], dv.getDonGia(), thue);
             }
             if (daTra) {
                 chay(c, "INSERT INTO HoaDon(maHD,maPK,maVoucher,maNV_ThuNgan,ngayLap,trangThai,hinhThucThanhToan,"

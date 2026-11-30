@@ -1,5 +1,6 @@
 package com.quanlynhakhoa.ui.panel;
 
+import java.math.BigDecimal;
 import com.formdev.flatlaf.FlatLightLaf;
 import com.quanlynhakhoa.entity.*;
 import com.quanlynhakhoa.entity.enums.VaiTro;
@@ -45,7 +46,7 @@ class PnlVoucherTest {
         SessionManager.getInstance().logout();
     }
     private static Voucher voucher(String id, String name, boolean percent, double value, LocalDate start, LocalDate end, boolean active) {
-        return new Voucher(id, name, percent, value, percent ? 50000 : 0, start, end, active);
+        return new Voucher(id, name, percent, BigDecimal.valueOf(value), BigDecimal.valueOf(percent ? 50000 : 0), start, end, active);
     }
     private void create(Supplier<PnlVoucher.DuLieu> source) throws Exception {
         SwingUtilities.invokeAndWait(() -> panel = new PnlVoucher(source, v -> true, v -> {

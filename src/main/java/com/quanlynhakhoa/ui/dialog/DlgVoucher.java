@@ -163,7 +163,7 @@ public class DlgVoucher extends JDialog {
             input.setFont(font(13)); input.setPreferredSize(new Dimension(0, 34)); form.add(input, g);
         }
 
-        private static String so(double value) { return BigDecimal.valueOf(value).stripTrailingZeros().toPlainString().replace('.', ','); }
+        private static String so(BigDecimal value) { return value.stripTrailingZeros().toPlainString().replace('.', ','); }
         private static Date date(LocalDate value) { return Date.from(value.atStartOfDay(ZoneId.systemDefault()).toInstant()); }
 
         private BigDecimal docSo(JTextField field, String name, boolean optional) {
@@ -206,7 +206,7 @@ public class DlgVoucher extends JDialog {
             LocalDate start = docNgay(dtpBatDau, "Ngày bắt đầu"), end = docNgay(dtpKetThuc, "Ngày kết thúc");
             if (!end.isAfter(start)) throw loi((JComponent) dtpKetThuc.getDateEditor().getUiComponent(), "Ngày kết thúc phải sau ngày bắt đầu.");
             return new Voucher(banDau == null ? null : banDau.getMaVoucher(), name, percent,
-                    value.doubleValue(), cap.doubleValue(), start, end, chkHoatDong.isSelected());
+                    value, cap, start, end, chkHoatDong.isSelected());
         }
 
         private boolean kiemTra() {

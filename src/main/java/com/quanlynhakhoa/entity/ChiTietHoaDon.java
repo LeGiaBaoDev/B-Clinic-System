@@ -5,7 +5,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.Objects;
 
-/** Bản chụp dòng dịch vụ. Thuế luôn tính trước giảm giá. */
+/** Bản chụp dòng dịch vụ. Các số tiền suy ra từ dòng do ChiTietHoaDonDAO tính. */
 public class ChiTietHoaDon {
     private int maCTHD;
     private HoaDon hoaDon;
@@ -62,20 +62,18 @@ public class ChiTietHoaDon {
     public int getSoLuong() { return soLuong; }
     public void setSoLuong(int value) {
         if(value<=0) throw new IllegalArgumentException("Số lượng phải lớn hơn 0.");
-        kiemTraGiam(donGia.multiply(BigDecimal.valueOf(value)),loaiGTGT,thueSuatGTGT,tienGiam);
         soLuong=value;
     }
     public BigDecimal getDonGia() { return donGia; }
     public void setDonGia(BigDecimal value) {
         value=tien(value); if(value.signum()<=0) throw new IllegalArgumentException("Đơn giá phải lớn hơn 0.");
-        kiemTraGiam(value.multiply(BigDecimal.valueOf(soLuong)),loaiGTGT,thueSuatGTGT,tienGiam);
         donGia=value;
     }
     public LoaiGTGT getLoaiGTGT() { return loaiGTGT; }
     public void setLoaiGTGT(LoaiGTGT value) {
         Objects.requireNonNull(value,"Thiếu loại GTGT.");
         BigDecimal rate=value==LoaiGTGT.KHONG_CHIU_THUE?null:(thueSuatGTGT==null?BigDecimal.ZERO:thueSuatGTGT);
-        kiemTraGiam(getTienHang(),value,rate,tienGiam);loaiGTGT=value;thueSuatGTGT=rate;
+        loaiGTGT=value;thueSuatGTGT=rate;
     }
     public BigDecimal getThueSuatGTGT() { return thueSuatGTGT; }
     public void setThueSuatGTGT(BigDecimal value) {
@@ -84,11 +82,11 @@ public class ChiTietHoaDon {
         } else if(value==null || value.signum()<0 || value.compareTo(BigDecimal.valueOf(100))>0 || value.scale()>2) {
             throw new IllegalArgumentException("Thuế suất không hợp lệ.");
         }
-        kiemTraGiam(getTienHang(),loaiGTGT,value,tienGiam);thueSuatGTGT=value;
+        thueSuatGTGT=value;
     }
     public BigDecimal getTienGiam() { return tienGiam; }
     public void setTienGiam(BigDecimal value) {
-        value=tien(value);kiemTraGiam(getTienHang(),loaiGTGT,thueSuatGTGT,value);tienGiam=value;
+        tienGiam=tien(value);
     }
     public Voucher getVoucher() { return voucher; }
     public void setVoucher(Voucher value) { voucher=value; }
@@ -102,11 +100,6 @@ public class ChiTietHoaDon {
     public void setGiaTriGiam(BigDecimal value) {
         value=tien(value); if(loaiGiam && value.compareTo(BigDecimal.valueOf(100))>0) throw new IllegalArgumentException("Phần trăm giảm vượt 100.");giaTriGiam=value;
     }
-    public BigDecimal getTienHang() { return getDonGia().multiply(BigDecimal.valueOf(soLuong)).setScale(2); }
-    public BigDecimal getTienGTGT() { return thue(getTienHang(),loaiGTGT,thueSuatGTGT); }
-    public BigDecimal getTongSauThue() { return getTienHang().add(getTienGTGT()); }
-    public BigDecimal getThanhTien() { return getTongSauThue().subtract(tienGiam); }
-
     static BigDecimal tien(BigDecimal value) {
         if(value==null || value.signum()<0) throw new IllegalArgumentException("Số tiền không được âm hoặc trống.");
         try { value=value.setScale(2,RoundingMode.UNNECESSARY); }
@@ -117,14 +110,7 @@ public class ChiTietHoaDon {
     private static String chuoi(String value,int max,String label) {
         if(value==null || value.isBlank() || value.trim().length()>max) throw new IllegalArgumentException(label+" không hợp lệ.");return value.trim();
     }
-    private static BigDecimal thue(BigDecimal base,LoaiGTGT loai,BigDecimal rate) {
-        return loai==LoaiGTGT.KHONG_CHIU_THUE || rate==null?BigDecimal.ZERO.setScale(2)
-                :base.multiply(rate).divide(BigDecimal.valueOf(100),0,RoundingMode.HALF_UP).setScale(2);
-    }
-    private static void kiemTraGiam(BigDecimal base,LoaiGTGT loai,BigDecimal rate,BigDecimal giam) {
-        if(giam.signum()<0 || giam.compareTo(base.add(thue(base,loai,rate)))>0) throw new IllegalArgumentException("Mức giảm vượt tổng sau thuế.");
-    }
     @Override public boolean equals(Object o) { return this==o || o instanceof ChiTietHoaDon d && maCTHD>0 && maCTHD==d.maCTHD; }
     @Override public int hashCode() { return Objects.hash(maCTHD); }
-    @Override public String toString() { return "ChiTietHoaDon[maCTHD="+maCTHD+", thanhTien="+getThanhTien()+"]"; }
+    @Override public String toString() { return "ChiTietHoaDon[maCTHD="+maCTHD+"]"; }
 }

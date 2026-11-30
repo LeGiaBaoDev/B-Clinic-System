@@ -1,5 +1,8 @@
 package com.quanlynhakhoa.entity;
 
+import com.quanlynhakhoa.dao.ChiTietHoaDonDAO;
+import com.quanlynhakhoa.dao.HoaDonDAO;
+import com.quanlynhakhoa.dao.PhieuThuDAO;
 import com.quanlynhakhoa.entity.enums.*;
 import com.quanlynhakhoa.util.QuyTacTaiKhoan;
 import java.math.BigDecimal;
@@ -17,34 +20,35 @@ class CauTrucTaiChinhMoiTest {
     }
     @Test void giamSauThue_khongLamGiamTienGTGT() {
         ChiTietHoaDon d = dong(); d.setTienGiam(tien("100000"));
-        assertEquals(0, tien("100000").compareTo(d.getTienGTGT()));
-        assertEquals(0, tien("1000000").compareTo(d.getThanhTien()));
-        assertThrows(IllegalArgumentException.class, () -> d.setTienGiam(tien("1100001")));
+        assertEquals(0, tien("100000").compareTo(ChiTietHoaDonDAO.tinhTienGTGT(d)));
+        assertEquals(0, tien("1000000").compareTo(ChiTietHoaDonDAO.tinhThanhTien(d)));
+        d.setTienGiam(tien("1100001"));
+        assertThrows(IllegalArgumentException.class, () -> ChiTietHoaDonDAO.tinhThanhTien(d));
     }
     @Test void khongChiuThue_khacVoiThueSuatKhong() {
         ChiTietHoaDon d=dong(); d.setLoaiGTGT(LoaiGTGT.KHONG_CHIU_THUE);
-        assertNull(d.getThueSuatGTGT()); assertEquals(0,d.getTienGTGT().signum());
+        assertNull(d.getThueSuatGTGT()); assertEquals(0,ChiTietHoaDonDAO.tinhTienGTGT(d).signum());
         d.setLoaiGTGT(LoaiGTGT.CHIU_THUE);d.setThueSuatGTGT(BigDecimal.ZERO);
         assertNotNull(d.getThueSuatGTGT());
     }
     @Test void thanhToanNhieuLan_chotHoaDon_chongTrungVaVuotNo() {
         HoaDon hd=new HoaDon(); hd.setMaHD("HD261120001");
-        hd.chotChiTiet(java.util.List.of(dong()));
+        HoaDonDAO.chotChiTiet(hd,java.util.List.of(dong()));
         assertEquals(TrangThaiThanhToan.CHUA_THANH_TOAN,hd.getTrangThaiThanhToan());
-        PhieuThu a=thu(hd,"request-a","300000"); hd.ghiNhanPhieuThu(a);
+        PhieuThu a=thu(hd,"request-a","300000"); PhieuThuDAO.ghiNhan(hd,a);
         assertEquals(TrangThaiThanhToan.THANH_TOAN_MOT_PHAN,hd.getTrangThaiThanhToan());
-        assertEquals(0,tien("800000").compareTo(hd.getConNo()));
-        assertThrows(IllegalStateException.class,()->hd.chotChiTiet(java.util.List.of(dong())));
-        assertThrows(IllegalStateException.class,()->hd.ghiNhanPhieuThu(a));
-        assertThrows(IllegalArgumentException.class,()->hd.ghiNhanPhieuThu(thu(hd,"request-b","800001")));
-        hd.ghiNhanPhieuThu(thu(hd,"request-b","800000"));
+        assertEquals(0,tien("800000").compareTo(HoaDonDAO.tinhConNo(hd)));
+        assertThrows(IllegalStateException.class,()->HoaDonDAO.chotChiTiet(hd,java.util.List.of(dong())));
+        assertThrows(IllegalStateException.class,()->PhieuThuDAO.ghiNhan(hd,a));
+        assertThrows(IllegalArgumentException.class,()->PhieuThuDAO.ghiNhan(hd,thu(hd,"request-b","800001")));
+        PhieuThuDAO.ghiNhan(hd,thu(hd,"request-b","800000"));
         assertEquals(TrangThaiThanhToan.DA_THANH_TOAN,hd.getTrangThaiThanhToan());
-        assertTrue(hd.isTrangThai()); assertEquals(0,hd.getConNo().signum());
+        assertTrue(hd.isTrangThai()); assertEquals(0,HoaDonDAO.tinhConNo(hd).signum());
         a.setSoTienThu(tien("1"));
         assertEquals(0,tien("1100000").compareTo(hd.getTongDaThu()));
     }
     @Test void banChupHoaDon_khongDoiTheoDongNguon() {
-        HoaDon hd=new HoaDon();ChiTietHoaDon d=dong();hd.chotChiTiet(java.util.List.of(d));
+        HoaDon hd=new HoaDon();ChiTietHoaDon d=dong();HoaDonDAO.chotChiTiet(hd,java.util.List.of(d));
         d.setDonGia(tien("1"));
         assertEquals(0,tien("1100000").compareTo(hd.getTongThanhToan()));
     }

@@ -450,7 +450,7 @@ public class DlgChiTietHoaDon extends JDialog {
             lblTienThue.setText(tien(tienThue));
             Voucher vc = hd.getVoucher();
             lblVoucher.setText(vc == null ? "Không áp dụng" : vc.getMaVoucher() + " – " + vc.getTenVoucher());
-            lblTienGiam.setText(hd.getTongKhuyenMai() > 0 ? "−" + tien(BigDecimal.valueOf(hd.getTongKhuyenMai())) : tien(BigDecimal.ZERO));
+            lblTienGiam.setText(hd.getTongKhuyenMai().signum() > 0 ? "−" + tien(hd.getTongKhuyenMai()) : tien(BigDecimal.ZERO));
             lblTongCong.setText(tien(d.tongThanhToan()));
         }
 

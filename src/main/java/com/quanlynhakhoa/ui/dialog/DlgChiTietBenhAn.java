@@ -1,5 +1,6 @@
 package com.quanlynhakhoa.ui.dialog;
 
+import com.quanlynhakhoa.dao.ChiTietPhieuKhamDAO;
 import static com.quanlynhakhoa.ui.component.UiConstants.BACKGROUND;
 import static com.quanlynhakhoa.ui.component.UiConstants.BORDER;
 import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
@@ -280,28 +281,27 @@ public class DlgChiTietBenhAn extends JDialog {
         double[] w = {0.08, 0.44, 0.18, 0.10, 0.20};
         String[] header = {"STT", "Dịch vụ điều trị", "Đơn giá", "SL", "Thành tiền"};
         themDongBang(p, 0, header, w, true);
-        double tong = 0;
         int soDong = chiTiet == null ? 0 : chiTiet.size();
         if (soDong == 0) {
             themDongBang(p, 1, new String[]{"", "Chưa có dịch vụ điều trị.", "", "", ""}, w, false);
         } else {
             for (int i = 0; i < soDong; i++) {
                 ChiTietPhieuKham ct = chiTiet.get(i);
-                tong += ct.getThanhTien();
                 themDongBang(p, i + 1, new String[]{
                     String.valueOf(i + 1),
                     ct.getDichVu() == null ? "—" : ct.getDichVu().getTenDV(),
                     money(ct.getDonGia()),
                     String.valueOf(ct.getSoLuong()),
-                    money(ct.getThanhTien())}, w, false);
+                    money(ChiTietPhieuKhamDAO.tinhThanhTien(ct.getDonGia(), ct.getSoLuong()))}, w, false);
             }
         }
-        themDongTong(p, soDong + 1, w, tong);
+        themDongTong(p, soDong + 1, w,
+                chiTiet == null ? BigDecimal.ZERO : ChiTietPhieuKhamDAO.tinhTongThanhTien(chiTiet));
         return p;
     }
 
     /** Dòng TỔNG CỘNG: nhãn gộp 4 cột đầu, giá trị ở cột Thành tiền. */
-    private void themDongTong(JPanel p, int y, double[] w, double tong) {
+    private void themDongTong(JPanel p, int y, double[] w, BigDecimal tong) {
         JLabel nhan = new JLabel("TỔNG CỘNG");
         nhan.setFont(bold(10));
         nhan.setForeground(TEXT);
@@ -490,10 +490,10 @@ public class DlgChiTietBenhAn extends JDialog {
         return s == null ? "" : s.replaceAll("\\s+", " ").trim();
     }
 
-    private static String money(double v) {
+    private static String money(BigDecimal v) {
         NumberFormat nf = NumberFormat.getNumberInstance(Locale.of("vi", "VN"));
         nf.setMaximumFractionDigits(0);
-        return nf.format(BigDecimal.valueOf(v).setScale(0, RoundingMode.HALF_UP)) + " đ";
+        return nf.format(v.setScale(0, RoundingMode.HALF_UP)) + " đ";
     }
 
     /** Hộp cảnh báo y tế (dị ứng/bệnh nền) khi có; null nếu "chưa ghi nhận". */

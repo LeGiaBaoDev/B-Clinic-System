@@ -45,8 +45,8 @@ final class H4ToanLuongScenario {
             assertEquals(3, before.tongLichHen()); assertEquals(3, before.hoaDonChuaTra());
             assertEquals(3, before.daDen()); assertEquals(0, before.hoanTat());
             money("1920000", before.doanhThuDuKien()); money("0", REPORT.taiBaoCao(PERIOD).doanhThu());
-            Voucher fixed = new Voucher(null, "Giảm test toàn luồng", false, 50000, 0, DAY.minusDays(1), DAY.plusDays(1), true);
-            Voucher percent = new Voucher(null, "Phần trăm toàn luồng", true, 10, 0, DAY.minusDays(1), DAY.plusDays(1), true);
+            Voucher fixed = new Voucher(null, "Giảm test toàn luồng", false, BigDecimal.valueOf(50000), BigDecimal.valueOf(0), DAY.minusDays(1), DAY.plusDays(1), true);
+            Voucher percent = new Voucher(null, "Phần trăm toàn luồng", true, BigDecimal.valueOf(10), BigDecimal.valueOf(0), DAY.minusDays(1), DAY.plusDays(1), true);
             assertTrue(new VoucherDAO().them(fixed)); assertTrue(new VoucherDAO().them(percent));
             login(VaiTro.LETAN);
             money("10000", HD.thanhToan(a.hd(), HoaDon.TIEN_MAT, new BigDecimal("600000"), fixed.getMaVoucher()));
@@ -94,7 +94,7 @@ final class H4ToanLuongScenario {
         for (String id : List.of("DV701", "DV702", "DV703")) {
             DichVu service = new DichVuDAO().layTheoMa(id);
             int tax = switch (service.getLoaiDichVu().getMucThueGTGT()) { case THUE_0 -> 0; case THUE_5 -> 5; case THUE_10 -> 10; };
-            details.add(new ChiTietPhieuKham(0, "Triệu chứng", "Chẩn đoán", service.getDonGia(), 1, "Lần", tax, "Kết quả", pk, service, pk.getLichHen().getNhaSi()));
+            details.add(new ChiTietPhieuKham(0, "Triệu chứng", "Chẩn đoán", service.getDonGia(), 1, "Lần", BigDecimal.valueOf(tax), "Kết quả", pk, service, pk.getLichHen().getNhaSi()));
         }
         PK.hoanTatPhieuKham(pk, details);
         String invoice = scalar(c, "SELECT maHD FROM HoaDon WHERE maPK=?", pk.getMaPK());

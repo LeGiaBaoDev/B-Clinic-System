@@ -2,7 +2,9 @@ package com.quanlynhakhoa;
 
 import com.formdev.flatlaf.FlatLightLaf;
 import com.quanlynhakhoa.config.FlywayMigration;
+import com.quanlynhakhoa.dao.BackupDAO;
 import com.quanlynhakhoa.ui.frame.FrmDangNhap;
+import com.quanlynhakhoa.util.BackupScheduler;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import javax.swing.*;
@@ -33,7 +35,9 @@ public class App {
         }
 
         // 3. Mở màn hình đăng nhập trên Event Dispatch Thread
-        com.quanlynhakhoa.util.BackupScheduler.getInstance().khoiDongLai();
+        BackupScheduler scheduler = BackupScheduler.getInstance();
+        scheduler.datTacVu(BackupDAO::new);
+        scheduler.khoiDongLai();
         SwingUtilities.invokeLater(() -> {
             FrmDangNhap frm = new FrmDangNhap();
             frm.setVisible(true);

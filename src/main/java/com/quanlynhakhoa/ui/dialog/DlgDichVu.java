@@ -1,5 +1,6 @@
 package com.quanlynhakhoa.ui.dialog;
 
+import java.math.BigDecimal;
 import com.quanlynhakhoa.dao.DichVuDAO;
 import com.quanlynhakhoa.entity.DichVu;
 import com.quanlynhakhoa.entity.LoaiDichVu;
@@ -324,11 +325,11 @@ public class DlgDichVu extends JDialog {
             if (ten.length() > DichVu.TEN_TOI_DA) {
                 return baoLoi("Tên dịch vụ tối đa " + DichVu.TEN_TOI_DA + " ký tự.", txtTenDV);
             }
-            Double donGia = docDonGia(txtDonGia.getText());
+            BigDecimal donGia = docDonGia(txtDonGia.getText());
             if (donGia == null) {
                 return baoLoi("Đơn giá phải là số tiền hợp lệ (VNĐ).", txtDonGia);
             }
-            if (donGia <= 0) {
+            if (donGia.signum() <= 0) {
                 return baoLoi("Đơn giá phải lớn hơn 0.", txtDonGia);
             }
             int thoiLuong = ((Number) spnThoiLuong.getValue()).intValue();
@@ -348,12 +349,12 @@ public class DlgDichVu extends JDialog {
         }
 
         /** Nhận "300000", "300.000", "300,000", "300.000 ₫"; không phải số nguyên dương thì null. */
-        static Double docDonGia(String text) {
+        static BigDecimal docDonGia(String text) {
             String so = text == null ? "" : text.replace("₫", "").replace("đ", "").replaceAll("[\\s.,]", "");
             if (so.isEmpty() || !so.matches("\\d{1,15}")) {
                 return null;
             }
-            return Double.valueOf(so);
+            return new BigDecimal(so);
         }
 
         private DichVu baoLoi(String thongBao, JComponent field) {

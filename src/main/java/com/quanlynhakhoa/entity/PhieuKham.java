@@ -133,16 +133,6 @@ public class PhieuKham {
         ngayHoanTat=value;
     }
 
-    public static double tinhTongChiPhi(List<ChiTietPhieuKham> dsChiTiet) {
-        return tinhTongChiPhiChinhXac(dsChiTiet).doubleValue();
-    }
-
-    public static BigDecimal tinhTongChiPhiChinhXac(List<ChiTietPhieuKham> dsChiTiet) {
-        BigDecimal tong=BigDecimal.ZERO;
-        for(ChiTietPhieuKham ct:dsChiTiet) tong=tong.add(ct.getThanhTienChinhXac()).add(ct.getTienThueChinhXac());
-        return tong;
-    }
-
     @Override
     public boolean equals(Object o) {
         if (this == o) {

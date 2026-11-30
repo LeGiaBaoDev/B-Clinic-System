@@ -102,7 +102,7 @@ class DlgDichVuTest {
         DichVu dv = daGui.get();
         assertTrue(ngoaiEdt.get());
         assertEquals("Cạo vôi răng", dv.getTenDV());
-        assertEquals(300_000, dv.getDonGia());
+        assertEquals(0, new java.math.BigDecimal("300000").compareTo(dv.getDonGia()));
         assertEquals(30, dv.getThoiLuong());
         assertEquals("Buổi 1: khám\nBuổi 2: cạo vôi", dv.getLoTrinhDichVu());
         assertEquals(LoaiDichVu.THAM_MY, dv.getLoaiDichVu().getTenLoaiDV());
@@ -221,9 +221,9 @@ class DlgDichVuTest {
 
     @Test
     void docDonGia_nhanNhieuCachNhap() {
-        assertEquals(300_000, DlgDichVu.NoiDung.docDonGia("300.000"));
-        assertEquals(300_000, DlgDichVu.NoiDung.docDonGia("300,000 ₫"));
-        assertEquals(1_500_000, DlgDichVu.NoiDung.docDonGia(" 1 500 000đ "));
+        assertEquals(0, new java.math.BigDecimal("300000").compareTo(DlgDichVu.NoiDung.docDonGia("300.000")));
+        assertEquals(0, new java.math.BigDecimal("300000").compareTo(DlgDichVu.NoiDung.docDonGia("300,000 ₫")));
+        assertEquals(0, new java.math.BigDecimal("1500000").compareTo(DlgDichVu.NoiDung.docDonGia(" 1 500 000đ ")));
         assertNull(DlgDichVu.NoiDung.docDonGia("-5"));
         assertNull(DlgDichVu.NoiDung.docDonGia(""));
         assertNull(DlgDichVu.NoiDung.docDonGia("12a"));

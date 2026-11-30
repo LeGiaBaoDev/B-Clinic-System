@@ -1,5 +1,6 @@
 package com.quanlynhakhoa.ui.panel;
 
+import java.math.BigDecimal;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -124,7 +125,7 @@ class PnlLichNhaSiTest {
                 "0912345678", "Hà Nội", null));
         lh.setNhaSi(new NhanVien("NS001", "Nha sĩ kiểm thử", true, "0398682231",
                 "nhasi@example.com", "Nha sĩ"));
-        lh.setDichVu(new DichVu("DV001", tenDV, 100_000, 30, null, true,
+        lh.setDichVu(new DichVu("DV001", tenDV, BigDecimal.valueOf(100_000), 30, null, true,
                 new LoaiDichVu("LDV01", "Điều trị bệnh lý", MucThue.THUE_0)));
         if (taiKham) {
             lh.setPhieuKhamNguon(new PhieuKham());

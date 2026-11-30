@@ -1,5 +1,6 @@
 package com.quanlynhakhoa.dao;
 
+import java.math.BigDecimal;
 import com.quanlynhakhoa.dao.support.JdbcHelper;
 import com.quanlynhakhoa.dao.support.PhanQuyen;
 import com.quanlynhakhoa.dao.support.PhanQuyen.Actor;
@@ -127,7 +128,7 @@ public class ThongKeBenhNhanDAO {
     }
 
     /** Tổng hợp các chỉ số trong khoảng: lượt khám, bệnh nhân khác nhau, bệnh nhân mới, doanh thu. */
-    public record TomTat(long soLuotKham, long soBenhNhan, long soBenhNhanMoi, double doanhThu) {
+    public record TomTat(long soLuotKham, long soBenhNhan, long soBenhNhanMoi, BigDecimal doanhThu) {
 
     }
 
@@ -156,11 +157,11 @@ public class ThongKeBenhNhanDAO {
                     + " JOIN HoSoBenhAn hs2 ON hs2.maHSBA=pk2.maHSBA JOIN LichHen lh2 ON lh2.maLH=pk2.maLH"
                     + " WHERE hs2.maKH=hs.maKH AND pk2.trangThai='HOAN_TAT' AND pk2.ngayLap<? AND (?=1 OR lh2.maNV=?))",
                     r -> r.getLong(1), tuDt, denDt, ql, maNV, tuDt, ql, maNV);
-            double doanhThu = JdbcHelper.one(c,
+            BigDecimal doanhThu = JdbcHelper.one(c,
                     "SELECT COALESCE(SUM(ct.thanhTien),0) FROM ChiTietPhieuKham ct"
                     + " JOIN PhieuKham pk ON pk.maPK=ct.maPK JOIN LichHen lh ON lh.maLH=pk.maLH"
                     + " WHERE pk.trangThai='HOAN_TAT' AND pk.ngayLap>=? AND pk.ngayLap<? AND (?=1 OR lh.maNV=?)",
-                    r -> r.getDouble(1), tuDt, denDt, ql, maNV);
+                    r -> r.getBigDecimal(1), tuDt, denDt, ql, maNV);
             return new TomTat(luot, benhNhan, moi, doanhThu);
         });
     }

@@ -1,5 +1,6 @@
 package com.quanlynhakhoa.ui.panel;
 
+import java.math.BigDecimal;
 import static com.quanlynhakhoa.ui.component.UiConstants.BACKGROUND;
 import static com.quanlynhakhoa.ui.component.UiConstants.BORDER;
 import static com.quanlynhakhoa.ui.component.UiConstants.GREEN;
@@ -488,27 +489,22 @@ public class PnlTraCuuPhieu extends JPanel {
     private void hienDongDayDu(List<ChiTietPhieuKham> ds) {
         modelDichVu.setColumnIdentifiers(new String[]{"Triệu chứng/Chẩn đoán", "Dịch vụ", "SL", "Đơn giá", "Thành tiền"});
         modelDichVu.setRowCount(0);
-        double tong = 0;
         for (ChiTietPhieuKham ct : ds) {
-            double thanhTien = ct.getDonGia() * ct.getSoLuong();
-            tong += thanhTien;
             modelDichVu.addRow(new Object[]{ct.getTrieuChung() + " / " + ct.getChanDoan(),
-                ct.getDichVu().getTenDV(), ct.getSoLuong(), money(ct.getDonGia()), money(thanhTien)});
+                ct.getDichVu().getTenDV(), ct.getSoLuong(), money(ct.getDonGia()),
+                money(ChiTietPhieuKhamDAO.tinhThanhTien(ct.getDonGia(), ct.getSoLuong()))});
         }
-        lblTong.setText(money(tong));
+        lblTong.setText(money(ChiTietPhieuKhamDAO.tinhTongThanhTien(ds)));
     }
 
     private void hienDongThanhToan(List<ChiTietPhieuKhamDAO.DongThanhToan> ds) {
         modelDichVu.setColumnIdentifiers(new String[]{"Dịch vụ", "SL", "Đơn giá", "Thuế", "Thành tiền"});
         modelDichVu.setRowCount(0);
-        double tong = 0;
         for (ChiTietPhieuKhamDAO.DongThanhToan d : ds) {
-            double thanhTien = d.donGia().doubleValue() * d.soLuong();
-            tong += thanhTien;
-            modelDichVu.addRow(new Object[]{d.tenDV(), d.soLuong(), money(d.donGia().doubleValue()),
-                money(d.tienThue().doubleValue()), money(thanhTien)});
+            modelDichVu.addRow(new Object[]{d.tenDV(), d.soLuong(), money(d.donGia()),
+                money(d.tienThue()), money(d.thanhTien())});
         }
-        lblTong.setText(money(tong));
+        lblTong.setText(money(ChiTietPhieuKhamDAO.tinhTongDongThanhToan(ds)));
     }
 
     private static String nhanTrangThai(TrangThaiPhieuKham tt) {
@@ -519,7 +515,7 @@ public class PnlTraCuuPhieu extends JPanel {
         };
     }
 
-    private static String money(double v) {
+    private static String money(BigDecimal v) {
         NumberFormat nf = NumberFormat.getNumberInstance(Locale.of("vi", "VN"));
         nf.setMaximumFractionDigits(0);
         return nf.format(v) + " đ";

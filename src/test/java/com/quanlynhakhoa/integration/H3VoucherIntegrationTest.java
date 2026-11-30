@@ -1,5 +1,6 @@
 package com.quanlynhakhoa.integration;
 
+import java.math.BigDecimal;
 import com.quanlynhakhoa.config.DatabaseConnection;
 import com.quanlynhakhoa.dao.*;
 import com.quanlynhakhoa.entity.*;
@@ -114,11 +115,11 @@ class H3VoucherIntegrationTest {
             assertEquals("VC002", DAO.layMaDuKien());
             assertTrue(a.getMaVoucher().matches("VC\\d{3}"));
             assertEquals("NULL", scalar(c, "SELECT COALESCE(CONVERT(varchar,giaTriGiamToiDa),'NULL') FROM Voucher WHERE maVoucher='" + a.getMaVoucher() + "'"));
-            assertEquals(0, DAO.layTheoMa(a.getMaVoucher()).getGiaTriGiamToiDa());
-            a.setGiaTriGiamToiDa(25000);
+            assertEquals(0, new java.math.BigDecimal("0").compareTo(DAO.layTheoMa(a.getMaVoucher()).getGiaTriGiamToiDa()));
+            a.setGiaTriGiamToiDa(BigDecimal.valueOf(25000));
             a.setTenVoucher("Ưu đãi cập nhật");
             assertTrue(DAO.capNhat(a));
-            assertEquals(25000, DAO.layTheoMa(a.getMaVoucher()).getGiaTriGiamToiDa());
+            assertEquals(0, new java.math.BigDecimal("25000").compareTo(DAO.layTheoMa(a.getMaVoucher()).getGiaTriGiamToiDa()));
             assertEquals("Ưu đãi cập nhật", DAO.layTheoMa(a.getMaVoucher()).getTenVoucher());
             assertTrue(DAO.layConHieuLuc(DAY).contains(a));
             assertTrue(DAO.layConHieuLuc(DAY.plusDays(10)).contains(a));
@@ -235,7 +236,7 @@ class H3VoucherIntegrationTest {
         }
 
         private static Voucher voucher() {
-            return new Voucher(null, "Ưu đãi kiểm thử", true, 10, 0, DAY, DAY.plusDays(10), true);
+            return new Voucher(null, "Ưu đãi kiểm thử", true, BigDecimal.valueOf(10), BigDecimal.valueOf(0), DAY, DAY.plusDays(10), true);
         }
 
         private static void uiLuuVoucher() throws Exception {
@@ -252,7 +253,7 @@ class H3VoucherIntegrationTest {
                 waitSaved(saved);
                 Voucher created = DAO.layTheoMa(saved.get().getMaVoucher());
                 assertEquals("Ưu đãi từ giao diện", created.getTenVoucher());
-                assertEquals(50000, created.getGiaGiam());
+                assertEquals(0, new java.math.BigDecimal("50000").compareTo(created.getGiaGiam()));
                 assertFalse(created.isLoaiGiam());
                 SwingUtilities.invokeAndWait(() -> dialog.get().dispose());
                 saved.set(null);

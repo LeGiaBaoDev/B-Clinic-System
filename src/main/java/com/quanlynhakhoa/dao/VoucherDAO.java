@@ -88,10 +88,10 @@ public class VoucherDAO {
             }
 
             String ma = themMoi ? MaSinh.maMoi(c, MaSinh.Bang.VOUCHER, null) : v.getMaVoucher();
-            Object cap = v.getGiaTriGiamToiDa() == 0 ? null
-                    : v.getGiaTriGiamToiDaChinhXac();
+            Object cap = v.getGiaTriGiamToiDa().signum() == 0 ? null
+                    : v.getGiaTriGiamToiDa();
             Object[] args = {
-                    v.getTenVoucher(), v.isLoaiGiam() ? 1 : 0, v.getGiaGiamChinhXac(),
+                    v.getTenVoucher(), v.isLoaiGiam() ? 1 : 0, v.getGiaGiam(),
                     cap, v.getNgayBatDau(), v.getNgayKetThuc(), v.isTrangThai(), ma
             };
             int rows = JdbcHelper.update(c, themMoi
@@ -119,6 +119,21 @@ public class VoucherDAO {
             if (ok) { NhatKy.ghi(c, "VO_HIEU_VOUCHER", ma); }
             return ok;
         });
+    }
+
+    /** Tiền voucher giảm trên một mức tổng; không vượt quá tổng đó. */
+    public static BigDecimal tinhTienGiam(Voucher v, BigDecimal tong) {
+        if (tong == null || tong.signum() <= 0) {
+            return BigDecimal.ZERO;
+        }
+        BigDecimal giam = v.getGiaGiam();
+        if (v.isLoaiGiam()) {
+            giam = ChiTietPhieuKhamDAO.tinhTienThue(tong, giam);
+            if (v.getGiaTriGiamToiDa().signum() > 0) {
+                giam = giam.min(v.getGiaTriGiamToiDa());
+            }
+        }
+        return giam.min(tong);
     }
 
     private Voucher mapRow(ResultSet r) throws SQLException {

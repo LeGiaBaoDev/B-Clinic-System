@@ -3,7 +3,6 @@ package com.quanlynhakhoa.entity;
 import java.time.LocalDate;
 import java.util.Objects;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 
 public class Voucher {
     private String maVoucher;
@@ -18,17 +17,6 @@ public class Voucher {
     public Voucher() {
     }
 
-    public Voucher(String maVoucher, String tenVoucher, boolean loaiGiam, double giaGiam, double giaTriGiamToiDa, LocalDate ngayBatDau, LocalDate ngayKetThuc, boolean trangThai) {
-        setMaVoucher(maVoucher);
-        setTenVoucher(tenVoucher);
-        setLoaiGiam(loaiGiam);
-        setGiaGiam(giaGiam);
-        setGiaTriGiamToiDa(giaTriGiamToiDa);
-        setNgayBatDau(ngayBatDau);
-        setNgayKetThuc(ngayKetThuc);
-        setTrangThai(trangThai);
-    }
-
     public Voucher(Voucher other) {
         this.maVoucher = other.maVoucher;
         this.tenVoucher = other.tenVoucher;
@@ -40,10 +28,15 @@ public class Voucher {
         this.trangThai = other.trangThai;
     }
 
-    public Voucher(String ma,String ten,boolean loai,BigDecimal giaGiam,BigDecimal toiDa,
-            LocalDate tu,LocalDate den,boolean trangThai) {
-        this(ma,ten,loai,giaGiam.doubleValue(),toiDa==null?0:toiDa.doubleValue(),tu,den,trangThai);
-        setGiaGiam(giaGiam);setGiaTriGiamToiDa(toiDa==null?BigDecimal.ZERO:toiDa);
+    public Voucher(String maVoucher, String tenVoucher, boolean loaiGiam, BigDecimal giaGiam, BigDecimal giaTriGiamToiDa, LocalDate ngayBatDau, LocalDate ngayKetThuc, boolean trangThai) {
+        setMaVoucher(maVoucher);
+        setTenVoucher(tenVoucher);
+        setLoaiGiam(loaiGiam);
+        setGiaGiam(giaGiam);
+        setGiaTriGiamToiDa(giaTriGiamToiDa);
+        setNgayBatDau(ngayBatDau);
+        setNgayKetThuc(ngayKetThuc);
+        setTrangThai(trangThai);
     }
 
     public String getMaVoucher() {
@@ -79,26 +72,17 @@ public class Voucher {
         this.loaiGiam = loaiGiam;
     }
 
-    public double getGiaGiam() {
-        return giaGiam.doubleValue();
+    public BigDecimal getGiaGiam() { return giaGiam; }
+    public void setGiaGiam(BigDecimal value) {
+        if(value==null || value.signum()<=0 || loaiGiam && value.compareTo(BigDecimal.valueOf(100))>0) throw new IllegalArgumentException("Giá trị giảm không hợp lệ");
+        giaGiam=ChiTietHoaDon.tien(value);
     }
 
-    public void setGiaGiam(double giaGiam) {
-        if (!Double.isFinite(giaGiam) || giaGiam <= 0 || (loaiGiam && giaGiam > 100)) {
-            throw new IllegalArgumentException("Giá trị giảm không hợp lệ");
-        }
-        this.giaGiam = ChiTietHoaDon.tien(BigDecimal.valueOf(giaGiam));
-    }
-
-    public double getGiaTriGiamToiDa() {
-        return giaTriGiamToiDa.doubleValue();
-    }
-
-    public void setGiaTriGiamToiDa(double giaTriGiamToiDa) {
-        if (!Double.isFinite(giaTriGiamToiDa) || giaTriGiamToiDa < 0) {
-            throw new IllegalArgumentException("Giá trị giảm tối đa không được âm");
-        }
-        this.giaTriGiamToiDa = ChiTietHoaDon.tien(BigDecimal.valueOf(giaTriGiamToiDa));
+    /** 0 nghĩa là không giới hạn; null được coi là 0. */
+    public BigDecimal getGiaTriGiamToiDa() { return giaTriGiamToiDa; }
+    public void setGiaTriGiamToiDa(BigDecimal value) {
+        if(value!=null && value.signum()<0) throw new IllegalArgumentException("Giá trị giảm tối đa không được âm");
+        giaTriGiamToiDa=ChiTietHoaDon.tien(value==null?BigDecimal.ZERO:value);
     }
 
     public LocalDate getNgayBatDau() {
@@ -134,22 +118,6 @@ public class Voucher {
     public boolean kiemTraHieuLuc(LocalDate ngay) {
         return trangThai && !ngay.isBefore(ngayBatDau) && !ngay.isAfter(ngayKetThuc);
     }
-
-    public BigDecimal getGiaGiamChinhXac() { return giaGiam; }
-    public BigDecimal getGiaTriGiamToiDaChinhXac() { return giaTriGiamToiDa; }
-    public void setGiaGiam(BigDecimal value) {
-        value=ChiTietHoaDon.tien(value);
-        if(value.signum()<=0 || loaiGiam && value.compareTo(BigDecimal.valueOf(100))>0) throw new IllegalArgumentException("Giá trị giảm không hợp lệ.");
-        giaGiam=value;
-    }
-    public void setGiaTriGiamToiDa(BigDecimal value) { giaTriGiamToiDa=ChiTietHoaDon.tien(value); }
-    public BigDecimal tinhTienGiam(BigDecimal tongTien) {
-        if(tongTien==null || tongTien.signum()<=0) return BigDecimal.ZERO;
-        BigDecimal giam=loaiGiam?tongTien.multiply(giaGiam).divide(BigDecimal.valueOf(100),0,RoundingMode.HALF_UP):giaGiam;
-        if(loaiGiam && giaTriGiamToiDa.signum()>0) giam=giam.min(giaTriGiamToiDa);
-        return giam.min(tongTien);
-    }
-    public double tinhTienGiam(double tongTien) { return tinhTienGiam(BigDecimal.valueOf(tongTien)).doubleValue(); }
 
     @Override
     public boolean equals(Object o) {

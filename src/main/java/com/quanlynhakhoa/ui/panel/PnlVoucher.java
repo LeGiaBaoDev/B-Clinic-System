@@ -1,5 +1,6 @@
 package com.quanlynhakhoa.ui.panel;
 
+import java.math.BigDecimal;
 import com.quanlynhakhoa.dao.VoucherDAO;
 import com.quanlynhakhoa.entity.Voucher;
 import com.quanlynhakhoa.entity.enums.VaiTro;
@@ -55,7 +56,7 @@ public class PnlVoucher extends JPanel {
         "MÃ / TÊN VOUCHER", "GIẢM GIÁ", "THỜI GIAN ÁP DỤNG", "GIẢM TỐI ĐA", "TRẠNG THÁI", "THAO TÁC"
     }, 0) {
         @Override public boolean isCellEditable(int row, int col) { return col == 5 && sanSang(); }
-        @Override public Class<?> getColumnClass(int col) { return col == 1 || col == 3 ? Double.class : Object.class; }
+        @Override public Class<?> getColumnClass(int col) { return col == 1 || col == 3 ? BigDecimal.class : Object.class; }
     };
     final JTable tblVoucher = new JTable(model);
     private List<Voucher> tatCa = List.of(), daLoc = List.of(), trangHienTai = List.of();
@@ -268,7 +269,7 @@ public class PnlVoucher extends JPanel {
                     case 0 -> "<html><b>" + html(v.getMaVoucher()) + "</b><br><font color='#7B8BA5'>" + html(v.getTenVoucher()) + "</font></html>";
                     case 1 -> giaGiam(v);
                     case 2 -> NGAY.format(v.getNgayBatDau()) + " – " + NGAY.format(v.getNgayKetThuc());
-                    case 3 -> v.isLoaiGiam() && v.getGiaTriGiamToiDa() > 0 ? tien(v.getGiaTriGiamToiDa()) : "—";
+                    case 3 -> v.isLoaiGiam() && v.getGiaTriGiamToiDa().signum() > 0 ? tien(v.getGiaTriGiamToiDa()) : "—";
                     default -> String.valueOf(value);
                 });
                 if (col == 4) setForeground(switch (trangThai(v, LocalDate.now(clock))) {
@@ -302,9 +303,9 @@ public class PnlVoucher extends JPanel {
     }
 
     static String html(String value) { return value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"); }
-    private static String tien(double value) { return new DecimalFormat("#,##0.##", DecimalFormatSymbols.getInstance(Locale.forLanguageTag("vi-VN"))).format(value) + " ₫"; }
+    private static String tien(BigDecimal value) { return new DecimalFormat("#,##0.##", DecimalFormatSymbols.getInstance(Locale.forLanguageTag("vi-VN"))).format(value) + " ₫"; }
     private static String giaGiam(Voucher v) { return v.isLoaiGiam() ? soThapPhan(v.getGiaGiam()) + "%" : tien(v.getGiaGiam()); }
-    private static String soThapPhan(double value) { return java.math.BigDecimal.valueOf(value).stripTrailingZeros().toPlainString().replace('.', ','); }
+    private static String soThapPhan(BigDecimal value) { return value.stripTrailingZeros().toPlainString().replace('.', ','); }
 
     private final class ActionCell extends AbstractCellEditor implements TableCellRenderer, TableCellEditor {
         private final JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 7));
@@ -402,8 +403,8 @@ public class PnlVoucher extends JPanel {
                     Voucher v = values.get(i); var row = sheet.createRow(i + 1);
                     row.createCell(0).setCellValue(v.getMaVoucher()); row.createCell(1).setCellValue(v.getTenVoucher());
                     row.createCell(2).setCellValue(v.isLoaiGiam() ? "Phần trăm (%)" : "Số tiền (₫)");
-                    row.createCell(3).setCellValue(v.getGiaGiam());
-                    if (v.isLoaiGiam() && v.getGiaTriGiamToiDa() > 0) row.createCell(4).setCellValue(v.getGiaTriGiamToiDa());
+                    row.createCell(3).setCellValue(v.getGiaGiam().doubleValue());
+                    if (v.isLoaiGiam() && v.getGiaTriGiamToiDa().signum() > 0) row.createCell(4).setCellValue(v.getGiaTriGiamToiDa().doubleValue());
                     row.createCell(5).setCellValue(NGAY.format(v.getNgayBatDau())); row.createCell(6).setCellValue(NGAY.format(v.getNgayKetThuc()));
                     row.createCell(7).setCellValue(TRANG_THAI[trangThai(v, day)]);
                 }

@@ -9,6 +9,7 @@ import com.quanlynhakhoa.entity.*;
 import com.quanlynhakhoa.entity.enums.*;
 import com.quanlynhakhoa.exception.BusinessException;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.sql.*;
 import java.util.List;
 
@@ -97,7 +98,7 @@ public class ChiTietPhieuKhamDAO {
                 + " VALUES(?,?,?,?,?,?,?,?,?,?,?)", Statement.RETURN_GENERATED_KEYS)) {
             JdbcHelper.bind(ps, pk.getMaPK(), dv.getMaDV(), nhaSi.getMaNV(), ct.getTrieuChung(),
                     ct.getChanDoan(), ct.getKetQuaDieuTri(), ct.getDonViTinh(), ct.getSoLuong(),
-                    dv.getDonGiaChinhXac(), thue,dv.getLoaiDichVu().getLoaiGTGT().name());
+                    dv.getDonGia(), thue,dv.getLoaiDichVu().getLoaiGTGT().name());
             ps.executeUpdate();
             try (ResultSet keys = ps.getGeneratedKeys()) {
                 if (keys.next()) {
@@ -106,9 +107,28 @@ public class ChiTietPhieuKhamDAO {
             }
         }
         ct.setNhaSi(nhaSi);
-        ct.setDonGia(dv.getDonGiaChinhXac());
-        ct.setMucThueGTGT(thue);
+        ct.setDonGia(dv.getDonGia());
+        ct.setMucThueGTGT(BigDecimal.valueOf(thue));
         ct.setLoaiGTGT(dv.getLoaiDichVu().getLoaiGTGT());
+    }
+
+    /** Thành tiền chưa thuế. */
+    public static BigDecimal tinhThanhTien(BigDecimal donGia, int soLuong) {
+        return donGia.multiply(BigDecimal.valueOf(soLuong));
+    }
+
+    public static BigDecimal tinhTongThanhTien(List<ChiTietPhieuKham> ds) {
+        return ds.stream().map(ct -> tinhThanhTien(ct.getDonGia(), ct.getSoLuong()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    public static BigDecimal tinhTongDongThanhToan(List<DongThanhToan> ds) {
+        return ds.stream().map(DongThanhToan::thanhTien).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    /** Thuế của một khoản tiền theo thuế suất phần trăm, làm tròn tới đồng. */
+    public static BigDecimal tinhTienThue(BigDecimal tien, BigDecimal thueSuat) {
+        return tien.multiply(thueSuat).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
     }
 
     private ChiTietPhieuKham mapRow(Connection c, ResultSet r) throws SQLException {
@@ -119,7 +139,7 @@ public class ChiTietPhieuKhamDAO {
                 r.getBigDecimal("donGia"),
                 r.getInt("soLuong"),
                 r.getString("donViTinh"),
-                r.getDouble("mucThueGTGT"),
+                r.getBigDecimal("mucThueGTGT"),
                 r.getString("ketQuaDieuTri"),
                 new PhieuKhamDAO().layTheoMa(c, r.getString("maPK"), false),
                 new DichVuDAO().layTheoMa(c, r.getString("maDV")),

@@ -39,8 +39,8 @@ class TraCuuHoaDonTest {
         NhanVien thuNgan = new NhanVien("LT001", "Thảo Linh", false, "0398682232", "letan@example.com", "Lễ tân");
         LocalDateTime lap = LocalDateTime.of(2026, 10, 16, 10, 8);
         return daTra
-                ? new HoaDon(maHD, lap, true, HoaDon.TIEN_MAT, lap.plusMinutes(5), 0, pk, null, thuNgan)
-                : new HoaDon(maHD, lap, false, null, null, 0, pk, null, null);
+                ? new HoaDon(maHD, lap, true, HoaDon.TIEN_MAT, lap.plusMinutes(5), BigDecimal.valueOf(0), pk, null, thuNgan)
+                : new HoaDon(maHD, lap, false, null, null, BigDecimal.valueOf(0), pk, null, null);
     }
 
     private final HoaDon minhAnh = hoaDon("HD261016042", "KH01284", "Nguyễn Minh Anh", "0901234567", false);

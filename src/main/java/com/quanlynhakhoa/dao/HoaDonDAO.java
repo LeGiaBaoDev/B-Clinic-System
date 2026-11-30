@@ -112,15 +112,7 @@ public class HoaDonDAO {
                 JOIN HoSoBenhAn h ON h.maHSBA=p.maHSBA JOIN KhachHang k ON k.maKH=h.maKH
                 WHERE p.maPK=?
                 """,ma,LocalDateTime.now(),maPK);
-        JdbcHelper.update(c, """
-                INSERT ChiTietHoaDon(maHD,maPK,maCTPK,maDV,tenDichVu,donViTinh,soLuong,donGia,
-                    loaiGTGT,thueSuatGTGT,tienHang,tienGTGT,tienGiam,thanhTien)
-                SELECT ?,ct.maPK,ct.maCTPK,ct.maDV,d.tenDV,ct.donViTinh,ct.soLuong,ct.donGia,
-                    ct.loaiGTGT,CASE WHEN ct.loaiGTGT=N'KHONG_CHIU_THUE' THEN NULL ELSE ct.mucThueGTGT END,
-                    ct.thanhTien,ROUND(ct.thanhTien*ct.mucThueGTGT/100,0),0,
-                    ct.thanhTien+ROUND(ct.thanhTien*ct.mucThueGTGT/100,0)
-                FROM ChiTietPhieuKham ct JOIN DichVu d ON d.maDV=ct.maDV WHERE ct.maPK=?
-                """,ma,maPK);
+        new ChiTietHoaDonDAO().them(c, ma, maPK);
         return ma;
     }
 
@@ -131,19 +123,67 @@ public class HoaDonDAO {
                 r -> r.getBigDecimal(1), maPK);
     }
 
-    public static BigDecimal tinhTienGiam(Voucher vc, BigDecimal tong) {
-        return tienGiam(vc, tong);
+    /** Các số hiển thị trên màn thanh toán trước khi thu. */
+    public record TomTatThanhToan(BigDecimal tienHang, BigDecimal tienThue, BigDecimal tienGiam,
+            BigDecimal tongThanhToan, BigDecimal doanhSoKCT, BigDecimal thue5, BigDecimal thue10) { }
+
+    /** Xem trước theo dòng điều trị; voucher null nghĩa là không giảm. */
+    public static TomTatThanhToan tinhTomTat(List<ChiTietPhieuKhamDAO.DongThanhToan> ds, Voucher voucher) {
+        BigDecimal hang = BigDecimal.ZERO;
+        BigDecimal thue = BigDecimal.ZERO;
+        BigDecimal[] theoMuc = {BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO};
+        for (ChiTietPhieuKhamDAO.DongThanhToan d : ds) {
+            hang = hang.add(d.thanhTien());
+            thue = thue.add(d.tienThue());
+            int nhom = switch (d.mucThueGTGT().intValueExact()) {
+                case 0 -> 0;
+                case 5 -> 1;
+                case 10 -> 2;
+                default -> throw new IllegalStateException("Mức thuế chưa hỗ trợ: " + d.mucThueGTGT());
+            };
+            theoMuc[nhom] = theoMuc[nhom].add(d.thanhTien());
+        }
+        BigDecimal truocGiam = hang.add(thue);
+        BigDecimal giam = voucher == null ? BigDecimal.ZERO : VoucherDAO.tinhTienGiam(voucher, truocGiam);
+        return new TomTatThanhToan(hang, thue, giam, truocGiam.subtract(giam).max(BigDecimal.ZERO),
+                theoMuc[0], ChiTietPhieuKhamDAO.tinhTienThue(theoMuc[1], BigDecimal.valueOf(5)),
+                ChiTietPhieuKhamDAO.tinhTienThue(theoMuc[2], BigDecimal.TEN));
     }
 
-    static BigDecimal tienGiam(Voucher vc, BigDecimal tong) {
-        BigDecimal giam = vc.getGiaGiamChinhXac();
-        if (vc.isLoaiGiam()) {
-            giam = tong.multiply(giam).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
-            if (vc.getGiaTriGiamToiDa() > 0) {
-                giam = giam.min(vc.getGiaTriGiamToiDaChinhXac());
-            }
+    public static BigDecimal tinhSauThue(ChiTietPhieuKhamDAO.DongThanhToan dong) {
+        return dong.thanhTien().add(dong.tienThue());
+    }
+
+    /** Tiền thối; số âm nghĩa là khách đưa còn thiếu. */
+    public static BigDecimal tinhTienThoi(BigDecimal khachDua, BigDecimal tong) {
+        return khachDua.subtract(tong);
+    }
+
+    /** Cộng các dòng rồi chốt tổng vào hóa đơn. */
+    public static void chotChiTiet(HoaDon hoaDon, List<ChiTietHoaDon> ds) {
+        if (ds == null || ds.isEmpty()) {
+            throw new IllegalArgumentException("Hóa đơn phải có dịch vụ.");
         }
-        return giam.min(tong).max(BigDecimal.ZERO).setScale(0, RoundingMode.HALF_UP);
+        BigDecimal hang = BigDecimal.ZERO;
+        BigDecimal thue = BigDecimal.ZERO;
+        BigDecimal giam = BigDecimal.ZERO;
+        BigDecimal tong = BigDecimal.ZERO;
+        for (ChiTietHoaDon dong : ds) {
+            tong = tong.add(ChiTietHoaDonDAO.tinhThanhTien(dong));
+            hang = hang.add(ChiTietHoaDonDAO.tinhTienHang(dong));
+            thue = thue.add(ChiTietHoaDonDAO.tinhTienGTGT(dong));
+            giam = giam.add(dong.getTienGiam());
+        }
+        hoaDon.chotChiTiet(ds, hang, thue, giam, tong);
+    }
+
+    /** Cộng tổng thanh toán của một danh sách hóa đơn; giá trị trống coi như 0. */
+    public static BigDecimal tinhTongDanhSach(java.util.stream.Stream<BigDecimal> cacTong) {
+        return cacTong.filter(java.util.Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    public static BigDecimal tinhConNo(HoaDon hoaDon) {
+        return hoaDon.getTongThanhToan().subtract(hoaDon.getTongDaThu()).max(BigDecimal.ZERO);
     }
 
     public BigDecimal tinhTongTien(String maHD) {

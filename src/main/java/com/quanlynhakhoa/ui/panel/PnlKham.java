@@ -1,5 +1,6 @@
 package com.quanlynhakhoa.ui.panel;
 
+import java.math.BigDecimal;
 import com.quanlynhakhoa.config.QuyDinhLichHen;
 import com.quanlynhakhoa.dao.DichVuDAO;
 import com.quanlynhakhoa.dao.KhachHangDAO;
@@ -1092,9 +1093,7 @@ public class PnlKham extends JPanel {
 
     private void capNhatTomTat() {
         pnlDongTomTat.removeAll();
-        double tong = 0;
         for (DichVu dv : daChon) {
-            tong += dv.getDonGia();
             JPanel dong = new JPanel(new BorderLayout());
             dong.setOpaque(false);
             dong.setAlignmentX(LEFT_ALIGNMENT);
@@ -1126,7 +1125,7 @@ public class PnlKham extends JPanel {
         lblDaChon.setText(daChon.isEmpty() ? "Chưa chọn dịch vụ"
                 : "Đã chọn " + daChon.size() + " dịch vụ"
                 + (nhieuBuoi ? " · cần hẹn buổi kế tiếp" : ""));
-        lblTong.setText(money(tong));
+        lblTong.setText(money(DichVuDAO.tinhTongDonGia(new ArrayList<>(daChon))));
         String cd = tcChanDoan.giaTri().isBlank() ? "Chưa có chẩn đoán" : tcChanDoan.giaTri().trim();
         if (!giaTriViTri().isBlank()) {
             cd += " · " + giaTriViTri();
@@ -1190,7 +1189,7 @@ public class PnlKham extends JPanel {
         try {
             dangKham.setLoiDan(loiDan);
             for (DichVu dv : daChon) {
-                chiTiet.add(new ChiTietPhieuKham(0, trieuChung, chanDoan, dv.getDonGia(), 1, "Lần", 0,
+                chiTiet.add(new ChiTietPhieuKham(0, trieuChung, chanDoan, dv.getDonGia(), 1, "Lần", BigDecimal.ZERO,
                         ketQua, dangKham, dv, taiKhoan.getNhanVien()));
             }
         } catch (IllegalArgumentException ex) {
@@ -1262,7 +1261,7 @@ public class PnlKham extends JPanel {
         return (a + b).toUpperCase(Locale.ROOT);
     }
 
-    private static String money(double value) {
+    private static String money(BigDecimal value) {
         NumberFormat nf = NumberFormat.getNumberInstance(Locale.of("vi", "VN"));
         nf.setMaximumFractionDigits(0);
         return nf.format(value) + " đ";

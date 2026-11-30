@@ -23,8 +23,16 @@ public class PhieuThuDAO {
             if(khachDua==null || khachDua.compareTo(conNo)<0 || HoaDon.CHUYEN_KHOAN.equals(hinhThuc) && khachDua.compareTo(conNo)!=0)
                 throw new BusinessException("Số tiền khách đưa không phù hợp.");
             ghi(c,maHD,conNo,hinhThuc,UUID.randomUUID().toString(),null,null);
-            return khachDua.subtract(conNo);
+            return HoaDonDAO.tinhTienThoi(khachDua,conNo);
         });
+    }
+    /** Ghi một lần thu vào đối tượng hóa đơn; số thu không được vượt công nợ. */
+    public static void ghiNhan(HoaDon hoaDon,PhieuThu phieu) {
+        Objects.requireNonNull(phieu,"Thiếu phiếu thu.");
+        BigDecimal soTien=phieu.getSoTienThu();
+        if(soTien.signum()<=0 || soTien.compareTo(HoaDonDAO.tinhConNo(hoaDon))>0)
+            throw new IllegalArgumentException("Số tiền vượt công nợ hoặc không hợp lệ.");
+        hoaDon.themPhieuThu(phieu,hoaDon.getTongDaThu().add(soTien));
     }
     private PhieuThu ghi(Connection c,String maHD,BigDecimal soTien,String hinhThuc,String key,String ref,String voucher) throws SQLException {
         var actor=PhanQuyen.quyen(c,VaiTro.QUANLY,VaiTro.LETAN);

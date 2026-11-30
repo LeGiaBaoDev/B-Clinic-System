@@ -50,8 +50,8 @@ class PnlDanhSachHoaDonTest {
         PhieuKham pk = new PhieuKham("PK" + maHD.substring(2), lap.minusMinutes(30), TrangThaiPhieuKham.HOAN_TAT,
                 null, new HoSoBenhAn(null, null, kh), null, null);
         NhanVien thuNgan = new NhanVien("LT001", "Thảo Linh", false, "0398682232", "letan@example.com", "Lễ tân");
-        return daTra ? new HoaDon(maHD, lap, true, HoaDon.TIEN_MAT, lap.plusMinutes(5), 0, pk, null, thuNgan)
-                : new HoaDon(maHD, lap, false, null, null, 0, pk, null, null);
+        return daTra ? new HoaDon(maHD, lap, true, HoaDon.TIEN_MAT, lap.plusMinutes(5), BigDecimal.valueOf(0), pk, null, thuNgan)
+                : new HoaDon(maHD, lap, false, null, null, BigDecimal.valueOf(0), pk, null, null);
     }
 
     private final List<HoaDon> db = List.of(

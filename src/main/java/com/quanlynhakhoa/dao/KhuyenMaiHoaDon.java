@@ -32,15 +32,13 @@ final class KhuyenMaiHoaDon {
                 """,r->{
             Voucher v=new Voucher(r.getString("maVoucher"),r.getString("tenVoucher"),r.getBoolean("loaiGiam"),
                 r.getBigDecimal("giaGiam"),r.getBigDecimal("giaTriGiamToiDa"),r.getObject("ngayBatDau",LocalDate.class),r.getObject("ngayKetThuc",LocalDate.class),true);
-            v.setGiaGiam(r.getBigDecimal("giaGiam"));
-            BigDecimal cap=r.getBigDecimal("giaTriGiamToiDa");v.setGiaTriGiamToiDa(cap==null?BigDecimal.ZERO:cap);
             return new UngVien(r.getString("maDV"),v);
         },day,day,maHD);
         if(maNhap!=null && candidates.stream().noneMatch(v->v.voucher().getMaVoucher().equals(maNhap)))
             throw new com.quanlynhakhoa.exception.BusinessException("Voucher không phù hợp với dịch vụ hoặc đã hết hiệu lực.");
         Map<String,Voucher> best=new HashMap<>();Map<String,BigDecimal> discounts=new HashMap<>();
         for(UngVien v:candidates){
-            BigDecimal amount=v.voucher().tinhTienGiam(totals.get(v.maDV()));
+            BigDecimal amount=VoucherDAO.tinhTienGiam(v.voucher(),totals.get(v.maDV()));
             if(amount.compareTo(discounts.getOrDefault(v.maDV(),BigDecimal.ZERO))>0){best.put(v.maDV(),v.voucher());discounts.put(v.maDV(),amount);}
         }
         Map<String,BigDecimal> cumulative=new HashMap<>();
@@ -57,7 +55,7 @@ final class KhuyenMaiHoaDon {
                     UPDATE ChiTietHoaDon SET maVoucher=?,tenKhuyenMai=?,loaiGiam=?,giaTriGiam=?,
                         tienGiam=?,thanhTien=tienHang+tienGTGT-? WHERE maCTHD=?
                     """,v==null?null:v.getMaVoucher(),v==null?null:v.getTenVoucher(),v==null?null:v.isLoaiGiam(),
-                    v==null?null:v.getGiaGiamChinhXac(),discount,discount,row.id());
+                    v==null?null:v.getGiaGiam(),discount,discount,row.id());
         }
     }
 }

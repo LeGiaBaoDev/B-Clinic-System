@@ -13,7 +13,7 @@ import java.util.*;
 import java.util.concurrent.locks.ReentrantLock;
 
 /** SQL Server backup/restore qua master, không chạy trong transaction. */
-public final class BackupDAO {
+public final class BackupDAO implements com.quanlynhakhoa.util.BackupScheduler.TacVu {
     @FunctionalInterface public interface KetNoi { Connection mo() throws SQLException; }
     @FunctionalInterface public interface BaoTri { AutoCloseable batDau() throws Exception; }
     public record ThongTinBanSaoLuu(String database,LocalDateTime ngay,long kichThuoc,int loai,int viTri) { }

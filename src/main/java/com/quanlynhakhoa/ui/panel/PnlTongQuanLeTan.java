@@ -105,15 +105,14 @@ public class PnlTongQuanLeTan extends JPanel {
                 int cho = phieuKhamDAO.demDangCho(today);
                 List<HoaDonDAO.DongDanhSach> hoaDon = hoaDonDAO.layDanhSach(today, today, null);
                 Map<String, BigDecimal> tong = new HashMap<>();
-                BigDecimal doanhThu = BigDecimal.ZERO;
+                BigDecimal doanhThu = HoaDonDAO.tinhTongDanhSach(hoaDon.stream()
+                        .filter(dong -> dong.hoaDon().isTrangThai()).map(HoaDonDAO.DongDanhSach::tongThanhToan));
                 List<HoaDon> chuaTra = new ArrayList<>();
                 for (HoaDonDAO.DongDanhSach dong : hoaDon) {
                     HoaDon hd = dong.hoaDon();
                     BigDecimal tien = dong.tongThanhToan();
                     tong.put(hd.getMaHD(), tien);
-                    if (hd.isTrangThai()) {
-                        doanhThu = doanhThu.add(tien);
-                    } else {
+                    if (!hd.isTrangThai()) {
                         chuaTra.add(hd);
                     }
                 }

@@ -1,5 +1,6 @@
 package com.quanlynhakhoa.ui.dialog;
 
+import java.math.BigDecimal;
 import static com.quanlynhakhoa.ui.component.UiConstants.BACKGROUND;
 import static com.quanlynhakhoa.ui.component.UiConstants.BORDER;
 import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
@@ -374,7 +375,7 @@ public class DlgPhieuTiepNhan extends JDialog {
         return p;
     }
 
-    private static String tien(double value) {
+    private static String tien(BigDecimal value) {
         NumberFormat nf = NumberFormat.getNumberInstance(Locale.of("vi", "VN"));
         nf.setMaximumFractionDigits(0);
         return nf.format(value) + " đ";

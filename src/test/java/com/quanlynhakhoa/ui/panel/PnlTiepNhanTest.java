@@ -1,5 +1,6 @@
 package com.quanlynhakhoa.ui.panel;
 
+import java.math.BigDecimal;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -40,7 +41,7 @@ class PnlTiepNhanTest {
                 LocalDate.of(1998, 3, 12), false, "0903456789", "TP.HCM", null));
         lh.setNhaSi(new NhanVien("NS001", "Trần Hoàng Nam", true, "0398682231",
                 "nhasi@example.com", "Nha sĩ"));
-        lh.setDichVu(new DichVu("DV001", "Khám tổng quát", 100_000, 30, null, true,
+        lh.setDichVu(new DichVu("DV001", "Khám tổng quát", BigDecimal.valueOf(100_000), 30, null, true,
                 new LoaiDichVu("LDV01", "Điều trị bệnh lý", MucThue.THUE_0)));
         lh.setTrangThai(TrangThaiLichHen.DA_DAT);
         return lh;

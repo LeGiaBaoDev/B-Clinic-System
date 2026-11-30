@@ -11,7 +11,6 @@ import com.quanlynhakhoa.ui.dialog.DlgDichVu;
 import static com.quanlynhakhoa.ui.component.UiConstants.*;
 import java.awt.*;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.util.HashSet;
@@ -473,11 +472,11 @@ public class PnlCapNhatDichVu extends JPanel {
 
     
     private String loiDonGia() {
-        Double gia = docDonGia(txtDonGia.getText());
+        BigDecimal gia = docDonGia(txtDonGia.getText());
         if (gia == null) {
             return "Đơn giá phải là số tiền hợp lệ (VNĐ).";
         }
-        return gia <= 0 ? "Đơn giá phải lớn hơn 0." : null;
+        return gia.signum() <= 0 ? "Đơn giá phải lớn hơn 0." : null;
     }
 
     /** Ô sai và đã chạm: viền đỏ + dòng lỗi; ô đúng: xóa viền, hiện ghi chú (nếu có). */
@@ -523,23 +522,17 @@ public class PnlCapNhatDichVu extends JPanel {
      * Đơn giá đang sai thì hiện theo giá đã lưu để thẻ không nhảy về 0.
      */
     private void tinhGia() {
-        Double gia = docDonGia(txtDonGia.getText());
-        BigDecimal donGia = BigDecimal.valueOf(gia == null || gia <= 0 ? banGoc.getDonGia() : gia);
+        BigDecimal gia = docDonGia(txtDonGia.getText());
+        BigDecimal donGia = gia == null || gia.signum() <= 0 ? banGoc.getDonGia() : gia;
         MucThue mucThue = MUC_THUE[Math.max(0, cboDanhMuc.getSelectedIndex())];
         if (mucThue == null) {
             mucThue = banGoc.getLoaiDichVu().getMucThueGTGT();
         }
-        int phanTram = switch (mucThue) {
-            case THUE_0 -> 0;
-            case THUE_5 -> 5;
-            case THUE_10 -> 10;
-        };
-        BigDecimal thue = donGia.multiply(BigDecimal.valueOf(phanTram))
-                .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
-        lblGiaDonGia.setText(PnlDichVu.dinhDangTien(donGia.doubleValue()));
+        DichVuDAO.GiaXemTruoc xemTruoc = DichVuDAO.tinhGia(donGia, mucThue);
+        lblGiaDonGia.setText(PnlDichVu.dinhDangTien(donGia));
         lblGiaThueTen.setText("Thuế GTGT (" + PnlDichVu.tenMucThue(mucThue) + ")");
-        lblGiaThue.setText(PnlDichVu.dinhDangTien(thue.doubleValue()));
-        lblGiaSauThue.setText(PnlDichVu.dinhDangTien(donGia.add(thue).doubleValue()));
+        lblGiaThue.setText(PnlDichVu.dinhDangTien(xemTruoc.tienThue()));
+        lblGiaSauThue.setText(PnlDichVu.dinhDangTien(xemTruoc.sauThue()));
     }
 
     /**
@@ -670,11 +663,16 @@ public class PnlCapNhatDichVu extends JPanel {
     private boolean conThayDoiChuaLuu() {
         return !txtTenDV.getText().trim().equals(banGoc.getTenDV())
                 || !txtThoiLuong.getText().trim().equals(String.valueOf(banGoc.getThoiLuong()))
-                || !Objects.equals(docDonGia(txtDonGia.getText()), banGoc.getDonGia())
+                || !cungGia(docDonGia(txtDonGia.getText()), banGoc.getDonGia())
                 || !Objects.equals(TEN_DANH_MUC[Math.max(0, cboDanhMuc.getSelectedIndex())],
                         banGoc.getLoaiDichVu().getTenLoaiDV())
                 || !txaLoTrinh.getText().trim().equals(
                         banGoc.getLoTrinhDichVu() == null ? "" : banGoc.getLoTrinhDichVu());
+    }
+
+    /** So theo giá trị: 300000 và 300000.00 là cùng một giá. */
+    private static boolean cungGia(BigDecimal a, BigDecimal b) {
+        return a != null && a.compareTo(b) == 0;
     }
 
     /** Tách riêng để test thay được hộp thoại xác nhận. */
@@ -691,7 +689,7 @@ public class PnlCapNhatDichVu extends JPanel {
     }
 
     /** 300000 -> "300.000" để hiện trong ô đơn giá. */
-    private static String soTien(double soTien) {
+    private static String soTien(BigDecimal soTien) {
         return new DecimalFormat("#,##0", DecimalFormatSymbols.getInstance(Locale.of("vi", "VN"))).format(soTien);
     }
 
@@ -743,8 +741,8 @@ public class PnlCapNhatDichVu extends JPanel {
     }
 
     /** Đọc đơn giá giống form Thêm ("300000", "300.000", "300,000 ₫"); không phải số nguyên thì null. */
-    static Double docDonGia(String text) {
+    static BigDecimal docDonGia(String text) {
         String so = text == null ? "" : text.replace("₫", "").replace("đ", "").replaceAll("[\\s.,]", "");
-        return so.matches("\\d{1,15}") ? Double.valueOf(so) : null;
+        return so.matches("\\d{1,15}") ? new BigDecimal(so) : null;
     }
 }

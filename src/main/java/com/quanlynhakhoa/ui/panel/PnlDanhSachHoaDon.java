@@ -1,5 +1,6 @@
 package com.quanlynhakhoa.ui.panel;
 
+import com.quanlynhakhoa.dao.HoaDonDAO;
 import com.quanlynhakhoa.entity.HoaDon;
 import com.quanlynhakhoa.entity.KhachHang;
 import com.quanlynhakhoa.exception.BusinessException;
@@ -460,14 +461,13 @@ public class PnlDanhSachHoaDon extends JPanel {
     /** Lọc {@link #tatCa} theo tab đang chọn rồi đổ lên bảng, cập nhật số đếm và dòng tổng. */
     private void hienThi() {
         List<TraCuuHoaDon.Dong> theoTab = new ArrayList<>();
-        BigDecimal tong = BigDecimal.ZERO;
         for (TraCuuHoaDon.Dong d : tatCa) {
             if (khopTab(tabDangChon, d.hoaDon())) {
                 theoTab.add(d);
-                tong = tong.add(d.tongThanhToan() == null ? BigDecimal.ZERO : d.tongThanhToan());
             }
         }
         dangHien = theoTab;
+        BigDecimal tong = HoaDonDAO.tinhTongDanhSach(theoTab.stream().map(TraCuuHoaDon.Dong::tongThanhToan));
         tblHoaDon.clearSelection();
         model.setRowCount(0);
         for (TraCuuHoaDon.Dong d : dangHien) {

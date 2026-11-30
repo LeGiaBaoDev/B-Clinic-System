@@ -28,7 +28,7 @@ public class VoucherDichVuDAO {
             PhanQuyen.quyen(c,VaiTro.QUANLY,VaiTro.LETAN);
             return JdbcHelper.query(c,"SELECT v.* FROM Voucher v JOIN VoucherDichVu m ON m.maVoucher=v.maVoucher WHERE m.maDV=? ORDER BY v.ngayBatDau DESC,v.maVoucher",r->{
                 Voucher v=new Voucher(r.getString("maVoucher"),r.getString("tenVoucher"),r.getBoolean("loaiGiam"),r.getBigDecimal("giaGiam"),r.getBigDecimal("giaTriGiamToiDa"),r.getObject("ngayBatDau",java.time.LocalDate.class),r.getObject("ngayKetThuc",java.time.LocalDate.class),r.getBoolean("trangThai"));
-                v.setGiaGiam(r.getBigDecimal("giaGiam"));java.math.BigDecimal cap=r.getBigDecimal("giaTriGiamToiDa");v.setGiaTriGiamToiDa(cap==null?java.math.BigDecimal.ZERO:cap);return v;
+                return v;
             },maDV);
         });
     }

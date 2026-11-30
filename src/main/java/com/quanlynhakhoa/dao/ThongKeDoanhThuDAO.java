@@ -269,4 +269,33 @@ public class ThongKeDoanhThuDAO {
         yeuCau(tu != null && den != null, "Vui lòng chọn đủ ngày bắt đầu và ngày kết thúc.");
         yeuCau(!tu.isAfter(den), "Khoảng thời gian không hợp lệ: ngày bắt đầu phải trước hoặc bằng ngày kết thúc.");
     }
+
+    /** Cộng doanh thu từng ngày vào các cột biểu đồ; ngày có vị trí ngoài phạm vi bị bỏ qua. */
+    public static BigDecimal[] tinhTongTheoCot(List<DoanhThuMotNgay> ds, int soCot,
+            java.util.function.ToIntFunction<LocalDate> viTri) {
+        BigDecimal[] cot = new BigDecimal[soCot];
+        java.util.Arrays.fill(cot, BigDecimal.ZERO);
+        for (DoanhThuMotNgay d : ds) {
+            int i = viTri.applyAsInt(d.ngay());
+            if (i >= 0 && i < soCot) {
+                cot[i] = cot[i].add(d.thucNhan());
+            }
+        }
+        return cot;
+    }
+
+    /** Tổng doanh thu các ngày trong đoạn [tu, den); phần vượt quá danh sách coi như 0. */
+    public static BigDecimal tinhTongDoan(List<DoanhThuMotNgay> ds, int tu, int den) {
+        BigDecimal tong = BigDecimal.ZERO;
+        for (int i = tu; i < Math.min(den, ds.size()); i++) {
+            tong = tong.add(ds.get(i).thucNhan());
+        }
+        return tong;
+    }
+
+    /** Phần trăm tăng/giảm so với kỳ trước, một chữ số lẻ; kỳ trước phải khác 0. */
+    public static BigDecimal tinhPhanTramThayDoi(BigDecimal truoc, BigDecimal sau) {
+        return sau.subtract(truoc).multiply(BigDecimal.valueOf(100))
+                .divide(truoc.abs(), 1, java.math.RoundingMode.HALF_UP);
+    }
 }
