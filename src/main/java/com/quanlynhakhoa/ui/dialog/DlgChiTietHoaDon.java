@@ -1,11 +1,9 @@
 package com.quanlynhakhoa.ui.dialog;
 
-import com.quanlynhakhoa.dao.ChiTietPhieuKhamDAO;
-import com.quanlynhakhoa.dao.ChiTietPhieuKhamDAO.DongThanhToan;
 import com.quanlynhakhoa.dao.HoaDonDAO;
+import com.quanlynhakhoa.dao.HoaDonDAO.DongHoaDon;
 import com.quanlynhakhoa.entity.HoaDon;
 import com.quanlynhakhoa.entity.KhachHang;
-import com.quanlynhakhoa.entity.Voucher;
 import com.quanlynhakhoa.exception.BusinessException;
 import com.quanlynhakhoa.ui.component.SurfacePanel;
 import com.quanlynhakhoa.ui.panel.TraCuuHoaDon;
@@ -19,8 +17,10 @@ import java.math.BigDecimal;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.time.format.DateTimeFormatter;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Function;
@@ -42,35 +42,35 @@ import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
  * Lễ tân và Quản lý dùng được (DAO của Bảo kiểm tra quyền).
  *
  * <p>Hiển thị: khách hàng, ngày lập, phiếu khám; từng dòng dịch vụ (đơn vị tính, số lượng, đơn giá,
- * thành tiền, thuế GTGT và tiền thuế của dòng); tổng tiền hàng, thuế, voucher áp dụng, số tiền giảm,
- * tổng cộng thanh toán; hình thức, thời điểm thanh toán và người thu.</p>
+ * thuế GTGT, tiền thuế, tiền hàng trước giảm); tổng tiền hàng,
+ * thuế, voucher áp dụng, số tiền giảm, tổng cộng thanh toán; hình thức, thời điểm thanh toán và
+ * người thu.</p>
  *
- * <p>Dữ liệu chỉ đọc qua API của Bảo: {@link HoaDonDAO#layTheoMa}, {@link HoaDonDAO#tinhTongTien},
- * {@link ChiTietPhieuKhamDAO#layDongThanhToan} (bản không có chẩn đoán, phù hợp cho lễ tân).
- * Nút "Xuất hóa đơn" chưa có: sẽ gắn khi có hàm xuất PDF dùng chung của Bảo.</p>
+ * <p>Dữ liệu chỉ đọc qua API của Bảo: {@link HoaDonDAO#layTheoMa}, {@link HoaDonDAO#layDongHoaDon}.
+ * Dòng dịch vụ và voucher đã lưu đọc từ bản chụp {@code ChiTietHoaDon}, không dựa vào
+ * {@code HoaDon.maVoucher}.</p>
  */
 public class DlgChiTietHoaDon extends JDialog {
 
     /** Gói dữ liệu đọc một lần trong SwingWorker. */
-    record DuLieu(HoaDon hoaDon, List<DongThanhToan> dong, BigDecimal tongThanhToan) {
+    record DuLieu(HoaDon hoaDon, List<DongHoaDon> dong) {
     }
 
     /** Mở chi tiết hóa đơn {@code maHD}, dùng DAO thật. */
     public DlgChiTietHoaDon(Window owner, String maHD) {
-        this(owner, maHD, new HoaDonDAO()::layTheoMa, new ChiTietPhieuKhamDAO()::layDongThanhToan,
-                new HoaDonDAO()::tinhTongTien);
+        this(owner, maHD, new HoaDonDAO()::layTheoMa, new HoaDonDAO()::layDongHoaDon);
     }
 
     DlgChiTietHoaDon(Window owner, String maHD, Function<String, HoaDon> layHoaDon,
-            Function<String, List<DongThanhToan>> layDong, Function<String, BigDecimal> tinhTong) {
+            Function<String, List<DongHoaDon>> layDong) {
         super(owner, "Chi tiết hóa đơn " + maHD, ModalityType.APPLICATION_MODAL);
-        NoiDung noiDung = new NoiDung(maHD, layHoaDon, layDong, tinhTong, this::dispose);
+        NoiDung noiDung = new NoiDung(maHD, layHoaDon, layDong, this::dispose);
         setContentPane(noiDung);
         getRootPane().setDefaultButton(noiDung.btnDong);
         getRootPane().registerKeyboardAction(e -> dispose(),
                 KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), JComponent.WHEN_IN_FOCUSED_WINDOW);
-        setSize(820, 660);
-        setMinimumSize(new Dimension(700, 560));
+        setSize(900, 680);
+        setMinimumSize(new Dimension(760, 560));
         setLocationRelativeTo(owner);
         noiDung.taiDuLieu();
     }
@@ -88,8 +88,7 @@ public class DlgChiTietHoaDon extends JDialog {
 
         private final String maHD;
         private final Function<String, HoaDon> layHoaDon;
-        private final Function<String, List<DongThanhToan>> layDong;
-        private final Function<String, BigDecimal> tinhTong;
+        private final Function<String, List<DongHoaDon>> layDong;
 
         // Package-private để test đọc lại nội dung đã hiển thị.
         final JLabel lblTieuDe = new JLabel();
@@ -106,7 +105,7 @@ public class DlgChiTietHoaDon extends JDialog {
         final JButton btnIn = new JButton("In hóa đơn PDF");
         final JButton btnDong = new JButton("Đóng");
         final DefaultTableModel modelDong = new DefaultTableModel(new String[]{
-            "DỊCH VỤ", "ĐVT", "SL", "ĐƠN GIÁ", "THÀNH TIỀN", "THUẾ GTGT", "TIỀN THUẾ"}, 0) {
+            "DỊCH VỤ", "ĐVT", "SL", "ĐƠN GIÁ", "THUẾ GTGT", "TIỀN THUẾ", "TIỀN HÀNG"}, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
@@ -114,13 +113,12 @@ public class DlgChiTietHoaDon extends JDialog {
         };
         final JTable tblDong = new JTable(modelDong);
 
-        NoiDung(String maHD, Function<String, HoaDon> layHoaDon, Function<String, List<DongThanhToan>> layDong,
-                Function<String, BigDecimal> tinhTong, Runnable dong) {
+        NoiDung(String maHD, Function<String, HoaDon> layHoaDon,
+                Function<String, List<DongHoaDon>> layDong, Runnable dong) {
             super(new BorderLayout(0, 16));
             this.maHD = Objects.requireNonNull(maHD);
             this.layHoaDon = Objects.requireNonNull(layHoaDon);
             this.layDong = Objects.requireNonNull(layDong);
-            this.tinhTong = Objects.requireNonNull(tinhTong);
             setBackground(BACKGROUND);
             setBorder(new EmptyBorder(20, 22, 18, 22));
             add(taoTieuDe(), BorderLayout.NORTH);
@@ -191,7 +189,7 @@ public class DlgChiTietHoaDon extends JDialog {
                     setForeground(MUTED);
                     setBackground(NEN_HEADER);
                     setOpaque(true);
-                    setHorizontalAlignment(c >= 2 && c != 5 ? RIGHT : LEFT);
+                    setHorizontalAlignment(soCot(c) ? RIGHT : LEFT);
                     setBorder(BorderFactory.createCompoundBorder(
                             BorderFactory.createMatteBorder(0, 0, 1, 0, BORDER), new EmptyBorder(0, 10, 0, 10)));
                     return this;
@@ -201,14 +199,14 @@ public class DlgChiTietHoaDon extends JDialog {
                 @Override
                 public Component getTableCellRendererComponent(JTable t, Object v, boolean s, boolean f, int r, int c) {
                     super.getTableCellRendererComponent(t, v, false, false, r, c);
-                    setHorizontalAlignment(c >= 2 && c != 5 ? RIGHT : LEFT); // số căn phải, chữ căn trái
+                    setHorizontalAlignment(soCot(c) ? RIGHT : LEFT); // số căn phải, chữ căn trái
                     setBorder(new EmptyBorder(0, 10, 0, 10));
                     setToolTipText(v == null ? null : v.toString());
                     return this;
                 }
             };
             tblDong.setDefaultRenderer(Object.class, o);
-            int[] rong = {230, 60, 45, 110, 120, 80, 100};
+            int[] rong = {230, 55, 40, 100, 75, 100, 120};
             for (int i = 0; i < rong.length; i++) {
                 tblDong.getColumnModel().getColumn(i).setPreferredWidth(rong[i]);
             }
@@ -355,9 +353,11 @@ public class DlgChiTietHoaDon extends JDialog {
             g.insets = new Insets(0, 0, 6, 24);
             g.gridx = 0;
             g.weightx = 1;
+            g.anchor = GridBagConstraints.WEST;
             p.add(l, g);
             g.gridx = 1;
             g.weightx = 0;
+            g.anchor = GridBagConstraints.EAST;
             g.insets = new Insets(0, 0, 6, 0);
             p.add(giaTri, g);
         }
@@ -383,8 +383,7 @@ public class DlgChiTietHoaDon extends JDialog {
                     if (hd == null) {
                         return null;
                     }
-                    return new DuLieu(hd, List.copyOf(layDong.apply(hd.getPhieuKham().getMaPK())),
-                            tinhTong.apply(maHD));
+                    return new DuLieu(hd, List.copyOf(layDong.apply(maHD)));
                 }
 
                 @Override
@@ -438,20 +437,38 @@ public class DlgChiTietHoaDon extends JDialog {
                     + (hd.getThuNgan() == null ? "" : " · Thu ngân: " + html(hd.getThuNgan().getHoTenNV())) + "</html>");
 
             modelDong.setRowCount(0);
-            BigDecimal tienHang = BigDecimal.ZERO;
-            BigDecimal tienThue = BigDecimal.ZERO;
-            for (DongThanhToan dong : d.dong()) {
-                modelDong.addRow(new Object[]{dong.tenDV(), dong.donViTinh(), dong.soLuong(),
-                    tien(dong.donGia()), tien(dong.thanhTien()), tenThue(dong.mucThueGTGT()), tien(dong.tienThue())});
-                tienHang = tienHang.add(soHoacKhong(dong.thanhTien()));
-                tienThue = tienThue.add(soHoacKhong(dong.tienThue()));
+            Map<String, String> voucherDaLuu = new LinkedHashMap<>();
+            for (DongHoaDon dong : d.dong()) {
+                // Bảng chỉ liệt kê dịch vụ; giảm voucher hiển thị một lần ở phần tổng bên dưới.
+                modelDong.addRow(new Object[]{dong.tenDichVu(), dong.donViTinh(), dong.soLuong(),
+                    tien(dong.donGia()), tenThue(dong.thueSuatGTGT()), tien(dong.tienGTGT()),
+                    tien(dong.tienHang())});
+                if (dong.maVoucher() != null) {
+                    voucherDaLuu.putIfAbsent(dong.maVoucher(), dong.tenKhuyenMai());
+                }
             }
-            lblTongTienHang.setText(tien(tienHang));
-            lblTienThue.setText(tien(tienThue));
-            Voucher vc = hd.getVoucher();
-            lblVoucher.setText(vc == null ? "Không áp dụng" : vc.getMaVoucher() + " – " + vc.getTenVoucher());
-            lblTienGiam.setText(hd.getTongKhuyenMai().signum() > 0 ? "−" + tien(hd.getTongKhuyenMai()) : tien(BigDecimal.ZERO));
-            lblTongCong.setText(tien(d.tongThanhToan()));
+            String nhanVoucher = "Không áp dụng";
+            if (!voucherDaLuu.isEmpty()) {
+                StringBuilder nhan = new StringBuilder();
+                for (Map.Entry<String, String> e : voucherDaLuu.entrySet()) {
+                    if (nhan.length() > 0) nhan.append("; ");
+                    nhan.append(e.getKey());
+                    if (e.getValue() != null && !e.getValue().isBlank()) {
+                        nhan.append(" – ").append(e.getValue());
+                    }
+                }
+                nhanVoucher = nhan.toString();
+            }
+            lblTongTienHang.setText(tien(hd.getTongTienHang()));
+            lblTienThue.setText(tien(hd.getTongThueGTGT()));
+            lblVoucher.setText(nhanVoucher);
+            lblTienGiam.setText(hd.getTongKhuyenMai().signum() > 0
+                    ? "−" + tien(hd.getTongKhuyenMai()) : tien(BigDecimal.ZERO));
+            lblTongCong.setText(tien(hd.getTongThanhToan()));
+        }
+
+        private static boolean soCot(int cot) {
+            return cot == 2 || cot == 3 || cot == 4 || cot == 5 || cot == 6;
         }
 
         /** Thuế 0% hiển thị "KCT" (không chịu thuế) theo báo cáo. */

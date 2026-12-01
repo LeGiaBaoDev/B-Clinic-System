@@ -95,8 +95,8 @@ class HoaDonDAOTest {
             JdbcHelper.update(c, "DELETE FROM LichLamViec WHERE maLLV=?", maLLV);
             JdbcHelper.update(c, "DELETE FROM HoSoBenhAn WHERE maHSBA=?", maHS);
             JdbcHelper.update(c, "DELETE FROM KhachHang WHERE maKH=?", maKH);
-            JdbcHelper.update(c, "DELETE FROM VoucherDichVu WHERE maVoucher IN ('VC997','VC998','VC999')");
-            JdbcHelper.update(c, "DELETE FROM Voucher WHERE maVoucher IN ('VC997','VC998','VC999')");
+            JdbcHelper.update(c, "DELETE FROM VoucherDichVu WHERE maVoucher IN ('VC996','VC997','VC998','VC999')");
+            JdbcHelper.update(c, "DELETE FROM Voucher WHERE maVoucher IN ('VC996','VC997','VC998','VC999')");
             JdbcHelper.update(c, "DELETE FROM DichVu WHERE maDV IN ('DV998','DV999')");
             JdbcHelper.update(c, "DELETE FROM LoaiDichVu WHERE maLoaiDV='LDV99'");
         }
@@ -223,6 +223,146 @@ class HoaDonDAOTest {
         assertTrue(!hd.isTrangThai());
     }
 
+    @Test
+    void xemTruoc_khopVoiDb_khiVoucherChiPhuMotDichVu() throws SQLException {
+        // Mã chỉ gắn DV999: tiền giảm không được tính trên DV998, nên thuế 5% của DV998 giữ nguyên.
+        try (Connection c = DatabaseConnection.getInstance().getConnection()) {
+            JdbcHelper.update(c, "DELETE FROM VoucherDichVu WHERE maVoucher='VC996'");
+            JdbcHelper.update(c, "DELETE FROM Voucher WHERE maVoucher='VC996'");
+            JdbcHelper.update(c, "INSERT INTO Voucher(maVoucher,tenVoucher,loaiGiam,giaGiam,"
+                    + "giaTriGiamToiDa,ngayBatDau,ngayKetThuc,trangThai)"
+                    + " VALUES('VC996',N'Giảm 30.000',0,30000,0,?,?,1)",
+                    LocalDate.now().minusDays(1), LocalDate.now().plusDays(1));
+            JdbcHelper.update(c, "INSERT INTO VoucherDichVu(maVoucher,maDV) VALUES('VC996','DV999')");
+        }
+        HoaDonDAO.DuLieuThanhToan duLieu = dao.taiDuLieuThanhToan(maHD);
+        var vc = duLieu.voucher().stream()
+                .filter(g -> g.voucher().getMaVoucher().equals("VC996"))
+                .findFirst().orElseThrow();
+
+        HoaDonDAO.XemTruocThanhToan xemTruoc =
+                HoaDonDAO.tinhXemTruoc(duLieu, vc.voucher(), HoaDonDAO.CachChonVoucher.MA_CU_THE);
+
+        assertEquals(0, new BigDecimal("30000").compareTo(xemTruoc.tienGiam()));
+        assertEquals(1, xemTruoc.maVoucherDaAp().size());
+        assertEquals("VC996", xemTruoc.maVoucherDaAp().get(0));
+        // DV999 (0%) giảm 30.000, DV998 (5%) không giảm: thuế 10.000, tổng 280.000.
+        assertEquals(0, new BigDecimal("280000").compareTo(xemTruoc.tongThanhToan()));
+
+        dao.thanhToan(maHD, HoaDon.TIEN_MAT, new BigDecimal("500000"), "VC996");
+
+        assertEquals(1, dem("SELECT COUNT(*) FROM HoaDon WHERE maHD=? AND tongKhuyenMai=30000"
+                + " AND tongThueGTGT=10000 AND tongThanhToan=280000", maHD));
+        // Xem trước và DB dùng cùng một cách tính.
+        assertEquals(0, new BigDecimal("280000").compareTo(dao.tinhTongTien(maHD)));
+        assertEquals(1, dem("SELECT COUNT(*) FROM ChiTietHoaDon WHERE maHD=? AND maDV='DV999'"
+                + " AND maVoucher='VC996' AND tienGiam=30000", maHD));
+        assertEquals(1, dem("SELECT COUNT(*) FROM ChiTietHoaDon WHERE maHD=? AND maDV='DV998'"
+                + " AND maVoucher IS NULL AND tienGiam=0", maHD));
+    }
+
+    @Test
+    void tuDong_chiChonMotMaCoTongGiamLonNhat() throws SQLException {
+        // Hai mã phủ hai dịch vụ khác nhau: tự động chỉ được chọn một mã, không cộng dồn hai mã.
+        taoVoucherChoDichVu("VC996", "DV999", false, "30000");
+        taoVoucherChoDichVu("VC997", "DV998", false, "100000");
+        HoaDonDAO.DuLieuThanhToan duLieu = dao.taiDuLieuThanhToan(maHD);
+
+        HoaDonDAO.XemTruocThanhToan xemTruoc =
+                HoaDonDAO.tinhXemTruoc(duLieu, null, HoaDonDAO.CachChonVoucher.TU_DONG);
+
+        assertEquals(java.util.List.of("VC997"), xemTruoc.maVoucherDaAp());
+        assertEquals(0, new BigDecimal("100000").compareTo(xemTruoc.tienGiam()));
+        // DV998 giảm 100.000 nên thuế 5% còn 5.000; DV999 không chịu thuế.
+        assertEquals(0, new BigDecimal("205000").compareTo(xemTruoc.tongThanhToan()));
+
+        dao.thanhToan(maHD, HoaDon.TIEN_MAT, new BigDecimal("500000"), null,
+                HoaDonDAO.CachChonVoucher.TU_DONG);
+
+        assertEquals(1, dem("SELECT COUNT(*) FROM HoaDon WHERE maHD=? AND tongKhuyenMai=100000"
+                + " AND tongThueGTGT=5000 AND tongThanhToan=205000", maHD));
+        assertEquals(1, dem("SELECT COUNT(*) FROM ChiTietHoaDon WHERE maHD=? AND maVoucher='VC997'", maHD));
+        assertEquals(0, dem("SELECT COUNT(*) FROM ChiTietHoaDon WHERE maHD=? AND maVoucher='VC996'", maHD));
+    }
+
+    @Test
+    void tuDong_chonTheoTongPhaiTra_khongChiTheoSoTienGiam() throws SQLException {
+        // VC996 giảm 30.000 nhưng vào dịch vụ 0% nên tổng trả là 280.000.
+        // VC997 chỉ giảm 29.000 nhưng vào dịch vụ 5%, giảm thêm 1.450 thuế, tổng trả 279.550.
+        taoVoucherChoDichVu("VC996", "DV999", false, "30000");
+        taoVoucherChoDichVu("VC997", "DV998", false, "29000");
+        HoaDonDAO.DuLieuThanhToan duLieu = dao.taiDuLieuThanhToan(maHD);
+
+        HoaDonDAO.XemTruocThanhToan xemTruoc =
+                HoaDonDAO.tinhXemTruoc(duLieu, null, HoaDonDAO.CachChonVoucher.TU_DONG);
+
+        assertEquals(java.util.List.of("VC997"), xemTruoc.maVoucherDaAp());
+        assertEquals(0, new BigDecimal("29000").compareTo(xemTruoc.tienGiam()));
+        assertEquals(0, new BigDecimal("279550").compareTo(xemTruoc.tongThanhToan()));
+    }
+
+    @Test
+    void khongApDung_khongTuGiam_duCoVoucherTot() throws SQLException {
+        taoVoucher("VC996", true, "50", "100000");
+        HoaDonDAO.DuLieuThanhToan duLieu = dao.taiDuLieuThanhToan(maHD);
+
+        HoaDonDAO.XemTruocThanhToan xemTruoc =
+                HoaDonDAO.tinhXemTruoc(duLieu, null, HoaDonDAO.CachChonVoucher.KHONG_AP_DUNG);
+
+        assertEquals(0, BigDecimal.ZERO.compareTo(xemTruoc.tienGiam()));
+        assertTrue(xemTruoc.maVoucherDaAp().isEmpty());
+        assertEquals(0, new BigDecimal("310000").compareTo(xemTruoc.tongThanhToan()));
+
+        dao.thanhToan(maHD, HoaDon.TIEN_MAT, new BigDecimal("400000"), null,
+                HoaDonDAO.CachChonVoucher.KHONG_AP_DUNG);
+
+        assertEquals(1, dem("SELECT COUNT(*) FROM HoaDon WHERE maHD=? AND tongKhuyenMai=0"
+                + " AND tongThanhToan=310000 AND maVoucher IS NULL", maHD));
+        assertEquals(0, dem("SELECT COUNT(*) FROM ChiTietHoaDon WHERE maHD=? AND maVoucher IS NOT NULL", maHD));
+    }
+
+    @Test
+    void moLaiHoaDonDocDungMaVaSoDaLuu() throws SQLException {
+        taoVoucher("VC996", false, "30000", "30000");
+        HoaDonDAO.DuLieuThanhToan truoc = dao.taiDuLieuThanhToan(maHD);
+        HoaDonDAO.XemTruocThanhToan xemTruoc =
+                HoaDonDAO.tinhXemTruoc(truoc, null, HoaDonDAO.CachChonVoucher.TU_DONG);
+        assertEquals(java.util.List.of("VC996"), xemTruoc.maVoucherDaAp());
+
+        dao.thanhToan(maHD, HoaDon.TIEN_MAT, new BigDecimal("500000"), null,
+                HoaDonDAO.CachChonVoucher.TU_DONG);
+
+        assertEquals("VC996", chuoi("SELECT maVoucher FROM HoaDon WHERE maHD=?", maHD));
+        HoaDonDAO.DuLieuThanhToan sau = dao.taiDuLieuThanhToan(maHD);
+        HoaDonDAO.XemTruocThanhToan daLuu = HoaDonDAO.tomTatDaLuu(sau.dong());
+        assertEquals(java.util.List.of("VC996"), daLuu.maVoucherDaAp());
+        assertEquals(0, xemTruoc.tienHang().compareTo(daLuu.tienHang()));
+        assertEquals(0, xemTruoc.tienThue().compareTo(daLuu.tienThue()));
+        assertEquals(0, xemTruoc.tienGiam().compareTo(daLuu.tienGiam()));
+        assertEquals(0, xemTruoc.tongThanhToan().compareTo(daLuu.tongThanhToan()));
+        assertEquals(2, sau.dong().stream().filter(d -> "VC996".equals(d.maVoucher())).count());
+    }
+
+    @Test
+    void daThuMotPhan_giuNguyenVoucher_vaKhongDoiDuoc() throws SQLException {
+        taoVoucher("VC996", false, "30000", "30000");
+        phieuThuDAO.thuTien(maHD, new BigDecimal("100000"), HoaDon.TIEN_MAT, maHD + "-dot1", null);
+        assertEquals(1, dem("SELECT COUNT(*) FROM HoaDon WHERE maHD=? AND tongKhuyenMai=30000"
+                + " AND tongThanhToan=279000", maHD));
+
+        assertThrows(BusinessException.class,
+                () -> dao.thanhToan(maHD, HoaDon.TIEN_MAT, new BigDecimal("200000"), "VC996"));
+        assertEquals(1, phieuThuDAO.layTheoHoaDon(maHD).size());
+
+        // Giữ nguyên khuyến mãi đã chốt khi thu nốt phần còn lại.
+        dao.thanhToan(maHD, HoaDon.TIEN_MAT, new BigDecimal("200000"), null,
+                HoaDonDAO.CachChonVoucher.GIU_NGUYEN);
+
+        assertEquals(1, dem("SELECT COUNT(*) FROM HoaDon WHERE maHD=? AND tongKhuyenMai=30000"
+                + " AND tongThanhToan=279000 AND tongDaThu=279000 AND trangThai=1", maHD));
+        assertEquals("VC996", chuoi("SELECT maVoucher FROM HoaDon WHERE maHD=?", maHD));
+    }
+
     private void taoVoucher(String ma, boolean phanTram, String giaGiam, String toiDa) throws SQLException {
         try (Connection c = DatabaseConnection.getInstance().getConnection()) {
             JdbcHelper.update(c, "DELETE FROM VoucherDichVu WHERE maVoucher=?", ma);
@@ -235,6 +375,20 @@ class HoaDonDAOTest {
                     LocalDate.now().minusDays(1), LocalDate.now().plusDays(1));
             JdbcHelper.update(c, "INSERT INTO VoucherDichVu(maVoucher,maDV)"
                     + " VALUES(?,?),(?,?)", ma, "DV999", ma, "DV998");
+        }
+    }
+
+    private void taoVoucherChoDichVu(String ma, String maDV, boolean phanTram, String giaGiam)
+            throws SQLException {
+        try (Connection c = DatabaseConnection.getInstance().getConnection()) {
+            JdbcHelper.update(c, "DELETE FROM VoucherDichVu WHERE maVoucher=?", ma);
+            JdbcHelper.update(c, "DELETE FROM Voucher WHERE maVoucher=?", ma);
+            JdbcHelper.update(c, "INSERT INTO Voucher(maVoucher,tenVoucher,loaiGiam,giaGiam,"
+                    + "giaTriGiamToiDa,ngayBatDau,ngayKetThuc,trangThai)"
+                    + " VALUES(?,?,?,?,0,?,?,1)",
+                    ma, phanTram ? "Giảm theo phần trăm" : "Giảm tiền", phanTram ? 1 : 0,
+                    new BigDecimal(giaGiam), LocalDate.now().minusDays(1), LocalDate.now().plusDays(1));
+            JdbcHelper.update(c, "INSERT INTO VoucherDichVu(maVoucher,maDV) VALUES(?,?)", ma, maDV);
         }
     }
 

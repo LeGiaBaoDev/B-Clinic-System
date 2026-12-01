@@ -12,12 +12,13 @@ import java.util.*;
 public class PhieuThuDAO {
     public PhieuThu thuTien(String maHD,BigDecimal soTien,String hinhThuc,String khoaYeuCau,String maThamChieu) {
         if(soTien==null || soTien.signum()<=0 || soTien.scale()>2) throw new BusinessException("Số tiền thu không hợp lệ.");
-        return JdbcHelper.transaction(c->{KhuyenMaiHoaDon.apDung(c,maHD,null);return ghi(c,maHD,soTien,hinhThuc,khoaYeuCau,maThamChieu);});
+        return JdbcHelper.transaction(c->{KhuyenMaiHoaDon.apDung(c,maHD,HoaDonDAO.CachChonVoucher.TU_DONG,null);return ghi(c,maHD,soTien,hinhThuc,khoaYeuCau,maThamChieu);});
     }
-    BigDecimal thanhToanHet(String maHD,String hinhThuc,BigDecimal khachDua,String voucher) {
+    BigDecimal thanhToanHet(String maHD,String hinhThuc,BigDecimal khachDua,
+            HoaDonDAO.CachChonVoucher cach,String voucher) {
         return JdbcHelper.transaction(c->{
             PhanQuyen.quyen(c,VaiTro.QUANLY,VaiTro.LETAN);MaSinh.khoa(c,"BClinic:thu:"+maHD);
-            KhuyenMaiHoaDon.apDung(c,maHD,voucher);
+            KhuyenMaiHoaDon.apDung(c,maHD,cach,voucher);
             BigDecimal conNo=JdbcHelper.one(c,"SELECT conNo FROM HoaDon WITH(UPDLOCK,HOLDLOCK) WHERE maHD=?",r->r.getBigDecimal(1),maHD);
             if(conNo==null || conNo.signum()<=0) throw new BusinessException("Hóa đơn không tồn tại hoặc đã thanh toán.");
             if(khachDua==null || khachDua.compareTo(conNo)<0 || HoaDon.CHUYEN_KHOAN.equals(hinhThuc) && khachDua.compareTo(conNo)!=0)
