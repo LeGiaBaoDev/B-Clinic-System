@@ -80,11 +80,6 @@ class HoaDonDAOTest {
             JdbcHelper.update(c, "UPDATE PhieuKham SET trangThai='HOAN_TAT' WHERE maPK=?", maPK);
         }
         maHD = JdbcHelper.transaction(c -> dao.taoTuPhieuKham(c, maPK));
-        try (Connection c = DatabaseConnection.getInstance().getConnection()) {
-            // Lùi ngày lập 1 phút: ngayLap được làm tròn tới giây còn ngayThu bị cắt xuống, thu ngay trong
-            // cùng giây sẽ bị trigger coi là thu trước khi lập hóa đơn.
-            JdbcHelper.update(c, "UPDATE HoaDon SET ngayLap=DATEADD(MINUTE,-1,ngayLap) WHERE maHD=?", maHD);
-        }
     }
 
     @AfterEach

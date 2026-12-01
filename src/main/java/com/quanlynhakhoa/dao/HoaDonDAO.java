@@ -153,7 +153,7 @@ public class HoaDonDAO {
                 SELECT ?,p.maPK,?,k.maKH,k.tenKH,k.sdt,k.diaChi FROM PhieuKham p
                 JOIN HoSoBenhAn h ON h.maHSBA=p.maHSBA JOIN KhachHang k ON k.maKH=h.maKH
                 WHERE p.maPK=?
-                """,ma,LocalDateTime.now(),maPK);
+                """,ma,LocalDateTime.now().withNano(0),maPK);
         new ChiTietHoaDonDAO().them(c, ma, maPK);
         return ma;
     }
