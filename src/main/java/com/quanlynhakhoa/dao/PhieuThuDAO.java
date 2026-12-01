@@ -12,7 +12,7 @@ import java.util.*;
 public class PhieuThuDAO {
     public PhieuThu thuTien(String maHD,BigDecimal soTien,String hinhThuc,String khoaYeuCau,String maThamChieu) {
         if(soTien==null || soTien.signum()<=0 || soTien.scale()>2) throw new BusinessException("Số tiền thu không hợp lệ.");
-        return JdbcHelper.transaction(c->ghi(c,maHD,soTien,hinhThuc,khoaYeuCau,maThamChieu,null));
+        return JdbcHelper.transaction(c->{KhuyenMaiHoaDon.apDung(c,maHD,null);return ghi(c,maHD,soTien,hinhThuc,khoaYeuCau,maThamChieu);});
     }
     BigDecimal thanhToanHet(String maHD,String hinhThuc,BigDecimal khachDua,String voucher) {
         return JdbcHelper.transaction(c->{
@@ -22,7 +22,7 @@ public class PhieuThuDAO {
             if(conNo==null || conNo.signum()<=0) throw new BusinessException("Hóa đơn không tồn tại hoặc đã thanh toán.");
             if(khachDua==null || khachDua.compareTo(conNo)<0 || HoaDon.CHUYEN_KHOAN.equals(hinhThuc) && khachDua.compareTo(conNo)!=0)
                 throw new BusinessException("Số tiền khách đưa không phù hợp.");
-            ghi(c,maHD,conNo,hinhThuc,UUID.randomUUID().toString(),null,null);
+            ghi(c,maHD,conNo,hinhThuc,UUID.randomUUID().toString(),null);
             return HoaDonDAO.tinhTienThoi(khachDua,conNo);
         });
     }
@@ -34,7 +34,7 @@ public class PhieuThuDAO {
             throw new IllegalArgumentException("Số tiền vượt công nợ hoặc không hợp lệ.");
         hoaDon.themPhieuThu(phieu,hoaDon.getTongDaThu().add(soTien));
     }
-    private PhieuThu ghi(Connection c,String maHD,BigDecimal soTien,String hinhThuc,String key,String ref,String voucher) throws SQLException {
+    private PhieuThu ghi(Connection c,String maHD,BigDecimal soTien,String hinhThuc,String key,String ref) throws SQLException {
         var actor=PhanQuyen.quyen(c,VaiTro.QUANLY,VaiTro.LETAN);
         if(maHD==null || !maHD.matches("HD\\d{9}") || key==null || key.isBlank() || key.length()>100) throw new BusinessException("Thiếu mã hóa đơn hoặc khóa chống trùng.");
         if(!HoaDon.TIEN_MAT.equals(hinhThuc) && !HoaDon.CHUYEN_KHOAN.equals(hinhThuc)) throw new BusinessException("Hình thức thanh toán không hợp lệ.");
@@ -46,7 +46,6 @@ public class PhieuThuDAO {
                 throw new BusinessException("Khóa chống trùng đã dùng cho giao dịch khác.");
             return existing;
         }
-        KhuyenMaiHoaDon.apDung(c,maHD,voucher);
         BigDecimal conNo=JdbcHelper.one(c,"SELECT conNo FROM HoaDon WITH(UPDLOCK,HOLDLOCK) WHERE maHD=?",r->r.getBigDecimal(1),maHD);
         if(conNo==null || soTien.compareTo(conNo)>0 || soTien.signum()<=0) throw new BusinessException("Số tiền vượt công nợ.");
         String ma=MaSinh.maMoi(c,MaSinh.Bang.PHIEU_THU,LocalDate.now());

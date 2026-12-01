@@ -127,27 +127,44 @@ public class HoaDonDAO {
     public record TomTatThanhToan(BigDecimal tienHang, BigDecimal tienThue, BigDecimal tienGiam,
             BigDecimal tongThanhToan, BigDecimal doanhSoKCT, BigDecimal thue5, BigDecimal thue10) { }
 
-    /** Xem trước theo dòng điều trị; voucher null nghĩa là không giảm. */
+    /**
+     * Xem trước theo dòng điều trị; voucher null nghĩa là không giảm. Giảm tính trên tiền hàng trước thuế,
+     * thuế từng dòng tính sau khi phân bổ giảm.
+     */
     public static TomTatThanhToan tinhTomTat(List<ChiTietPhieuKhamDAO.DongThanhToan> ds, Voucher voucher) {
         BigDecimal hang = BigDecimal.ZERO;
-        BigDecimal thue = BigDecimal.ZERO;
-        BigDecimal[] theoMuc = {BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO};
         for (ChiTietPhieuKhamDAO.DongThanhToan d : ds) {
             hang = hang.add(d.thanhTien());
-            thue = thue.add(d.tienThue());
-            int nhom = switch (d.mucThueGTGT().intValueExact()) {
+        }
+        BigDecimal giam = voucher == null ? BigDecimal.ZERO : VoucherDAO.tinhTienGiam(voucher, hang);
+        BigDecimal thue = BigDecimal.ZERO;
+        BigDecimal[] theoMuc = {BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO};
+        BigDecimal[] thueTheoMuc = {BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO};
+        BigDecimal luyKe = BigDecimal.ZERO;
+        for (ChiTietPhieuKhamDAO.DongThanhToan d : ds) {
+            BigDecimal before = luyKe;
+            BigDecimal after = before.add(d.thanhTien());
+            BigDecimal giamDong = giam.signum() == 0 ? BigDecimal.ZERO
+                    : giam.multiply(after).divide(hang, 2, RoundingMode.HALF_UP)
+                            .subtract(giam.multiply(before).divide(hang, 2, RoundingMode.HALF_UP))
+                            .min(d.thanhTien());
+            luyKe = after;
+            BigDecimal con = d.thanhTien().subtract(giamDong);
+            BigDecimal muc = d.mucThueGTGT() == null ? BigDecimal.ZERO : d.mucThueGTGT();
+            BigDecimal thueDong = muc.signum() == 0 ? BigDecimal.ZERO
+                    : ChiTietPhieuKhamDAO.tinhTienThue(con, muc);
+            thue = thue.add(thueDong);
+            int nhom = switch (muc.intValueExact()) {
                 case 0 -> 0;
                 case 5 -> 1;
                 case 10 -> 2;
-                default -> throw new IllegalStateException("Mức thuế chưa hỗ trợ: " + d.mucThueGTGT());
+                default -> throw new IllegalStateException("Mức thuế chưa hỗ trợ: " + muc);
             };
-            theoMuc[nhom] = theoMuc[nhom].add(d.thanhTien());
+            theoMuc[nhom] = theoMuc[nhom].add(con);
+            thueTheoMuc[nhom] = thueTheoMuc[nhom].add(thueDong);
         }
-        BigDecimal truocGiam = hang.add(thue);
-        BigDecimal giam = voucher == null ? BigDecimal.ZERO : VoucherDAO.tinhTienGiam(voucher, truocGiam);
-        return new TomTatThanhToan(hang, thue, giam, truocGiam.subtract(giam).max(BigDecimal.ZERO),
-                theoMuc[0], ChiTietPhieuKhamDAO.tinhTienThue(theoMuc[1], BigDecimal.valueOf(5)),
-                ChiTietPhieuKhamDAO.tinhTienThue(theoMuc[2], BigDecimal.TEN));
+        return new TomTatThanhToan(hang, thue, giam, hang.subtract(giam).add(thue),
+                theoMuc[0], thueTheoMuc[1], thueTheoMuc[2]);
     }
 
     public static BigDecimal tinhSauThue(ChiTietPhieuKhamDAO.DongThanhToan dong) {

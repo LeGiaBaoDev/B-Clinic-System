@@ -26,22 +26,28 @@ public final class HoaDonMau {
     }
 
     /**
-     * Giảm {@code soTien} bằng voucher, chia xuống các dòng theo tỷ lệ tiền sau thuế (lũy kế nên tổng khớp
-     * đúng số giảm). Phải gọi trước lần thu đầu tiên.
+     * Giảm {@code soTien} bằng voucher, chia xuống các dòng theo tỷ lệ tiền hàng chưa thuế (lũy kế nên tổng
+     * khớp đúng số giảm) rồi tính lại thuế sau giảm. Phải gọi trước lần thu đầu tiên.
      */
     public static void giamGia(Connection c, String maHD, String maVoucher, BigDecimal soTien) throws SQLException {
         JdbcHelper.update(c, "INSERT INTO VoucherDichVu(maVoucher,maDV)"
                 + " SELECT DISTINCT ?,d.maDV FROM ChiTietHoaDon d WHERE d.maHD=? AND NOT EXISTS("
                 + "SELECT 1 FROM VoucherDichVu m WHERE m.maVoucher=? AND m.maDV=d.maDV)",
                 maVoucher, maHD, maVoucher);
-        JdbcHelper.update(c, "WITH Dong AS (SELECT maCTHD,tienHang+tienGTGT AS gop,"
-                + " SUM(tienHang+tienGTGT) OVER() AS tong,"
-                + " SUM(tienHang+tienGTGT) OVER(ORDER BY maCTHD ROWS UNBOUNDED PRECEDING) AS luyKe"
-                + " FROM ChiTietHoaDon WHERE maHD=?), Giam AS (SELECT maCTHD,"
+        JdbcHelper.update(c, "WITH Dong AS (SELECT maCTHD,tienHang,thueSuatGTGT,"
+                + " SUM(tienHang) OVER() AS tong,"
+                + " SUM(tienHang) OVER(ORDER BY maCTHD ROWS UNBOUNDED PRECEDING) AS luyKe"
+                + " FROM ChiTietHoaDon WHERE maHD=?), Giam AS (SELECT maCTHD,thueSuatGTGT,tienHang,"
                 + " CAST(ROUND(CAST(? AS DECIMAL(18,2))*luyKe/tong,2)"
-                + " -ROUND(CAST(? AS DECIMAL(18,2))*(luyKe-gop)/tong,2) AS DECIMAL(18,2)) AS giam FROM Dong)"
+                + " -ROUND(CAST(? AS DECIMAL(18,2))*(luyKe-tienHang)/tong,2) AS DECIMAL(18,2)) AS giam FROM Dong)"
                 + " UPDATE d SET maVoucher=v.maVoucher,tenKhuyenMai=v.tenVoucher,loaiGiam=v.loaiGiam,"
-                + " giaTriGiam=v.giaGiam,tienGiam=g.giam,thanhTien=d.tienHang+d.tienGTGT-g.giam"
+                + " giaTriGiam=v.giaGiam,tienGiam=g.giam,"
+                + " tienGTGT=CASE WHEN d.thueSuatGTGT IS NULL THEN 0"
+                + "   WHEN d.phienBanCongThuc=1 THEN ROUND(d.tienHang*d.thueSuatGTGT/100,0)"
+                + "   ELSE ROUND((d.tienHang-g.giam)*d.thueSuatGTGT/100,0) END,"
+                + " thanhTien=d.tienHang-g.giam+CASE WHEN d.thueSuatGTGT IS NULL THEN 0"
+                + "   WHEN d.phienBanCongThuc=1 THEN ROUND(d.tienHang*d.thueSuatGTGT/100,0)"
+                + "   ELSE ROUND((d.tienHang-g.giam)*d.thueSuatGTGT/100,0) END"
                 + " FROM ChiTietHoaDon d JOIN Giam g ON g.maCTHD=d.maCTHD JOIN Voucher v ON v.maVoucher=?",
                 maHD, soTien, soTien, maVoucher);
     }

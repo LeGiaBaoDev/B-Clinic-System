@@ -95,8 +95,8 @@ class HoaDonDAOTest {
             JdbcHelper.update(c, "DELETE FROM LichLamViec WHERE maLLV=?", maLLV);
             JdbcHelper.update(c, "DELETE FROM HoSoBenhAn WHERE maHSBA=?", maHS);
             JdbcHelper.update(c, "DELETE FROM KhachHang WHERE maKH=?", maKH);
-            JdbcHelper.update(c, "DELETE FROM VoucherDichVu WHERE maVoucher='VC999'");
-            JdbcHelper.update(c, "DELETE FROM Voucher WHERE maVoucher='VC999'");
+            JdbcHelper.update(c, "DELETE FROM VoucherDichVu WHERE maVoucher IN ('VC997','VC998','VC999')");
+            JdbcHelper.update(c, "DELETE FROM Voucher WHERE maVoucher IN ('VC997','VC998','VC999')");
             JdbcHelper.update(c, "DELETE FROM DichVu WHERE maDV IN ('DV998','DV999')");
             JdbcHelper.update(c, "DELETE FROM LoaiDichVu WHERE maLoaiDV='LDV99'");
         }
@@ -166,13 +166,51 @@ class HoaDonDAOTest {
 
     @Test
     void voucher_apDungVaThanhToanTrongCungTransaction() throws SQLException {
-        taoVoucher();
+        taoVoucher("VC999", true, "10", "50000");
         BigDecimal thoi = dao.thanhToan(maHD, HoaDon.TIEN_MAT, new BigDecimal("300000"), "VC999");
 
         assertEquals(0, new BigDecimal("21000").compareTo(thoi));
-        assertEquals(1, dem("SELECT COUNT(*) FROM HoaDon WHERE maHD=? AND tongKhuyenMai=31000", maHD));
+        // Giảm 10% trên tiền hàng trước thuế (300.000) rồi mới tính thuế 5% của dòng 200.000.
+        assertEquals(1, dem("SELECT COUNT(*) FROM HoaDon WHERE maHD=? AND tongKhuyenMai=30000"
+                + " AND tongThueGTGT=9000 AND tongThanhToan=279000", maHD));
         // Từ V4, voucher được ghi trên từng dòng hóa đơn.
         assertEquals(2, dem("SELECT COUNT(*) FROM ChiTietHoaDon WHERE maHD=? AND maVoucher='VC999'", maHD));
+        assertEquals(0, new BigDecimal("30000").compareTo(tongGiam()));
+    }
+
+    @Test
+    void voucher_coDinh_ganHaiDichVu_chiGiamMotLan() throws SQLException {
+        taoVoucher("VC998", false, "30000", "30000");
+        dao.thanhToan(maHD, HoaDon.TIEN_MAT, new BigDecimal("500000"), "VC998");
+
+        // Cùng một mã gắn cho 2 dịch vụ nhưng chỉ giảm 30.000 một lần trên cả hóa đơn.
+        assertEquals(1, dem("SELECT COUNT(*) FROM HoaDon WHERE maHD=? AND tongKhuyenMai=30000"
+                + " AND tongThueGTGT=9000 AND tongThanhToan=279000", maHD));
+        assertEquals(0, new BigDecimal("30000").compareTo(tongGiam()));
+    }
+
+    @Test
+    void voucher_phanTram_chamMucGiamToiDa_motLan() throws SQLException {
+        taoVoucher("VC997", true, "10", "25000");
+        dao.thanhToan(maHD, HoaDon.TIEN_MAT, new BigDecimal("500000"), "VC997");
+
+        // 10% của 300.000 là 30.000 nhưng mức giảm tối đa 25.000 chỉ áp một lần.
+        assertEquals(1, dem("SELECT COUNT(*) FROM HoaDon WHERE maHD=? AND tongKhuyenMai=25000"
+                + " AND tongThueGTGT=9167 AND tongThanhToan=284167", maHD));
+        assertEquals(0, new BigDecimal("25000").compareTo(tongGiam()));
+    }
+
+    @Test
+    void voucher_chonMaCuThe_khongTuChonMaKhac() throws SQLException {
+        taoVoucher("VC999", true, "10", "50000");
+        taoVoucher("VC998", false, "10000", "10000");
+        dao.thanhToan(maHD, HoaDon.TIEN_MAT, new BigDecimal("500000"), "VC998");
+
+        // Mã 10% tự động tốt hơn nhưng phải áp đúng mã người dùng chọn.
+        assertEquals(1, dem("SELECT COUNT(*) FROM HoaDon WHERE maHD=? AND tongKhuyenMai=10000"
+                + " AND tongThanhToan=299667", maHD));
+        assertEquals(2, dem("SELECT COUNT(*) FROM ChiTietHoaDon WHERE maHD=? AND maVoucher='VC998'", maHD));
+        assertEquals(0, dem("SELECT COUNT(*) FROM ChiTietHoaDon WHERE maHD=? AND maVoucher='VC999'", maHD));
     }
 
     @Test
@@ -185,15 +223,29 @@ class HoaDonDAOTest {
         assertTrue(!hd.isTrangThai());
     }
 
-    private void taoVoucher() throws SQLException {
+    private void taoVoucher(String ma, boolean phanTram, String giaGiam, String toiDa) throws SQLException {
         try (Connection c = DatabaseConnection.getInstance().getConnection()) {
-            JdbcHelper.update(c, "DELETE FROM Voucher WHERE maVoucher='VC999'");
+            JdbcHelper.update(c, "DELETE FROM VoucherDichVu WHERE maVoucher=?", ma);
+            JdbcHelper.update(c, "DELETE FROM Voucher WHERE maVoucher=?", ma);
             JdbcHelper.update(c, "INSERT INTO Voucher(maVoucher,tenVoucher,loaiGiam,giaGiam,"
                     + "giaTriGiamToiDa,ngayBatDau,ngayKetThuc,trangThai)"
-                    + " VALUES('VC999',N'Giảm 10%',1,10,50000,?,?,1)",
+                    + " VALUES(?,?,?,?,?,?,?,1)",
+                    ma, phanTram ? "Giảm 10%" : "Giảm tiền", phanTram ? 1 : 0,
+                    new BigDecimal(giaGiam), new BigDecimal(toiDa),
                     LocalDate.now().minusDays(1), LocalDate.now().plusDays(1));
             JdbcHelper.update(c, "INSERT INTO VoucherDichVu(maVoucher,maDV)"
-                    + " VALUES('VC999','DV999'),('VC999','DV998')");
+                    + " VALUES(?,?),(?,?)", ma, "DV999", ma, "DV998");
+        }
+    }
+
+    private BigDecimal tongGiam() throws SQLException {
+        try (Connection c = DatabaseConnection.getInstance().getConnection();
+                var ps = c.prepareStatement("SELECT COALESCE(SUM(tienGiam),0) FROM ChiTietHoaDon WHERE maHD=?")) {
+            ps.setString(1, maHD);
+            try (var r = ps.executeQuery()) {
+                r.next();
+                return r.getBigDecimal(1);
+            }
         }
     }
 
