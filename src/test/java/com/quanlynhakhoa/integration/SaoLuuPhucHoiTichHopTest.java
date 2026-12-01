@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Test tạo DB riêng; không restore/drop database ứng dụng. */
 @EnabledIfSystemProperty(named="bclinic.backup.integration",matches="true")
-class BackupRestoreIntegrationTest {
+class SaoLuuPhucHoiTichHopTest {
     @TempDir Path temp;
     @Test void backupRestoreSafetyAndRecovery()throws Exception{
         var p=new Properties();try(var in=Files.newInputStream(Path.of("src/main/resources/database.properties"))){p.load(in);}

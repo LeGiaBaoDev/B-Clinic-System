@@ -11,13 +11,13 @@ import java.time.LocalDateTime;
  * nằm ở {@code ChiTietHoaDon}, tiền thu nằm ở {@code PhieuThu}. Các tổng và trạng thái do trigger tính.
  * Chỉ dùng trên database test.
  */
-final class HoaDonMau {
+public final class HoaDonMau {
 
     private HoaDonMau() {
     }
 
     /** Hóa đơn chưa thanh toán, đủ bản chụp khách hàng và mọi dòng dịch vụ của phiếu khám. */
-    static void lap(Connection c, String maHD, String maPK, LocalDateTime ngayLap) throws SQLException {
+    public static void lap(Connection c, String maHD, String maPK, LocalDateTime ngayLap) throws SQLException {
         JdbcHelper.update(c, "INSERT INTO HoaDon(maHD,maPK,ngayLap,maKH,tenKhachHang,sdtKhachHang,diaChiKhachHang)"
                 + " SELECT ?,p.maPK,?,k.maKH,k.tenKH,k.sdt,k.diaChi FROM PhieuKham p"
                 + " JOIN HoSoBenhAn h ON h.maHSBA=p.maHSBA JOIN KhachHang k ON k.maKH=h.maKH WHERE p.maPK=?",
@@ -29,7 +29,7 @@ final class HoaDonMau {
      * Giảm {@code soTien} bằng voucher, chia xuống các dòng theo tỷ lệ tiền sau thuế (lũy kế nên tổng khớp
      * đúng số giảm). Phải gọi trước lần thu đầu tiên.
      */
-    static void giamGia(Connection c, String maHD, String maVoucher, BigDecimal soTien) throws SQLException {
+    public static void giamGia(Connection c, String maHD, String maVoucher, BigDecimal soTien) throws SQLException {
         JdbcHelper.update(c, "INSERT INTO VoucherDichVu(maVoucher,maDV)"
                 + " SELECT DISTINCT ?,d.maDV FROM ChiTietHoaDon d WHERE d.maHD=? AND NOT EXISTS("
                 + "SELECT 1 FROM VoucherDichVu m WHERE m.maVoucher=? AND m.maDV=d.maDV)",
@@ -47,7 +47,7 @@ final class HoaDonMau {
     }
 
     /** Thu đủ một lần; trigger tự đánh dấu hóa đơn đã thanh toán theo ngày và hình thức của phiếu thu. */
-    static void thuDu(Connection c, String maHD, String maNV, String hinhThuc, LocalDateTime ngayThu)
+    public static void thuDu(Connection c, String maHD, String maNV, String hinhThuc, LocalDateTime ngayThu)
             throws SQLException {
         JdbcHelper.update(c, "UPDATE PhieuKham SET trangThai='HOAN_TAT' WHERE trangThai<>'HOAN_TAT'"
                 + " AND maPK=(SELECT maPK FROM HoaDon WHERE maHD=?)", maHD);
@@ -60,7 +60,7 @@ final class HoaDonMau {
      * Xóa phiếu thu, dòng hóa đơn, hóa đơn rồi phiếu khám. Tạm tắt các trigger khóa dữ liệu đã thu tiền hoặc
      * đã hoàn tất, và luôn bật lại.
      */
-    static void don(Connection c, String maPK) throws SQLException {
+    public static void don(Connection c, String maPK) throws SQLException {
         String[][] trigger = {
             {"trg_PT_ThuNhieuLan", "PhieuThu"},
             {"trg_CTHD_DongBoTong", "ChiTietHoaDon"},

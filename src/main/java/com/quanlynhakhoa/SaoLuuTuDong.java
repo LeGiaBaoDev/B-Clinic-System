@@ -4,7 +4,7 @@ import com.quanlynhakhoa.config.AppConfig;
 import com.quanlynhakhoa.config.DatabaseConnection;
 import com.quanlynhakhoa.dao.BackupDAO;
 
-/** Chạy một lần sao lưu tự động khi ứng dụng không mở (scripts/Run-AutoBackup.ps1). */
+/** Chạy một lần sao lưu tự động khi ứng dụng không mở (scripts/chay_sao_luu_tu_dong.ps1). */
 public final class SaoLuuTuDong {
 
     private SaoLuuTuDong() {

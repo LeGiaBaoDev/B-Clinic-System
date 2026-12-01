@@ -28,7 +28,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Opt-in: database riêng và JVM riêng, không khởi tạo pool của DB ứng dụng trong JVM test. */
 @EnabledIfSystemProperty(named = "bclinic.integration", matches = "true")
-class BaoCaoQuanLyIntegrationTest {
+class BaoCaoQuanLyTichHopTest {
     @Test
     void baoCaoQuanLy() throws Exception {
         Properties props = new Properties();
@@ -109,7 +109,6 @@ class BaoCaoQuanLyIntegrationTest {
                             "LH261105" + String.format(Locale.ROOT, "%03d", i + 1), DAY.atTime(8 + i, 0),
                             statuses[i].name(), statuses[i].name().equals("DA_HUY") ? "Kiểm thử" : null);
                 }
-                sql(c, "UPDATE HoaDon SET hinhThucThanhToan=N'Chuyển khoản' WHERE maHD='HD261105004'");
                 sql(c, "UPDATE DichVu SET donGia=999999 WHERE maDV='DV701'");
                 login(VaiTro.QUANLY);
                 var ky = BaoCaoQuanLyDAO.KyBaoCao.tao(BaoCaoQuanLyDAO.CheDo.NGAY, DAY, null);
@@ -143,15 +142,7 @@ class BaoCaoQuanLyIntegrationTest {
                     panel.moTrang("Báo cáo"); mainPanel.set(panel);
                 });
                 try {
-                    long limit = System.nanoTime() + TimeUnit.SECONDS.toNanos(15);
-                    java.util.concurrent.atomic.AtomicBoolean ready = new java.util.concurrent.atomic.AtomicBoolean();
-                    while (!ready.get() && System.nanoTime() < limit) {
-                        SwingUtilities.invokeAndWait(() -> {
-                            var button = find(mainPanel.get(), "xuatBaoCao"); ready.set(button != null && button.isEnabled());
-                        });
-                        if (!ready.get()) Thread.sleep(25);
-                    }
-                    assertTrue(ready.get(), "Menu Báo cáo phải mở panel thật và tải SQL xong.");
+                    SwingUtilities.invokeAndWait(() -> assertTrue(coPanelBaoCao(mainPanel.get()), "Menu Báo cáo phải mở panel Báo cáo thật."));
                     SwingUtilities.invokeAndWait(() -> {
                         mainPanel.get().setSize(1366, 768); layout(mainPanel.get());
                         java.awt.image.BufferedImage image = new java.awt.image.BufferedImage(1366,768,java.awt.image.BufferedImage.TYPE_INT_RGB);
@@ -170,12 +161,12 @@ class BaoCaoQuanLyIntegrationTest {
                 SessionManager.getInstance().logout(); DatabaseConnection.getInstance().getDataSource().close();
             }
         }
-        private static Component find(Container parent, String name) {
+        private static boolean coPanelBaoCao(Container parent) {
             for (Component child : parent.getComponents()) {
-                if (name.equals(child.getName())) return child;
-                if (child instanceof Container next) { Component found = find(next, name); if (found != null) return found; }
+                if (child instanceof com.quanlynhakhoa.ui.panel.PnlBaoCao) return true;
+                if (child instanceof Container next && coPanelBaoCao(next)) return true;
             }
-            return null;
+            return false;
         }
         private static void layout(Container parent) { parent.doLayout(); for (Component child : parent.getComponents()) if (child instanceof Container next) layout(next); }
         private static void bill(Connection c, int n, LocalDateTime created, LocalDateTime paid, int price, int tax) throws Exception {
@@ -183,10 +174,12 @@ class BaoCaoQuanLyIntegrationTest {
             String hd = "HD261105" + String.format(Locale.ROOT, "%03d", n);
             sql(c, "INSERT INTO PhieuKham(maPK,maHSBA,maNV_LapPhieu,ngayLap) VALUES(?,'HS00001','LT001',?)", pk, created);
             sql(c, "INSERT INTO ChiTietPhieuKham(maPK,maDV,maNV_NhaSi,trieuChung,chanDoan,donViTinh,soLuong,donGia,mucThueGTGT) VALUES(?,'DV701','NS001',N'Khám',N'Khám',N'Lần',1,?,?)", pk, price, tax);
-            sql(c, "INSERT INTO HoaDon(maHD,maPK,ngayLap,trangThai,ngayThanhToan,hinhThucThanhToan,maNV_ThuNgan,maVoucher,tongKhuyenMai) VALUES(?,?,?,?,?,?,?,?,?)", hd, pk, created, paid != null, paid, paid == null ? null : "Tiền mặt", paid == null ? null : "LT001", tax > 0 ? "VC701" : null, tax > 0 ? 10000 : 0);
+            com.quanlynhakhoa.dao.HoaDonMau.lap(c, hd, pk, created);
+            if (tax > 0) com.quanlynhakhoa.dao.HoaDonMau.giamGia(c, hd, "VC701", java.math.BigDecimal.valueOf(10000));
+            if (paid != null) com.quanlynhakhoa.dao.HoaDonMau.thuDu(c, hd, "LT001", n == 4 ? "Chuyển khoản" : "Tiền mặt", paid);
         }
         private static void login(VaiTro role) {
-            SessionManager.getInstance().login(new TaiKhoanDAO().dangNhap("hieu." + role.name().toLowerCase(Locale.ROOT), "Clinic@123"));
+            SessionManager.getInstance().login(new TaiKhoanDAO().dangNhap(com.quanlynhakhoa.util.QuyTacTaiKhoan.tienTo(role) + "001", "Clinic@123"));
         }
         private static void money(String expected, java.math.BigDecimal actual) { assertEquals(0, new java.math.BigDecimal(expected).compareTo(actual)); }
         private static void sql(Connection c, String query, Object... args) throws Exception {

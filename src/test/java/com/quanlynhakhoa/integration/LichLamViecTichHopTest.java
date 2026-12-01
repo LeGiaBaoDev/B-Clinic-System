@@ -25,9 +25,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Opt-in: database riêng và JVM riêng, không khởi tạo pool của DB ứng dụng trong JVM test. */
 @EnabledIfSystemProperty(named = "bclinic.integration", matches = "true")
-class H2DaoIntegrationTest {
+class LichLamViecTichHopTest {
     @Test
-    void t601_lichLamViec() throws Exception {
+    void lichLamViec() throws Exception {
         Properties props = new Properties();
         try (var in = Files.newInputStream(Path.of("src/main/resources/database.properties"))) { props.load(in); }
         String name = "BClinic_Test_" + UUID.randomUUID().toString().replace("-", "");
@@ -36,7 +36,7 @@ class H2DaoIntegrationTest {
                 + props.getProperty("db.port", "1433") + ";encrypt=true;trustServerCertificate=true;"
                 + (Boolean.parseBoolean(props.getProperty("db.integratedSecurity", "false"))
                         ? "integratedSecurity=true;" : "") + "databaseName=";
-        Path directory = Files.createTempDirectory(Path.of("target"), "h2-dao-");
+        Path directory = Files.createTempDirectory(Path.of("target"), "lich-lam-viec-");
         Path config = directory.resolve("database.properties");
         Path output = directory.resolve("result.log");
         Process child = null;
@@ -56,17 +56,17 @@ class H2DaoIntegrationTest {
                     assertEquals("0",Scenario.scalar(upgrade,"SELECT COUNT(*) FROM DonNghiPhep"));
                 }
                 props.setProperty("db.name", name);
-                try (var out = Files.newOutputStream(config)) { props.store(out, "Isolated H2_DAO verification"); }
+                try (var out = Files.newOutputStream(config)) { props.store(out, "Isolated LICH_LAM_VIEC verification"); }
                 String cp = directory.toAbsolutePath() + java.io.File.pathSeparator
                         + System.getProperty("surefire.test.class.path", System.getProperty("java.class.path"));
                 String java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
                 child = new ProcessBuilder(java, "-Dfile.encoding=UTF-8", "-Dsun.stdout.encoding=UTF-8", "-Dsun.stderr.encoding=UTF-8", "-cp", cp,
                         Scenario.class.getName(), name).redirectErrorStream(true).redirectOutput(output.toFile()).start();
-                assertTrue(child.waitFor(90, TimeUnit.SECONDS), "H2_DAO integration quá 90 giây.");
+                assertTrue(child.waitFor(90, TimeUnit.SECONDS), "LICH_LAM_VIEC integration quá 90 giây.");
                 String result = Files.readString(output);
                 System.out.println(result);
                 assertEquals(0, child.exitValue(), result);
-                assertTrue(result.contains("H2_DAO_INTEGRATION_OK"), result);
+                assertTrue(result.contains("LICH_LAM_VIEC_INTEGRATION_OK"), result);
             } finally {
                 if (child != null && child.isAlive()) {
                     child.destroyForcibly();
@@ -142,13 +142,13 @@ class H2DaoIntegrationTest {
                     assertThrows(BusinessException.class, () -> DAO.them(shift(DAY.plusDays(1), "LT001", 7, 9)));
                     try (var st = c.createStatement()) {
                         st.executeUpdate("UPDATE TaiKhoan SET trangThai=1 WHERE maNV='LT001'");
-                        st.execute("CREATE TRIGGER T601_FailAudit ON NhatKyHeThong AFTER INSERT AS BEGIN THROW 51000, 'T601 rollback', 1; END");
+                        st.execute("CREATE TRIGGER LICH_FailAudit ON NhatKyHeThong AFTER INSERT AS BEGIN THROW 51000, 'LICH_ rollback', 1; END");
                     }
                     LichLamViec rollback = shift(DAY.plusDays(2), "NS001", 7, 9);
                     assertThrows(DataAccessException.class, () -> DAO.them(rollback));
                     assertNull(rollback.getMaLLV(), "Rollback không được để lại mã trên đối tượng");
                     assertTrue(DAO.layTheoNhanVien("NS001", DAY.plusDays(2), DAY.plusDays(2)).isEmpty());
-                    try (var st = c.createStatement()) { st.execute("DROP TRIGGER T601_FailAudit"); }
+                    try (var st = c.createStatement()) { st.execute("DROP TRIGGER LICH_FailAudit"); }
                     ExecutorService pool = Executors.newFixedThreadPool(2);
                     CountDownLatch gate = new CountDownLatch(1);
                     try {
@@ -176,7 +176,7 @@ class H2DaoIntegrationTest {
                     lichCaNhanBaVaiTro(c);
                     doiCaVaHoanDoi(c);
                     nghiPhepVaTuChoi(c);
-                    System.out.println("H2_DAO_INTEGRATION_OK");
+                    System.out.println("LICH_LAM_VIEC_INTEGRATION_OK");
                 } finally {
                     SessionManager.getInstance().logout();
                     DatabaseConnection.getInstance().getDataSource().close();
@@ -235,8 +235,8 @@ class H2DaoIntegrationTest {
             assertTrue(don.duyet(again));
             login(VaiTro.LETAN);String rollback=don.guiDon(other.getMaLLV(),"Việc riêng; LLV00001 NS001: KHÔNG ĐƯỢC THẤY");
             login(VaiTro.QUANLY);
-            try(var st=c.createStatement()){st.execute("CREATE TRIGGER UC015_FailAudit ON NhatKyHeThong AFTER INSERT AS BEGIN THROW 51000,'UC015 rollback',1; END");}
-            try{assertThrows(DataAccessException.class,()->don.duyet(rollback));}finally{try(var st=c.createStatement()){st.execute("DROP TRIGGER UC015_FailAudit");}}
+            try(var st=c.createStatement()){st.execute("CREATE TRIGGER CA_FailAudit ON NhatKyHeThong AFTER INSERT AS BEGIN THROW 51000,'forced rollback',1; END");}
+            try{assertThrows(DataAccessException.class,()->don.duyet(rollback));}finally{try(var st=c.createStatement()){st.execute("DROP TRIGGER CA_FailAudit");}}
             assertEquals("CHO_DUYET",don.layDonQuanLy().stream().filter(d->d.maDon().equals(rollback)).findFirst().orElseThrow().trangThai());assertEquals(TrangThaiLichLamViec.DA_PHAN_CONG,DAO.layTheoMa(other.getMaLLV()).getTrangThai());
             try(var st=c.createStatement()){st.executeUpdate("UPDATE TaiKhoan SET trangThai=0 WHERE maNV='LT001'");}
             try{assertThrows(BusinessException.class,()->don.duyet(rollback));}finally{try(var st=c.createStatement()){st.executeUpdate("UPDATE TaiKhoan SET trangThai=1 WHERE maNV='LT001'");}}
@@ -255,11 +255,11 @@ class H2DaoIntegrationTest {
                 final String pendingId=pending;assertThrows(BusinessException.class,()->don.guiDon(mine.getMaLLV(),"Ca quá khứ"));assertThrows(BusinessException.class,()->don.duyet(pendingId));assertTrue(don.tuChoi(pendingId,"Ca đã kết thúc"));
             }finally{pool.shutdownNow();}
             SessionManager.getInstance().logout();assertThrows(BusinessException.class,don::layDonCuaToi);login(VaiTro.QUANLY);
-            System.out.println("UC015_EMPLOYEE_REQUEST_INBOX_APPROVE_REJECT_SNAPSHOT_ROLLBACK_CONCURRENT_PRIVACY_OK");
+            System.out.println("CA_EMPLOYEE_REQUEST_INBOX_APPROVE_REJECT_SNAPSHOT_ROLLBACK_CONCURRENT_PRIVACY_OK");
         }
 
         private static void doiCaVaHoanDoi(Connection c) throws Exception {
-            var nv=new NhanVien(null,"Lê Kiểm Thử",true,"0980000004","uc014@example.com","Nha sĩ");
+            var nv=new NhanVien(null,"Lê Kiểm Thử",true,"0980000004","doi-ca@example.com","Nha sĩ");
             var tk=new TaiKhoan(null,"ignored","ignored",VaiTro.NHASI,true,nv);
             assertTrue(new TaiKhoanDAO().taoNhanVienVaTaiKhoan(nv,tk));
             var a=shift(DAY.plusDays(20),"NS001",8,12); assertTrue(DAO.them(a));
@@ -283,9 +283,9 @@ class H2DaoIntegrationTest {
             var secondNote=DAO.layThongBaoDoiCaGanNhat();assertNotNull(secondNote);assertEquals(tk.getMaTK(),secondNote.maTK());
             login(VaiTro.QUANLY);
             String auditCount=scalar(c,"SELECT COUNT(*) FROM NhatKyHeThong WHERE hanhDong IN('DOI_CA','HOAN_DOI_CA')");
-            try(var s=c.createStatement()) {s.execute("CREATE TRIGGER UC014_FailSecond ON LichLamViec AFTER UPDATE AS BEGIN IF EXISTS(SELECT 1 FROM inserted WHERE maLLV='"+bb.getMaLLV()+"') THROW 51001,'UC014 rollback',1; END");}
+            try(var s=c.createStatement()) {s.execute("CREATE TRIGGER CA_FailSecond ON LichLamViec AFTER UPDATE AS BEGIN IF EXISTS(SELECT 1 FROM inserted WHERE maLLV='"+bb.getMaLLV()+"') THROW 51001,'forced rollback',1; END");}
             try {assertThrows(DataAccessException.class,()->DAO.doiCa(new LichLamViecDAO.YeuCauDoiCa(aa,bb,null,null)));}
-            finally {try(var s=c.createStatement()){s.execute("DROP TRIGGER UC014_FailSecond");}}
+            finally {try(var s=c.createStatement()){s.execute("DROP TRIGGER CA_FailSecond");}}
             assertEquals(aa.getNgayTruc(),DAO.layTheoMa(aa.getMaLLV()).getNgayTruc());assertEquals(bb.getNgayTruc(),DAO.layTheoMa(bb.getMaLLV()).getNgayTruc());
             assertEquals(auditCount,scalar(c,"SELECT COUNT(*) FROM NhatKyHeThong WHERE hanhDong IN('DOI_CA','HOAN_DOI_CA')"));
             var leave=shift(DAY.plusDays(23),"NS001",8,17);leave.setCaTruc(CaTruc.CA_NGAY);legacyLeave(c,leave);
@@ -311,7 +311,7 @@ class H2DaoIntegrationTest {
                 for(int i=0;i<2;i++){final int d=i;results.add(pool.submit(()->{gate.await();try{return DAO.doiCa(new LichLamViecDAO.YeuCauDoiCa(bb,null,DAY.plusDays(28+d),CaTruc.CA_SANG));}catch(BusinessException ex){return false;}}));}
                 gate.countDown();int successes=0;for(var f:results)if(f.get(20,TimeUnit.SECONDS))successes++;assertEquals(1,successes);
             } finally {pool.shutdownNow();}
-            System.out.println("UC014_MOVE_SWAP_PERMISSION_APPOINTMENT_ROLLBACK_CONCURRENT_OK");
+            System.out.println("CA_MOVE_SWAP_PERMISSION_APPOINTMENT_ROLLBACK_CONCURRENT_OK");
         }
 
         private static void lichCaNhanBaVaiTro(Connection c) throws Exception {
@@ -341,7 +341,7 @@ class H2DaoIntegrationTest {
                     assertFalse(((javax.swing.JLabel)tim(panel,"ketQuaLich")).getText().contains("Không thể"));
                     for(int i=0;i<table.getRowCount();i++) assertTrue(table.getValueAt(i,1).toString().contains(staff));
                 });
-                System.out.println("UC012_PERSONAL_ONLY_"+role+"_OK");
+                System.out.println("CA_PERSONAL_ONLY_"+role+"_OK");
             }
             login(VaiTro.LETAN);
             try(var s=c.prepareStatement("UPDATE TaiKhoan SET trangThai=0 WHERE maNV='LT001'")) {s.executeUpdate();}
@@ -391,8 +391,8 @@ class H2DaoIntegrationTest {
                 assertTrue(((javax.swing.JButton)tim(panel,"luuPhanCong")).isEnabled());
             });
             assertEquals(1,DAO.layTheoNhanVien("NS001",DAY.plusDays(4),DAY.plusDays(4)).size());
-            System.out.println("H2_UC013_UI_SAVE_AND_DUPLICATE_OK");
-            System.out.println("H2_LEAVE_BLOCKED_UI_AND_DAO_OK");
+            System.out.println("LICH_LAM_VIEC_UI_SAVE_AND_DUPLICATE_OK");
+            System.out.println("NGHI_PHEP_BLOCKED_UI_AND_DAO_OK");
         }
 
         private static java.awt.Component tim(java.awt.Container root,String name) {
@@ -414,7 +414,7 @@ class H2DaoIntegrationTest {
         }
 
         private static void login(VaiTro role) {
-            SessionManager.getInstance().login(new TaiKhoanDAO().dangNhap("hieu." + role.name().toLowerCase(Locale.ROOT), "Clinic@123"));
+            SessionManager.getInstance().login(new TaiKhoanDAO().dangNhap(com.quanlynhakhoa.util.QuyTacTaiKhoan.tienTo(role) + "001", "Clinic@123"));
         }
 
         private static LichLamViec shift(LocalDate day, String staff, int start, int end) {

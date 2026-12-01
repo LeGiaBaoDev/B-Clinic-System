@@ -18,8 +18,8 @@ import java.util.concurrent.atomic.*;
 import javax.swing.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Chỉ được gọi sau xác nhận DB UUID trong H3VoucherIntegrationTest.Scenario. */
-final class H3ThanhToanScenario {
+/** Chỉ được gọi sau xác nhận DB UUID trong VoucherTichHopTest.Scenario. */
+final class KichBanThanhToan {
     private static final HoaDonDAO HD = new HoaDonDAO();
     private static final VoucherDAO VC = new VoucherDAO();
     private static final PhieuKhamDAO PK = new PhieuKhamDAO();
@@ -32,7 +32,7 @@ final class H3ThanhToanScenario {
         invalidAndRollback(c);
         concurrency(c);
         paymentUi(c);
-        System.out.println("H3_PAYMENT_SCENARIOS_OK");
+        System.out.println("PAYMENT_SCENARIOS_OK");
     }
 
     private static void seed(Connection c) throws SQLException {
@@ -247,7 +247,7 @@ final class H3ThanhToanScenario {
         return null;
     }
     private static void login(VaiTro role) {
-        SessionManager.getInstance().login(new TaiKhoanDAO().dangNhap("hieu." + role.name().toLowerCase(Locale.ROOT), "Clinic@123"));
+        SessionManager.getInstance().login(new TaiKhoanDAO().dangNhap(com.quanlynhakhoa.util.QuyTacTaiKhoan.tienTo(role) + "001", "Clinic@123"));
     }
     private static void sql(Connection c, String query, Object... args) throws SQLException {
         try (var s = c.prepareStatement(query)) {
