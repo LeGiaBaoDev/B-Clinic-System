@@ -11,7 +11,8 @@ import static com.quanlynhakhoa.ui.component.UiConstants.font;
 import com.quanlynhakhoa.dao.DichVuDAO;
 import com.quanlynhakhoa.dao.KhachHangDAO;
 import com.quanlynhakhoa.dao.LichHenDAO;
-import com.quanlynhakhoa.dao.NhanVienDAO;
+import com.quanlynhakhoa.dao.LichHenDAO.KhungGoiY;
+import com.quanlynhakhoa.dao.LichHenDAO.NhaSiRanh;
 import com.quanlynhakhoa.entity.DichVu;
 import com.quanlynhakhoa.entity.KhachHang;
 import com.quanlynhakhoa.entity.LichHen;
@@ -34,14 +35,12 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.ResolverStyle;
-import java.util.ArrayList;
 import java.util.Date;
 import com.toedter.calendar.JDateChooser;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.TreeMap;
 import javax.swing.BorderFactory;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.DefaultListCellRenderer;
@@ -101,8 +100,10 @@ public class DlgDatLich extends JDialog {
     private final JButton btnXacNhan = new JButton("Xác nhận");
     private final JButton btnHuy = new JButton("Đóng");
 
-    private final Map<LocalDateTime, List<NhanVien>> nhaSiTheoKhung = new HashMap<>();
-    private final List<NhanVien> tatCaNhaSi = new ArrayList<>();
+    /** Nha sĩ rảnh theo từng khung, đã xếp người ít lịch nhất lên đầu (do DAO sắp). */
+    private final Map<LocalDateTime, List<NhaSiRanh>> nhaSiTheoKhung = new HashMap<>();
+    /** Số lịch trong ngày của từng nha sĩ, để hiện cạnh tên trong ô chọn. */
+    private final Map<String, Integer> soLichTheoNhaSi = new HashMap<>();
     private final Timer henGioTim = new Timer(300, e -> timBenhNhan());
     private SwingWorker<List<KhachHang>, Void> workerBenhNhan;
     private LichHen ketQua;
@@ -272,7 +273,9 @@ public class DlgDatLich extends JDialog {
             @Override
             public Component getListCellRendererComponent(JList<?> list, Object value, int index,
                     boolean isSelected, boolean cellHasFocus) {
-                String chu = value instanceof NhanVien n ? n.getHoTenNV() : "";
+                String chu = value instanceof NhanVien n
+                        ? n.getHoTenNV() + "  ·  " + soLichTheoNhaSi.getOrDefault(n.getMaNV(), 0) + " lịch trong ngày"
+                        : "— Tìm khung giờ để chọn nha sĩ —";
                 return super.getListCellRendererComponent(list, chu, index, isSelected, cellHasFocus);
             }
         });
@@ -322,45 +325,36 @@ public class DlgDatLich extends JDialog {
             }
             timBenhNhan();
         }
-        taiNhaSiVaDichVu();
+        taiDichVu();
     }
 
-    private void taiNhaSiVaDichVu() {
+    /**
+     * Chỉ tải dịch vụ. Nha sĩ không nạp sẵn: sau khi tìm khung giờ mới hiện những nha sĩ có ca ngày đó
+     * và còn trống đúng khung, nên nha sĩ nghỉ hoặc không có ca không bao giờ xuất hiện.
+     */
+    private void taiDichVu() {
         datDangXuLy(true);
         xoaKhung();
         cboDichVu.removeAllItems();
-        cboNhaSi.removeAllItems();
-        tatCaNhaSi.clear();
-        new SwingWorker<Object[], Void>() {
+        new SwingWorker<List<DichVu>, Void>() {
             @Override
-            protected Object[] doInBackground() {
-                return new Object[] {new DichVuDAO().timKiem("", true), new NhanVienDAO().layNhaSiDangHoatDong()};
+            protected List<DichVu> doInBackground() {
+                return new DichVuDAO().timKiem("", true);
             }
 
             @Override
-            @SuppressWarnings("unchecked")
             protected void done() {
                 try {
-                    Object[] kq = get();
-                    for (DichVu d : (List<DichVu>) kq[0]) {
+                    for (DichVu d : get()) {
                         cboDichVu.addItem(d);
-                    }
-                    for (NhanVien n : (List<NhanVien>) kq[1]) {
-                        tatCaNhaSi.add(n);
-                        cboNhaSi.addItem(n);
                     }
                     if (cheDo == CheDo.DOI_LICH) {
                         chonDichVu(lichCu.getDichVu());
-                        chonNhaSi(lichCu.getNhaSi());
                     } else {
                         chonDichVuMacDinh();
                     }
-                    if (cboNhaSi.getItemCount() == 0) {
-                        lblKhung.setForeground(DO);
-                        lblKhung.setText("Chưa có nha sĩ đang hoạt động.");
-                    }
                 } catch (Exception e) {
-                    HopThoaiLoi.hien(DlgDatLich.this, e, "Không thể tải danh sách dịch vụ và nha sĩ.");
+                    HopThoaiLoi.hien(DlgDatLich.this, e, "Không thể tải danh sách dịch vụ.");
                 } finally {
                     datDangXuLy(false);
                 }
@@ -399,17 +393,21 @@ public class DlgDatLich extends JDialog {
         cboDichVu.setSelectedItem(dv);
     }
 
-    private void chonNhaSi(NhanVien nv) {
+    /** @return {@code true} nếu nha sĩ có trong ô chọn và đã được chọn */
+    private boolean chonNhaSi(NhanVien nv) {
         for (int i = 0; i < cboNhaSi.getItemCount(); i++) {
             if (cboNhaSi.getItemAt(i).getMaNV().equals(nv.getMaNV())) {
                 cboNhaSi.setSelectedIndex(i);
-                return;
+                return true;
             }
         }
+        return false;
     }
 
     private void addEvents() {
-        btnLamMoi.addActionListener(e -> taiNhaSiVaDichVu());
+        btnLamMoi.addActionListener(e -> taiDichVu());
+        // Đổi ngày thì khung giờ đã tìm thuộc ngày cũ: xóa để không đặt nhầm ngày.
+        dpNgay.addPropertyChangeListener("date", e -> xoaKhung());
         henGioTim.setRepeats(false);
         txtTimBenhNhan.getDocument().addDocumentListener(new DocumentListener() {
             @Override
@@ -527,52 +525,46 @@ public class DlgDatLich extends JDialog {
             baoThieu("Ngày hẹn phải từ hôm nay trở đi.", dpNgay);
             return;
         }
-        List<NhanVien> dsNhaSi = List.copyOf(tatCaNhaSi);
-        if (dsNhaSi.isEmpty()) {
-            baoThieu("Chưa có nha sĩ đang hoạt động.", btnLamMoi);
-            return;
-        }
         String boQua = cheDo == CheDo.DOI_LICH ? lichCu.getMaLH() : null;
         datDangXuLy(true);
         xoaKhung();
-        new SwingWorker<Object[], Void>() {
+        record KetQua(List<KhungGoiY> khung, int soLanHuy) { }
+        new SwingWorker<KetQua, Void>() {
             @Override
-            protected Object[] doInBackground() {
-                Map<LocalDateTime, List<NhanVien>> theoKhung = new TreeMap<>();
-                for (NhanVien ns : dsNhaSi) {
-                    for (LocalDateTime gio : lichHenDAO.goiYKhungTrong(kh.getMaKH(), ns.getMaNV(),
-                            dv.getMaDV(), ngay, boQua)) {
-                        theoKhung.computeIfAbsent(gio, k -> new ArrayList<>()).add(ns);
-                    }
-                }
-                int huy = lichHenDAO.demSoLanHuyTrongThang(kh.getMaKH(), ngay);
-                return new Object[] {theoKhung, huy};
+            protected KetQua doInBackground() {
+                return new KetQua(lichHenDAO.goiYKhungTheoNhaSi(kh.getMaKH(), dv.getMaDV(), ngay, boQua),
+                        lichHenDAO.demSoLanHuyGanDay(kh.getMaKH(), ngay));
             }
 
             @Override
-            @SuppressWarnings("unchecked")
             protected void done() {
                 try {
-                    Object[] kq = get();
-                    Map<LocalDateTime, List<NhanVien>> theoKhung =
-                            (Map<LocalDateTime, List<NhanVien>>) kq[0];
-                    int huy = (Integer) kq[1];
+                    KetQua kq = get();
                     nhaSiTheoKhung.clear();
-                    nhaSiTheoKhung.putAll(theoKhung);
+                    soLichTheoNhaSi.clear();
                     modelKhung.clear();
-                    theoKhung.keySet().forEach(modelKhung::addElement);
-                    if (theoKhung.isEmpty()) {
+                    for (KhungGoiY k : kq.khung()) {
+                        nhaSiTheoKhung.put(k.gio(), k.nhaSi());
+                        for (NhaSiRanh ns : k.nhaSi()) {
+                            soLichTheoNhaSi.put(ns.nhaSi().getMaNV(), ns.soLichTrongNgay());
+                        }
+                        modelKhung.addElement(k.gio());
+                    }
+                    if (kq.khung().isEmpty()) {
                         lblKhung.setForeground(DO);
-                        lblKhung.setText("Không có khung giờ trống. Hãy chọn ngày khác.");
+                        lblKhung.setText("Không có khung giờ trống (nha sĩ nghỉ, không có ca hoặc đã kín lịch)."
+                                + " Hãy chọn ngày khác.");
                     } else {
                         lblKhung.setForeground(MUTED);
-                        lblKhung.setText(theoKhung.size() + " khung giờ có nha sĩ trống ngày "
-                                + ngay.format(NGAY));
+                        lblKhung.setText(kq.khung().size() + " khung giờ có nha sĩ trống ngày "
+                                + ngay.format(NGAY) + "; nha sĩ ít lịch nhất được chọn sẵn.");
                         lstKhung.setSelectedIndex(0);
                         capNhatNhaSiTheoKhung();
                     }
-                    lblCanhBao.setText(huy >= 3
-                            ? "Bệnh nhân đã hủy " + huy + " lần trong tháng: chỉ có khung đầu/cuối ngày."
+                    int nguong = lichHenDAO.quyDinh().nguongHuy();
+                    lblCanhBao.setText(kq.soLanHuy() >= nguong
+                            ? "Bệnh nhân đã hủy " + kq.soLanHuy() + " lần trong " + LichHenDAO.SO_NGAY_DEM_HUY
+                                    + " ngày: chỉ có khung đầu/cuối ngày."
                             : " ");
                 } catch (Exception e) {
                     HopThoaiLoi.hien(DlgDatLich.this, e, "Không thể tìm khung giờ trống.");
@@ -583,37 +575,33 @@ public class DlgDatLich extends JDialog {
         }.execute();
     }
 
-    /** Sau khi chọn khung giờ, chỉ hiện các nha sĩ còn trống đúng khung đó. */
+    /**
+     * Sau khi chọn khung giờ, chỉ hiện các nha sĩ còn trống đúng khung đó (người ít lịch trong ngày đứng
+     * đầu) và chọn sẵn người ít lịch nhất. Khi dời lịch thì ưu tiên giữ nha sĩ cũ nếu người đó còn trống.
+     */
     private void capNhatNhaSiTheoKhung() {
         LocalDateTime gio = lstKhung.getSelectedValue();
-        NhanVien dangChon = (NhanVien) cboNhaSi.getSelectedItem();
         cboNhaSi.removeAllItems();
-        if (gio == null) {
-            return;
-        }
-        List<NhanVien> ds = nhaSiTheoKhung.get(gio);
+        List<NhaSiRanh> ds = gio == null ? null : nhaSiTheoKhung.get(gio);
         if (ds == null) {
             return;
         }
-        for (NhanVien nv : ds) {
-            cboNhaSi.addItem(nv);
+        for (NhaSiRanh ns : ds) {
+            cboNhaSi.addItem(ns.nhaSi());
         }
-        if (dangChon != null) {
-            for (int i = 0; i < cboNhaSi.getItemCount(); i++) {
-                if (cboNhaSi.getItemAt(i).getMaNV().equals(dangChon.getMaNV())) {
-                    cboNhaSi.setSelectedIndex(i);
-                    return;
-                }
-            }
+        if (cheDo == CheDo.DOI_LICH && chonNhaSi(lichCu.getNhaSi())) {
+            return;
         }
         if (cboNhaSi.getItemCount() > 0) {
-            cboNhaSi.setSelectedIndex(0);
+            cboNhaSi.setSelectedIndex(0); // người ít lịch nhất
         }
     }
 
     private void xoaKhung() {
         modelKhung.clear();
         nhaSiTheoKhung.clear();
+        soLichTheoNhaSi.clear();
+        cboNhaSi.removeAllItems();
         lblKhung.setForeground(MUTED);
         lblKhung.setText(" ");
         lblCanhBao.setText(" ");
