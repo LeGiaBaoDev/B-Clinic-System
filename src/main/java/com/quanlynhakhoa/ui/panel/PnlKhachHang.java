@@ -562,6 +562,10 @@ public class PnlKhachHang extends JPanel {
         txtTimKiem.setText(tuKhoa);
     }
 
+    public void lamMoiDuLieu() {
+        taiDuLieu(txtTimKiem.getText().strip());
+    }
+
     private void moThem() {
         java.awt.Window owner = SwingUtilities.getWindowAncestor(this);
         try {

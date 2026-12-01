@@ -365,9 +365,12 @@ public class PnlQuanLy extends JPanel {
             if(pnlLichCaNhan==null) { pnlLichCaNhan=new PnlLichCaNhan(); pnlCards.add(pnlLichCaNhan,name); }
             pnlLichCaNhan.lamMoiDuLieu();
         }
-        if ("Nhân viên".equals(name) && pnlNhanVien == null) {
-            pnlNhanVien = new PnlNhanVien();
-            pnlCards.add(pnlNhanVien, name);
+        if ("Nhân viên".equals(name)) {
+            if (pnlNhanVien == null) {
+                pnlNhanVien = new PnlNhanVien();
+                pnlCards.add(pnlNhanVien, name);
+            }
+            pnlNhanVien.lamMoiDuLieu();
         }
         if ("Lịch làm việc".equals(name) && pnlLichLamViec == null) {
             pnlLichLamViec = new PnlLichLamViec();
@@ -394,28 +397,7 @@ public class PnlQuanLy extends JPanel {
             }
             pnlBaoCao.lamMoi();
         }
-        if (!"Tổng quan".equals(name) && java.util.Arrays.stream(pnlCards.getComponents()).noneMatch(c -> name.equals(c.getName()))) {
-            JPanel empty = new JPanel(new GridBagLayout());
-            empty.setBackground(BACKGROUND);
-            empty.setName(name);
-            JPanel content = new JPanel();
-            content.setOpaque(false);
-            content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
-            JLabel heading = label(name, bold(26), TEXT);
-            heading.setAlignmentX(CENTER_ALIGNMENT);
-            content.add(heading);
-            content.add(Box.createVerticalStrut(12));
-            JLabel note = label("Màn hình này đang được hoàn thiện.", font(14), MUTED);
-            note.setAlignmentX(CENTER_ALIGNMENT);
-            content.add(note);
-            content.add(Box.createVerticalStrut(24));
-            JButton back = PnlTongQuanQuanLy.button("Quay lại tổng quan", LineIcon.Type.ARROW, false);
-            back.setAlignmentX(CENTER_ALIGNMENT);
-            back.addActionListener(e -> moTrang("Tổng quan"));
-            content.add(back);
-            empty.add(content);
-            pnlCards.add(empty, name);
-        }
+
         cards.show(pnlCards, name);
         lblTrang.setText(name);
         menu.forEach((title, button) -> {
