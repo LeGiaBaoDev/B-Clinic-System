@@ -12,10 +12,12 @@ import static com.quanlynhakhoa.ui.component.UiConstants.TEXT;
 import static com.quanlynhakhoa.ui.component.UiConstants.bold;
 import static com.quanlynhakhoa.ui.component.UiConstants.font;
 
-import com.quanlynhakhoa.dao.ChiTietPhieuKhamDAO;
-import com.quanlynhakhoa.dao.ChiTietPhieuKhamDAO.DongThanhToan;
 import com.quanlynhakhoa.dao.HoaDonDAO;
-import com.quanlynhakhoa.dao.VoucherDAO;
+import com.quanlynhakhoa.dao.HoaDonDAO.CachChonVoucher;
+import com.quanlynhakhoa.dao.HoaDonDAO.DongXemTruoc;
+import com.quanlynhakhoa.dao.HoaDonDAO.DuLieuThanhToan;
+import com.quanlynhakhoa.dao.HoaDonDAO.VoucherGoiY;
+import com.quanlynhakhoa.dao.HoaDonDAO.XemTruocThanhToan;
 import com.quanlynhakhoa.entity.HoaDon;
 import com.quanlynhakhoa.entity.KhachHang;
 import com.quanlynhakhoa.entity.LichHen;
@@ -40,10 +42,7 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.text.NumberFormat;
-import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutionException;
 import javax.swing.BorderFactory;
@@ -90,25 +89,21 @@ public class DlgThanhToan extends JDialog {
     private static final Color RED = new Color(0xC0392B);
     private static final Color AMBER = new Color(0xB26B00);
 
-    private record LuaChonVoucher(String nhan, Voucher voucher) {
+    private record LuaChonVoucher(String nhan, Voucher voucher, CachChonVoucher cach) {
         @Override
         public String toString() {
             return nhan;
         }
     }
 
-    private record DuLieu(List<DongThanhToan> dong, List<Voucher> voucher) {
-    }
-
     private final HoaDon hoaDon;
     private final Runnable sauThanhToan;
     private final HoaDonDAO hoaDonDAO = new HoaDonDAO();
-    private final ChiTietPhieuKhamDAO chiTietDAO = new ChiTietPhieuKhamDAO();
-    private final VoucherDAO voucherDAO = new VoucherDAO();
 
-    private final List<DongThanhToan> dsDong = new ArrayList<>();
+    private DuLieuThanhToan duLieuThanhToan;
+    private XemTruocThanhToan ketQua;
     private final DefaultTableModel modelDong = new DefaultTableModel(
-            new String[]{"DỊCH VỤ", "ĐVT", "SL", "ĐƠN GIÁ", "THUẾ", "THÀNH TIỀN"}, 0) {
+            new String[]{"DỊCH VỤ", "ĐVT", "SL", "ĐƠN GIÁ", "THUẾ", "TIỀN HÀNG"}, 0) {
         @Override
         public boolean isCellEditable(int row, int column) {
             return false;
@@ -116,6 +111,7 @@ public class DlgThanhToan extends JDialog {
     };
     private final JTable tblDong = new JTable(modelDong);
     private final JComboBox<LuaChonVoucher> cboVoucher = new JComboBox<>();
+    private final JLabel lblMaTuAp = new JLabel(" ");
     private final JRadioButton radTienMat = new JRadioButton("Tiền mặt", true);
     private final JRadioButton radChuyenKhoan = new JRadioButton("Chuyển khoản");
     private final JTextField txtKhachDua = new JTextField();
@@ -252,18 +248,26 @@ public class DlgThanhToan extends JDialog {
         tblDong.setShowVerticalLines(false);
         tblDong.setGridColor(new Color(0xEDF1F5));
         tblDong.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        int[] rong = {170, 48, 36, 82, 62, 100};
+        int[] rong = {170, 45, 34, 82, 58, 100};
         for (int i = 0; i < rong.length; i++) {
             tblDong.getColumnModel().getColumn(i).setPreferredWidth(rong[i]);
         }
-        DefaultTableCellRenderer center = new DefaultTableCellRenderer();
-        center.setHorizontalAlignment(SwingConstants.CENTER);
-        for (int i = 1; i <= 4; i++) {
-            tblDong.getColumnModel().getColumn(i).setCellRenderer(center);
+        DefaultTableCellRenderer renderer = new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable t, Object v, boolean s, boolean f,
+                    int row, int column) {
+                super.getTableCellRendererComponent(t, v, false, false, row, column);
+                setHorizontalAlignment(switch (column) {
+                    case 0 -> SwingConstants.LEFT;
+                    case 1, 2, 4 -> SwingConstants.CENTER;
+                    default -> SwingConstants.RIGHT;
+                });
+                return this;
+            }
+        };
+        for (int i = 0; i < modelDong.getColumnCount(); i++) {
+            tblDong.getColumnModel().getColumn(i).setCellRenderer(renderer);
         }
-        DefaultTableCellRenderer right = new DefaultTableCellRenderer();
-        right.setHorizontalAlignment(SwingConstants.RIGHT);
-        tblDong.getColumnModel().getColumn(5).setCellRenderer(right);
 
         JScrollPane scr = new JScrollPane(tblDong);
         scr.setBorder(BorderFactory.createLineBorder(BORDER));
@@ -310,6 +314,7 @@ public class DlgThanhToan extends JDialog {
         GridBagConstraints c = new GridBagConstraints();
         c.gridy = dong;
         c.gridx = 0;
+        c.weightx = 1; // nhãn bám trái, số bám phải trên hết chiều ngang thẻ
         c.anchor = GridBagConstraints.WEST;
         c.insets = new Insets(lon ? 8 : 2, 0, lon ? 0 : 2, 12);
         JLabel l = new JLabel(nhan);
@@ -320,6 +325,7 @@ public class DlgThanhToan extends JDialog {
             giaTri.setFont(lon ? bold(19) : font(11));
             giaTri.setForeground(lon ? TEAL : TEXT);
             c.gridx = 1;
+            c.weightx = 0;
             c.anchor = GridBagConstraints.EAST;
             c.insets = new Insets(lon ? 8 : 2, 0, lon ? 0 : 2, 0);
             p.add(giaTri, c);
@@ -334,9 +340,21 @@ public class DlgThanhToan extends JDialog {
         form.setOpaque(false);
         int dong = 0;
         themDongForm(form, dong++, "Hình thức thanh toán", taoHinhThuc());
-        themDongForm(form, dong++, "Voucher", cboVoucher);
-        cboVoucher.setPreferredSize(new Dimension(280, 36));
         cboVoucher.setFont(font(12));
+        cboVoucher.setPreferredSize(new Dimension(280, 34));
+        lblMaTuAp.setFont(font(10));
+        lblMaTuAp.setForeground(MUTED);
+        lblMaTuAp.setHorizontalAlignment(SwingConstants.RIGHT);
+        lblMaTuAp.setPreferredSize(new Dimension(280, 16));
+        JPanel hopVoucher = new JPanel();
+        hopVoucher.setOpaque(false);
+        hopVoucher.setLayout(new BoxLayout(hopVoucher, BoxLayout.Y_AXIS));
+        cboVoucher.setAlignmentX(Component.RIGHT_ALIGNMENT);
+        lblMaTuAp.setAlignmentX(Component.RIGHT_ALIGNMENT);
+        hopVoucher.add(cboVoucher);
+        hopVoucher.add(Box.createVerticalStrut(3));
+        hopVoucher.add(lblMaTuAp);
+        themDongForm(form, dong++, "Voucher", hopVoucher);
 
         JLabel lblKhachDua = new JLabel("Tiền khách đưa");
         lblKhachDua.setFont(font(11));
@@ -496,46 +514,51 @@ public class DlgThanhToan extends JDialog {
         dangTai = true;
         btnThanhToan.setEnabled(false);
         cboVoucher.setEnabled(false);
-        new SwingWorker<DuLieu, Void>() {
+        new SwingWorker<DuLieuThanhToan, Void>() {
             @Override
-            protected DuLieu doInBackground() {
-                List<DongThanhToan> dong = chiTietDAO.layDongThanhToan(hoaDon.getPhieuKham().getMaPK());
-                List<Voucher> voucher = hoaDon.getVoucher() != null
-                        ? List.of(hoaDon.getVoucher())
-                        : voucherDAO.layConHieuLuc(LocalDate.now());
-                return new DuLieu(dong, voucher);
+            protected DuLieuThanhToan doInBackground() {
+                return hoaDonDAO.taiDuLieuThanhToan(hoaDon.getMaHD());
             }
 
             @Override
             protected void done() {
                 try {
-                    DuLieu duLieu = get();
-                    dsDong.clear();
-                    dsDong.addAll(duLieu.dong());
-                    modelDong.setRowCount(0);
-                    for (DongThanhToan d : dsDong) {
-                        modelDong.addRow(new Object[]{
-                            d.tenDV(), d.donViTinh(), d.soLuong(), money(d.donGia()),
-                            nhanThue(d.mucThueGTGT()), money(HoaDonDAO.tinhSauThue(d))});
-                    }
-                    cboVoucher.removeAllItems();
-                    cboVoucher.addItem(new LuaChonVoucher("Không áp dụng", null));
-                    for (Voucher v : duLieu.voucher()) {
-                        cboVoucher.addItem(new LuaChonVoucher(v.getMaVoucher() + " · "
-                                + v.getTenVoucher(), v));
-                    }
-                    if (hoaDon.getVoucher() != null) {
-                        chonVoucher(hoaDon.getVoucher().getMaVoucher());
-                        cboVoucher.setEnabled(false);
-                    } else {
-                        cboVoucher.setEnabled(true);
-                    }
+                    duLieuThanhToan = get();
                     dangTai = false;
-                    capNhatTong();
-                    if (hoaDon.isTrangThai()) {
-                        khoaDaThanhToan();
+                    boolean khoaVoucher = hoaDon.isTrangThai() || hoaDon.getTongDaThu().signum() > 0;
+                    cboVoucher.removeAllItems();
+                    if (khoaVoucher) {
+                        XemTruocThanhToan tt = HoaDonDAO.tomTatDaLuu(duLieuThanhToan.dong());
+                        ketQua = tt;
+                        String nhan = tt.maVoucherDaAp().isEmpty()
+                                ? "Đã lưu: không áp dụng"
+                                : "Đã lưu: " + String.join(", ", tt.maVoucherDaAp());
+                        cboVoucher.addItem(new LuaChonVoucher(nhan, null, CachChonVoucher.GIU_NGUYEN));
+                        cboVoucher.setEnabled(false);
+                        hienThiKetQua(tt, !hoaDon.isTrangThai());
+                        lblMaTuAp.setForeground(MUTED);
+                        lblMaTuAp.setText(tt.maVoucherDaAp().isEmpty()
+                                ? "Không áp dụng voucher"
+                                : "Mã đã lưu: " + String.join(", ", tt.maVoucherDaAp()));
+                        if (hoaDon.isTrangThai()) {
+                            khoaDaThanhToan();
+                        } else {
+                            capNhatHinhThuc();
+                            btnThanhToan.setEnabled(!duLieuThanhToan.dong().isEmpty());
+                        }
                     } else {
-                        btnThanhToan.setEnabled(!dsDong.isEmpty());
+                        cboVoucher.addItem(new LuaChonVoucher("Tự động chọn mã tốt nhất",
+                                null, CachChonVoucher.TU_DONG));
+                        for (VoucherGoiY g : duLieuThanhToan.voucher()) {
+                            cboVoucher.addItem(new LuaChonVoucher(g.voucher().getMaVoucher() + " · "
+                                    + g.voucher().getTenVoucher(), g.voucher(), CachChonVoucher.MA_CU_THE));
+                        }
+                        cboVoucher.addItem(new LuaChonVoucher("Không áp dụng",
+                                null, CachChonVoucher.KHONG_AP_DUNG));
+                        cboVoucher.setEnabled(true);
+                        cboVoucher.setSelectedIndex(0);
+                        capNhatTong();
+                        btnThanhToan.setEnabled(!duLieuThanhToan.dong().isEmpty());
                     }
                     lblThongBao.setText(" ");
                 } catch (InterruptedException e) {
@@ -549,35 +572,70 @@ public class DlgThanhToan extends JDialog {
         }.execute();
     }
 
-    private void chonVoucher(String ma) {
-        for (int i = 0; i < cboVoucher.getItemCount(); i++) {
-            LuaChonVoucher lc = cboVoucher.getItemAt(i);
-            if (lc.voucher() != null && lc.voucher().getMaVoucher().equals(ma)) {
-                cboVoucher.setSelectedIndex(i);
-                return;
+    private void capNhatTong() {
+        if (dangTai || duLieuThanhToan == null || duLieuThanhToan.dong().isEmpty()) {
+            return;
+        }
+        LuaChonVoucher lc = (LuaChonVoucher) cboVoucher.getSelectedItem();
+        try {
+            ketQua = HoaDonDAO.tinhXemTruoc(duLieuThanhToan,
+                    lc == null ? null : lc.voucher(),
+                    lc == null ? CachChonVoucher.TU_DONG : lc.cach());
+        } catch (com.quanlynhakhoa.exception.BusinessException ex) {
+            btnThanhToan.setEnabled(false);
+            lblThongBao.setForeground(RED);
+            lblThongBao.setText(ex.getMessage());
+            return;
+        }
+        hienThiKetQua(ketQua, true);
+        capNhatMaTuAp(lc, ketQua);
+        capNhatHinhThuc();
+        btnThanhToan.setEnabled(!duLieuThanhToan.dong().isEmpty());
+    }
+
+    private void capNhatMaTuAp(LuaChonVoucher lc, XemTruocThanhToan tt) {
+        if (lc == null) {
+            lblMaTuAp.setText(" ");
+            return;
+        }
+        switch (lc.cach()) {
+            case TU_DONG -> {
+                lblMaTuAp.setForeground(tt.maVoucherDaAp().isEmpty() ? MUTED : GREEN);
+                lblMaTuAp.setText(tt.maVoucherDaAp().isEmpty()
+                        ? "Tự động: không có mã phù hợp"
+                        : "Mã tự áp: " + String.join(", ", tt.maVoucherDaAp()));
+            }
+            case MA_CU_THE -> {
+                lblMaTuAp.setForeground(GREEN);
+                lblMaTuAp.setText("Đang áp: " + lc.voucher().getMaVoucher());
+            }
+            default -> {
+                lblMaTuAp.setForeground(MUTED);
+                lblMaTuAp.setText("Không áp dụng voucher");
             }
         }
     }
 
-    private void capNhatTong() {
-        if (dangTai || dsDong.isEmpty()) {
-            return;
+    /** Đổ kết quả do DAO tính lên bảng và các nhãn; không tự cộng lại số tiền. */
+    private void hienThiKetQua(XemTruocThanhToan tt, boolean chiConLai) {
+        modelDong.setRowCount(0);
+        for (DongXemTruoc d : tt.dong()) {
+            // Bảng chỉ liệt kê dịch vụ; giảm voucher hiển thị một lần ở phần tổng bên dưới.
+            modelDong.addRow(new Object[]{
+                d.tenDichVu(), d.donViTinh(), d.soLuong(), money(d.donGia()),
+                nhanThue(d.thueSuatGTGT()), money(d.tienHang())});
         }
-        LuaChonVoucher lc = (LuaChonVoucher) cboVoucher.getSelectedItem();
-        Voucher vc = lc == null ? null : lc.voucher();
-        if (vc == null && hoaDon.getVoucher() != null) {
-            vc = hoaDon.getVoucher();
-        }
-        HoaDonDAO.TomTatThanhToan tomTat = HoaDonDAO.tinhTomTat(dsDong, vc);
-        tongHang = tomTat.tienHang();
-        tongThue = tomTat.tienThue();
-        tienGiam = tomTat.tienGiam();
-        tongThanhToan = tomTat.tongThanhToan();
+        tongHang = tt.tienHang();
+        tongThue = tt.tienThue();
+        tienGiam = tt.tienGiam();
+        tongThanhToan = chiConLai
+                ? tt.tongThanhToan().subtract(hoaDon.getTongDaThu()).max(BigDecimal.ZERO)
+                : tt.tongThanhToan();
         lblTongHang.setText(money(tongHang));
         lblTongThue.setText(money(tongThue));
-        lblKCT.setText("KCT: " + money(tomTat.doanhSoKCT()));
-        lblThue5.setText("Thuế 5%: " + money(tomTat.thue5()));
-        lblThue10.setText("Thuế 10%: " + money(tomTat.thue10()));
+        lblKCT.setText("KCT: " + money(tt.doanhSoKCT()));
+        lblThue5.setText("Thuế 5%: " + money(tt.thue5()));
+        lblThue10.setText("Thuế 10%: " + money(tt.thue10()));
         lblGiam.setText(tienGiam.signum() > 0 ? "-" + money(tienGiam) : "0 đ");
         lblGiam.setForeground(tienGiam.signum() > 0 ? GREEN : TEXT);
         lblTong.setText(money(tongThanhToan));
@@ -585,7 +643,6 @@ public class DlgThanhToan extends JDialog {
         if (tongHop != null) {
             tongHop.setText(money(tongThanhToan));
         }
-        capNhatHinhThuc();
     }
 
     private void capNhatHinhThuc() {
@@ -629,7 +686,7 @@ public class DlgThanhToan extends JDialog {
         if (daThanhToan || dangTai) {
             return;
         }
-        if (dsDong.isEmpty()) {
+        if (duLieuThanhToan == null || duLieuThanhToan.dong().isEmpty()) {
             lblThongBao.setForeground(RED);
             lblThongBao.setText("Hóa đơn chưa có dịch vụ để thanh toán.");
             return;
@@ -650,6 +707,7 @@ public class DlgThanhToan extends JDialog {
         }
         LuaChonVoucher lc = (LuaChonVoucher) cboVoucher.getSelectedItem();
         String maVoucher = lc == null || lc.voucher() == null ? null : lc.voucher().getMaVoucher();
+        CachChonVoucher cach = lc == null ? CachChonVoucher.TU_DONG : lc.cach();
         String hinhThuc = tienMat ? HoaDon.TIEN_MAT : HoaDon.CHUYEN_KHOAN;
         btnThanhToan.setEnabled(false);
         btnDong.setEnabled(false);
@@ -658,7 +716,7 @@ public class DlgThanhToan extends JDialog {
         new SwingWorker<BigDecimal, Void>() {
             @Override
             protected BigDecimal doInBackground() {
-                return hoaDonDAO.thanhToan(hoaDon.getMaHD(), hinhThuc, khachDua, maVoucher);
+                return hoaDonDAO.thanhToan(hoaDon.getMaHD(), hinhThuc, khachDua, maVoucher, cach);
             }
 
             @Override
@@ -666,6 +724,7 @@ public class DlgThanhToan extends JDialog {
                 try {
                     BigDecimal thoi = get();
                     daThanhToan = true;
+                    hoaDon.setHinhThucThanhToan(hinhThuc);
                     khoaDaThanhToan();
                     lblTienThoi.setText(money(thoi));
                     lblThongBao.setForeground(GREEN);
@@ -695,6 +754,7 @@ public class DlgThanhToan extends JDialog {
     }
 
     private void khoaDaThanhToan() {
+        daThanhToan = true;
         btnThanhToan.setEnabled(false);
         btnIn.setEnabled(true);
         btnDong.setEnabled(true);
@@ -702,6 +762,12 @@ public class DlgThanhToan extends JDialog {
         cboVoucher.setEnabled(false);
         radTienMat.setEnabled(false);
         radChuyenKhoan.setEnabled(false);
+        if (HoaDon.CHUYEN_KHOAN.equals(hoaDon.getHinhThucThanhToan())) {
+            radChuyenKhoan.setSelected(true);
+        } else {
+            radTienMat.setSelected(true);
+        }
+        capNhatTienThoi();
     }
 
     private void luuPhieuThuPdf() {
@@ -818,16 +884,17 @@ public class DlgThanhToan extends JDialog {
         cot.add(tt, BorderLayout.EAST);
         phieu.add(cot);
         phieu.add(Box.createVerticalStrut(6));
-        for (DongThanhToan d : dsDong) {
+        for (DongXemTruoc d : ketQua.dong()) {
             JPanel dong = new JPanel(new BorderLayout(8, 0));
             dong.setOpaque(false);
             dong.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
-            JLabel trai = new JLabel("<html><b>" + escape(d.tenDV()) + "</b><br>"
-                    + d.soLuong() + " × " + money(d.donGia()) + " · " + nhanThue(d.mucThueGTGT())
+            JLabel trai = new JLabel("<html><b>" + escape(d.tenDichVu()) + "</b><br>"
+                    + d.soLuong() + " × " + money(d.donGia()) + " · " + nhanThue(d.thueSuatGTGT())
                     + " · " + escape(d.donViTinh()) + "</html>");
             trai.setFont(font(9));
             trai.setForeground(TEXT);
-            JLabel phai = new JLabel(money(HoaDonDAO.tinhSauThue(d)));
+            // Dòng dịch vụ in tiền hàng trước giảm; phiếu thu ghi tiền giảm một lần ở phần tổng.
+            JLabel phai = new JLabel(money(d.tienHang()));
             phai.setFont(font(10));
             phai.setForeground(TEXT);
             dong.add(trai, BorderLayout.CENTER);
