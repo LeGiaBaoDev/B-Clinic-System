@@ -49,7 +49,7 @@ class PnlVoucherTest {
         return new Voucher(id, name, percent, BigDecimal.valueOf(value), BigDecimal.valueOf(percent ? 50000 : 0), start, end, active);
     }
     private void create(Supplier<PnlVoucher.DuLieu> source) throws Exception {
-        SwingUtilities.invokeAndWait(() -> panel = new PnlVoucher(source, v -> true, v -> {
+        SwingUtilities.invokeAndWait(() -> panel = new PnlVoucher(source, v -> {
             assertFalse(SwingUtilities.isEventDispatchThread()); writes.incrementAndGet();
             data.stream().filter(x -> x.getMaVoucher().equals(v.getMaVoucher())).findFirst().orElseThrow().setTrangThai(v.isTrangThai()); return true;
         }, id -> {
