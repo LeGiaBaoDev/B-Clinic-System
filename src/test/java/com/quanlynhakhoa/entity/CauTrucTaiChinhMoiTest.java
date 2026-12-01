@@ -18,11 +18,11 @@ class CauTrucTaiChinhMoiTest {
         d.setLoaiGTGT(LoaiGTGT.CHIU_THUE); d.setThueSuatGTGT(tien("10"));
         return d;
     }
-    @Test void giamSauThue_khongLamGiamTienGTGT() {
+    @Test void giamTruocThue_lamGiamTienGTGT() {
         ChiTietHoaDon d = dong(); d.setTienGiam(tien("100000"));
-        assertEquals(0, tien("100000").compareTo(ChiTietHoaDonDAO.tinhTienGTGT(d)));
-        assertEquals(0, tien("1000000").compareTo(ChiTietHoaDonDAO.tinhThanhTien(d)));
-        d.setTienGiam(tien("1100001"));
+        assertEquals(0, tien("90000").compareTo(ChiTietHoaDonDAO.tinhTienGTGT(d)));
+        assertEquals(0, tien("990000").compareTo(ChiTietHoaDonDAO.tinhThanhTien(d)));
+        d.setTienGiam(tien("1000001"));
         assertThrows(IllegalArgumentException.class, () -> ChiTietHoaDonDAO.tinhThanhTien(d));
     }
     @Test void khongChiuThue_khacVoiThueSuatKhong() {
