@@ -128,8 +128,8 @@ public class PhieuKhamDAO {
 
             String ma = MaSinh.maMoi(c, MaSinh.Bang.PHIEU_KHAM, LocalDate.now());
             JdbcHelper.update(c, "INSERT INTO PhieuKham(maPK,maHSBA,maLH,maNV_LapPhieu,ngayLap,"
-                    + "trangThai,maNV_NhaSiPhuTrach) VALUES(?,?,?,?,?,'CHO_KHAM',?)",
-                    ma, hs.getMaHSBA(), maLH, actor.maNV(), LocalDateTime.now(),lh.getNhaSi().getMaNV());
+                    + "trangThai,maNV_NhaSiPhuTrach) VALUES(?,?,?,?,SYSDATETIME(),'CHO_KHAM',?)",
+                    ma, hs.getMaHSBA(), maLH, actor.maNV(), lh.getNhaSi().getMaNV());
             yeuCau(JdbcHelper.update(c, "UPDATE LichHen SET trangThai='DA_DEN'"
                     + " WHERE maLH=? AND trangThai='DA_DAT'", maLH) == 1,
                     "Lịch hẹn vừa được người khác xử lý.");

@@ -89,6 +89,15 @@ class PhieuKhamDAOTest {
     }
 
     @Test
+    void batDauKhamNgaySauKhiTiepNhan_khongViPhamGio() {
+        PhieuKham pk = dao.taoTuLichHen(maLH);
+
+        DaoTestSupport.dangNhap(VaiTro.NHASI);
+        assertTrue(dao.batDauKham(pk.getMaPK()));
+        assertEquals(TrangThaiPhieuKham.DANG_KHAM, dao.layTheoMa(pk.getMaPK()).getTrangThai());
+    }
+
+    @Test
     void tiepNhan_lanHai_nemLoiVaKhongTaoTrung() throws SQLException {
         dao.taoTuLichHen(maLH);
 

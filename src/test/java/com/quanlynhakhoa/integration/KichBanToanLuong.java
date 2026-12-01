@@ -53,7 +53,7 @@ final class KichBanToanLuong {
             login(VaiTro.LETAN);
             money("10000", HD.thanhToan(a.hd(), HoaDon.TIEN_MAT, new BigDecimal("600000"), fixed.getMaVoucher()));
             assertThrows(BusinessException.class, () -> HD.thanhToan(a.hd(), HoaDon.TIEN_MAT, new BigDecimal("600000")));
-            // Gắn mã phần trăm sau lần thu đầu vì hệ thống tự áp mã tốt nhất cho từng dịch vụ.
+            // Gắn mã phần trăm sau lần thu đầu vì hệ thống tự áp một mã tốt nhất cho cả hóa đơn.
             login(VaiTro.QUANLY); assertTrue(new VoucherDAO().xoa(fixed.getMaVoucher()));
             new VoucherDichVuDAO().ganDichVu(percent.getMaVoucher(), List.of("DV701", "DV702", "DV703"));
             login(VaiTro.LETAN);
@@ -95,9 +95,6 @@ final class KichBanToanLuong {
         assertTrue(LH.them(appointment)); assertNotNull(appointment.getMaLH());
         assertThrows(BusinessException.class, () -> LH.them(new LichHen(appointment)));
         PhieuKham pk = PK.taoTuLichHen(appointment.getMaLH());
-        // Lỗi còn tồn tại ở code chính: ngayLap lấy giờ Java, ngayBatDauKham lấy giờ DB nên dễ vi phạm
-        // CK_PK_ThoiGianKham. Lùi 1 phút để test đi tiếp; bỏ dòng này khi đã sửa PhieuKhamDAO.
-        sql(c, "UPDATE PhieuKham SET ngayLap=DATEADD(MINUTE,-1,ngayLap) WHERE maPK=?", pk.getMaPK());
         assertEquals("DA_DEN", scalar(c, "SELECT trangThai FROM LichHen WHERE maLH=?", appointment.getMaLH()));
         assertThrows(BusinessException.class, () -> PK.taoTuLichHen(appointment.getMaLH()));
         login(VaiTro.NHASI); assertTrue(PK.batDauKham(pk.getMaPK())); pk = PK.layTheoMa(pk.getMaPK());
