@@ -21,9 +21,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Opt-in: database riêng và JVM riêng, không khởi tạo pool của DB ứng dụng trong JVM test. */
 @EnabledIfSystemProperty(named = "bclinic.integration", matches = "true")
-class H1IntegrationTest {
+class DangNhapPhanQuyenTichHopTest {
     @Test
-    void h1_dangNhapPhanQuyenNhatKyTaoDongThoiVaCapNhat() throws Exception {
+    void dangNhapPhanQuyenNhatKyTaoDongThoiVaCapNhat() throws Exception {
         Properties props = new Properties();
         try (var in = Files.newInputStream(Path.of("src/main/resources/database.properties"))) { props.load(in); }
         String name = "BClinic_Test_" + UUID.randomUUID().toString().replace("-", "");
@@ -32,7 +32,7 @@ class H1IntegrationTest {
                 + props.getProperty("db.port", "1433") + ";encrypt=true;trustServerCertificate=true;"
                 + (Boolean.parseBoolean(props.getProperty("db.integratedSecurity", "false"))
                         ? "integratedSecurity=true;" : "") + "databaseName=";
-        Path directory = Files.createTempDirectory(Path.of("target"), "h1-integration-");
+        Path directory = Files.createTempDirectory(Path.of("target"), "dang-nhap-");
         Path config = directory.resolve("database.properties");
         Path output = directory.resolve("result.log");
         Process child = null;
@@ -44,17 +44,17 @@ class H1IntegrationTest {
                 Flyway.configure().dataSource(base + name, props.getProperty("db.username"),
                         props.getProperty("db.password")).locations("classpath:db/migration").load().migrate();
                 props.setProperty("db.name", name);
-                try (var out = Files.newOutputStream(config)) { props.store(out, "Isolated H1 verification"); }
+                try (var out = Files.newOutputStream(config)) { props.store(out, "Isolated DANG_NHAP verification"); }
                 String cp = directory.toAbsolutePath() + java.io.File.pathSeparator
                         + System.getProperty("surefire.test.class.path", System.getProperty("java.class.path"));
                 String java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
                 child = new ProcessBuilder(java, "-Dfile.encoding=UTF-8", "-cp", cp,
                         Scenario.class.getName(), name).redirectErrorStream(true).redirectOutput(output.toFile()).start();
-                assertTrue(child.waitFor(90, TimeUnit.SECONDS), "H1 integration quá 90 giây.");
+                assertTrue(child.waitFor(90, TimeUnit.SECONDS), "DangNhap integration quá 90 giây.");
                 String result = Files.readString(output);
                 System.out.println(result);
                 assertEquals(0, child.exitValue(), result);
-                assertTrue(result.contains("H1_INTEGRATION_OK"), result);
+                assertTrue(result.contains("DANG_NHAP_INTEGRATION_OK"), result);
             } finally {
                 if (child != null && child.isAlive()) {
                     child.destroyForcibly();
@@ -89,7 +89,7 @@ class H1IntegrationTest {
                     doiMatKhauLanDau(c);
                     check("0".equals(scalar(c, "SELECT COUNT(*) FROM NhatKyHeThong WHERE "
                             + "noiDungThayDoi LIKE '%Clinic@123%' OR noiDungThayDoi LIKE '%PBKDF2$%'")), "AUDIT_NO_PASSWORD");
-                    System.out.println("H1_INTEGRATION_OK");
+                    System.out.println("DANG_NHAP_INTEGRATION_OK");
                 } finally {
                     SESSION.logout();
                     SwingUtilities.invokeAndWait(() -> { for (Window w : Window.getWindows()) { w.dispose(); } });
@@ -99,11 +99,11 @@ class H1IntegrationTest {
         }
 
         private static void dangNhapVaPhanQuyen(Connection c) throws Exception {
-            denied(() -> DAO.dangNhap("hieu.quanly", "sai"), "WRONG_PASSWORD");
+            denied(() -> DAO.dangNhap("QL001", "sai"), "WRONG_PASSWORD");
             denied(() -> DAO.dangNhap("khong.ton.tai", "Clinic@123"), "UNKNOWN_ACCOUNT");
             denied(() -> DAO.dangNhap("", ""), "EMPTY_CREDENTIALS");
             for (VaiTro role : VaiTro.values()) {
-                TaiKhoan tk = DAO.dangNhap("hieu." + role.name().toLowerCase(Locale.ROOT), "Clinic@123");
+                TaiKhoan tk = DAO.dangNhap(com.quanlynhakhoa.util.QuyTacTaiKhoan.tienTo(role) + "001", "Clinic@123");
                 SESSION.login(tk);
                 check(tk.getVaiTro() == role, "LOGIN_" + role);
                 check(scalar(c, "SELECT matKhau FROM TaiKhoan WHERE maTK='" + tk.getMaTK() + "'")
@@ -127,7 +127,7 @@ class H1IntegrationTest {
                         + tk.getMaTK() + "' AND hanhDong='DANG_XUAT'")), "LOGOUT_AUDIT_" + role);
                 denied(DAO::layTatCa, "NO_SESSION_DENIED_" + role);
             }
-            SESSION.login(DAO.dangNhap("hieu.quanly", "Clinic@123"));
+            SESSION.login(DAO.dangNhap("QL001", "Clinic@123"));
         }
 
         /** Gọi đúng handler của FrmMain, tự trả lời hộp xác nhận; focus/mouse vật lý không cần thiết. */
@@ -167,7 +167,7 @@ class H1IntegrationTest {
 
         private static void acceptOption(Container c) {
             for (Component child : c.getComponents()) {
-                if (child instanceof JOptionPane option) { option.setValue(JOptionPane.YES_OPTION); }
+                if (child instanceof JButton button && "Đăng xuất".equals(button.getText())) { button.doClick(); }
                 else if (child instanceof Container container) { acceptOption(container); }
             }
         }
@@ -196,14 +196,15 @@ class H1IntegrationTest {
                     }
                 }
             } finally { executor.shutdownNow(); executor.awaitTermination(10, TimeUnit.SECONDS); }
-            Set<String> expected = new HashSet<>(); expected.add("dong.nhasi");
-            for (int i = 1; i < 8; i++) { expected.add("dong" + i + ".nhasi"); }
+            // Từ V5, tên đăng nhập là mã nhân viên theo vai trò; NS001 đã có trong dữ liệu mẫu.
+            Set<String> expected = new HashSet<>();
+            for (int i = 2; i <= 9; i++) { expected.add("NS00" + i); }
             check(expected.equals(actual), "CONCURRENT_SEQUENCE");
             check("11".equals(scalar(c, "SELECT COUNT(*) FROM NhanVien")), "NO_ORPHAN_EMPLOYEES");
         }
 
         private static void capNhatVaRollback(Connection c) throws Exception {
-            TaiKhoan tk = DAO.layTatCa().stream().filter(t -> "dong.nhasi".equals(t.getTenTK())).findFirst().orElseThrow();
+            TaiKhoan tk = DAO.layTatCa().stream().filter(t -> "NS002".equals(t.getTenTK())).findFirst().orElseThrow();
             String username = tk.getTenTK();
             String hash = scalar(c, "SELECT matKhau FROM TaiKhoan WHERE maTK='" + tk.getMaTK() + "'");
             NhanVien nv = new NhanVien(tk.getNhanVien());

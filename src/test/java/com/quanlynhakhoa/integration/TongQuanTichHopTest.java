@@ -28,9 +28,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Opt-in: database riêng và JVM riêng, không khởi tạo pool của DB ứng dụng trong JVM test. */
 @EnabledIfSystemProperty(named = "bclinic.integration", matches = "true")
-class H4TongQuanIntegrationTest {
+class TongQuanTichHopTest {
     @Test
-    void uc035_theoNgay() throws Exception {
+    void tongQuanTheoNgay() throws Exception {
         Properties props = new Properties();
         try (var in = Files.newInputStream(Path.of("src/main/resources/database.properties"))) { props.load(in); }
         String name = "BClinic_Test_" + UUID.randomUUID().toString().replace("-", "");
@@ -39,7 +39,7 @@ class H4TongQuanIntegrationTest {
                 + props.getProperty("db.port", "1433") + ";encrypt=true;trustServerCertificate=true;loginTimeout=10;socketTimeout=20000;"
                 + (Boolean.parseBoolean(props.getProperty("db.integratedSecurity", "false"))
                         ? "integratedSecurity=true;" : "") + "databaseName=";
-        Path directory = Files.createTempDirectory(Path.of("target"), "h4-dashboard-");
+        Path directory = Files.createTempDirectory(Path.of("target"), "tong-quan-");
         Path config = directory.resolve("database.properties");
         Path output = directory.resolve("result.log");
         Process child = null;
@@ -51,17 +51,17 @@ class H4TongQuanIntegrationTest {
                 Flyway.configure().dataSource(base + name, props.getProperty("db.username"),
                         props.getProperty("db.password")).locations("classpath:db/migration").load().migrate();
                 props.setProperty("db.name", name);
-                try (var out = Files.newOutputStream(config)) { props.store(out, "Isolated H4_DASHBOARD verification"); }
+                try (var out = Files.newOutputStream(config)) { props.store(out, "Isolated TONG_QUAN verification"); }
                 String cp = directory.toAbsolutePath() + java.io.File.pathSeparator
                         + System.getProperty("surefire.test.class.path", System.getProperty("java.class.path"));
                 String java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
                 child = new ProcessBuilder(java, "-Dfile.encoding=UTF-8", "-Dsun.stdout.encoding=UTF-8", "-Dsun.stderr.encoding=UTF-8", "-cp", cp,
                         Scenario.class.getName(), name).redirectErrorStream(true).redirectOutput(output.toFile()).start();
-                assertTrue(child.waitFor(90, TimeUnit.SECONDS), "H4_DASHBOARD integration quá 90 giây.");
+                assertTrue(child.waitFor(90, TimeUnit.SECONDS), "TONG_QUAN integration quá 90 giây.");
                 String result = Files.readString(output);
                 System.out.println(result);
                 assertEquals(0, child.exitValue(), result);
-                assertTrue(result.contains("H4_DASHBOARD_INTEGRATION_OK"), result);
+                assertTrue(result.contains("TONG_QUAN_INTEGRATION_OK"), result);
             } finally {
                 if (child != null && child.isAlive()) {
                     child.destroyForcibly();
@@ -136,7 +136,7 @@ class H4TongQuanIntegrationTest {
                 }
                 SessionManager.getInstance().logout();
                 assertThrows(BusinessException.class, () -> DAO.layTongQuanQuanLy(DAY));
-                System.out.println("H4_DASHBOARD_INTEGRATION_OK");
+                System.out.println("TONG_QUAN_INTEGRATION_OK");
             } finally {
                 SessionManager.getInstance().logout(); DatabaseConnection.getInstance().getDataSource().close();
             }
@@ -146,10 +146,12 @@ class H4TongQuanIntegrationTest {
             String hd = "HD261105" + String.format(Locale.ROOT, "%03d", n);
             sql(c, "INSERT INTO PhieuKham(maPK,maHSBA,maNV_LapPhieu,ngayLap) VALUES(?,'HS00001','LT001',?)", pk, created);
             sql(c, "INSERT INTO ChiTietPhieuKham(maPK,maDV,maNV_NhaSi,trieuChung,chanDoan,donViTinh,soLuong,donGia,mucThueGTGT) VALUES(?,'DV701','NS001',N'Khám',N'Khám',N'Lần',1,?,?)", pk, price, tax);
-            sql(c, "INSERT INTO HoaDon(maHD,maPK,ngayLap,trangThai,ngayThanhToan,hinhThucThanhToan,maNV_ThuNgan,maVoucher,tongKhuyenMai) VALUES(?,?,?,?,?,?,?,?,?)", hd, pk, created, paid != null, paid, paid == null ? null : "Tiền mặt", paid == null ? null : "LT001", tax > 0 ? "VC701" : null, tax > 0 ? 10000 : 0);
+            com.quanlynhakhoa.dao.HoaDonMau.lap(c, hd, pk, created);
+            if (tax > 0) com.quanlynhakhoa.dao.HoaDonMau.giamGia(c, hd, "VC701", java.math.BigDecimal.valueOf(10000));
+            if (paid != null) com.quanlynhakhoa.dao.HoaDonMau.thuDu(c, hd, "LT001", "Tiền mặt", paid);
         }
         private static void login(VaiTro role) {
-            SessionManager.getInstance().login(new TaiKhoanDAO().dangNhap("hieu." + role.name().toLowerCase(Locale.ROOT), "Clinic@123"));
+            SessionManager.getInstance().login(new TaiKhoanDAO().dangNhap(com.quanlynhakhoa.util.QuyTacTaiKhoan.tienTo(role) + "001", "Clinic@123"));
         }
         private static void money(String expected, java.math.BigDecimal actual) { assertEquals(0, new java.math.BigDecimal(expected).compareTo(actual)); }
         private static void sql(Connection c, String query, Object... args) throws Exception {

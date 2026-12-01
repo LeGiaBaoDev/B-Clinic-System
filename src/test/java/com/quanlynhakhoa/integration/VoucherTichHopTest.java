@@ -29,9 +29,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Opt-in: database riêng và JVM riêng, không khởi tạo pool của DB ứng dụng trong JVM test. */
 @EnabledIfSystemProperty(named = "bclinic.integration", matches = "true")
-class H3VoucherIntegrationTest {
+class VoucherTichHopTest {
     @Test
-    void t501_voucher() throws Exception {
+    void voucher() throws Exception {
         Properties props = new Properties();
         try (var in = Files.newInputStream(Path.of("src/main/resources/database.properties"))) { props.load(in); }
         String name = "BClinic_Test_" + UUID.randomUUID().toString().replace("-", "");
@@ -40,7 +40,7 @@ class H3VoucherIntegrationTest {
                 + props.getProperty("db.port", "1433") + ";encrypt=true;trustServerCertificate=true;"
                 + (Boolean.parseBoolean(props.getProperty("db.integratedSecurity", "false"))
                         ? "integratedSecurity=true;" : "") + "databaseName=";
-        Path directory = Files.createTempDirectory(Path.of("target"), "h3-voucher-");
+        Path directory = Files.createTempDirectory(Path.of("target"), "voucher-");
         Path config = directory.resolve("database.properties");
         Path output = directory.resolve("result.log");
         Process child = null;
@@ -52,17 +52,17 @@ class H3VoucherIntegrationTest {
                 Flyway.configure().dataSource(base + name, props.getProperty("db.username"),
                         props.getProperty("db.password")).locations("classpath:db/migration").load().migrate();
                 props.setProperty("db.name", name);
-                try (var out = Files.newOutputStream(config)) { props.store(out, "Isolated H3_VOUCHER verification"); }
+                try (var out = Files.newOutputStream(config)) { props.store(out, "Isolated VOUCHER verification"); }
                 String cp = directory.toAbsolutePath() + java.io.File.pathSeparator
                         + System.getProperty("surefire.test.class.path", System.getProperty("java.class.path"));
                 String java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
                 child = new ProcessBuilder(java, "-Dfile.encoding=UTF-8", "-Dsun.stdout.encoding=UTF-8", "-Dsun.stderr.encoding=UTF-8", "-cp", cp,
                         Scenario.class.getName(), name).redirectErrorStream(true).redirectOutput(output.toFile()).start();
-                assertTrue(child.waitFor(90, TimeUnit.SECONDS), "H3_VOUCHER integration quá 90 giây.");
+                assertTrue(child.waitFor(90, TimeUnit.SECONDS), "VOUCHER integration quá 90 giây.");
                 String result = Files.readString(output);
                 System.out.println(result);
                 assertEquals(0, child.exitValue(), result);
-                assertTrue(result.contains("H3_VOUCHER_INTEGRATION_OK"), result);
+                assertTrue(result.contains("VOUCHER_INTEGRATION_OK"), result);
             } finally {
                 if (child != null && child.isAlive()) {
                     child.destroyForcibly();
@@ -98,8 +98,8 @@ class H3VoucherIntegrationTest {
                 rollback(c);
                 concurrentCreation();
                 uiLuuVoucher();
-                H3ThanhToanScenario.run(c);
-                System.out.println("H3_VOUCHER_INTEGRATION_OK");
+                KichBanThanhToan.run(c);
+                System.out.println("VOUCHER_INTEGRATION_OK");
             } finally {
                 SessionManager.getInstance().logout();
                 DatabaseConnection.getInstance().getDataSource().close();
@@ -172,15 +172,19 @@ class H3VoucherIntegrationTest {
             Voucher used = voucher(); assertTrue(DAO.them(used));
             execute(c, "INSERT INTO KhachHang(maKH,tenKH,sdt,gioiTinh) VALUES('KH00001',N'Khách kiểm thử','0900000001',1)");
             execute(c, "INSERT INTO HoSoBenhAn(maHSBA,maKH) VALUES('HS00001','KH00001')");
-            execute(c, "INSERT INTO PhieuKham(maPK,maHSBA,maNV_LapPhieu,trangThai) VALUES('PK261105001','HS00001','LT001','HOAN_TAT')");
-            execute(c, "INSERT INTO HoaDon(maHD,maPK,maVoucher,tongKhuyenMai) VALUES('HD261105001','PK261105001','" + used.getMaVoucher() + "',10000)");
+            execute(c, "INSERT INTO PhieuKham(maPK,maHSBA,maNV_LapPhieu) VALUES('PK261105001','HS00001','LT001')");
+            execute(c, "INSERT INTO LoaiDichVu(maLoaiDV,tenLoaiDV,mucThueGTGT) VALUES('LDV99',N'Điều trị bệnh lý',0)");
+            execute(c, "INSERT INTO DichVu(maDV,maLoaiDV,tenDV,donGia,thoiLuong) VALUES('DV999','LDV99',N'Khám lịch sử',100000,15)");
+            execute(c, "INSERT INTO ChiTietPhieuKham(maPK,maDV,maNV_NhaSi,trieuChung,chanDoan,donViTinh,soLuong,donGia,mucThueGTGT) VALUES('PK261105001','DV999','NS001',N'Khám',N'Khám',N'Lần',1,100000,0)");
+            com.quanlynhakhoa.dao.HoaDonMau.lap(c, "HD261105001", "PK261105001", java.time.LocalDateTime.now());
+            com.quanlynhakhoa.dao.HoaDonMau.giamGia(c, "HD261105001", used.getMaVoucher(), BigDecimal.valueOf(10000));
             used.setTenVoucher("Không được đổi");
             assertThrows(BusinessException.class, () -> DAO.capNhat(used));
             assertEquals("Ưu đãi kiểm thử", DAO.layTheoMa(used.getMaVoucher()).getTenVoucher());
             assertTrue(DAO.xoa(used.getMaVoucher()));
             assertTrue(DAO.layMaDaSuDung().contains(used.getMaVoucher()));
             assertFalse(DAO.layMaDaSuDung().contains("VC001"));
-            assertEquals(used.getMaVoucher(), scalar(c, "SELECT maVoucher FROM HoaDon WHERE maHD='HD261105001'"));
+            assertEquals(used.getMaVoucher(), scalar(c, "SELECT maVoucher FROM ChiTietHoaDon WHERE maHD='HD261105001'"));
             assertEquals("10000.00", scalar(c, "SELECT tongKhuyenMai FROM HoaDon WHERE maHD='HD261105001'"));
             assertFalse(DAO.layConHieuLuc(DAY).contains(used));
             System.out.println("USED_VOUCHER_HISTORY_OK");
@@ -289,7 +293,7 @@ class H3VoucherIntegrationTest {
             return null;
         }
         private static void login(VaiTro role) {
-            SessionManager.getInstance().login(new TaiKhoanDAO().dangNhap("hieu." + role.name().toLowerCase(Locale.ROOT), "Clinic@123"));
+            SessionManager.getInstance().login(new TaiKhoanDAO().dangNhap(com.quanlynhakhoa.util.QuyTacTaiKhoan.tienTo(role) + "001", "Clinic@123"));
         }
         private static void execute(Connection c, String sql) throws SQLException {
             try (var statement = c.prepareStatement(sql)) { statement.execute(); }
