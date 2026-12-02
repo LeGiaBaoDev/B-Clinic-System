@@ -1148,6 +1148,19 @@ public class PnlKham extends JPanel {
             trong.setAlignmentX(LEFT_ALIGNMENT);
             pnlDongTomTat.add(trong);
         }
+        // lịch hẹn chỉ giữ chỗ theo dịch vụ khám mặc định; chọn nhiều dịch vụ có thể vượt khung đó
+        if (dangKham != null && dangKham.getLichHen() != null) {
+            int tong = daChon.stream().mapToInt(DichVu::getThoiLuong).sum();
+            int giuCho = dangKham.getLichHen().getDichVu().getThoiLuong();
+            if (tong > giuCho) {
+                JLabel canhBao = new JLabel("<html>Tổng " + tong + " phút, vượt khung hẹn " + giuCho
+                        + " phút. Báo lễ tân kiểm tra lịch kế tiếp của nha sĩ.</html>");
+                canhBao.setFont(bold(11));
+                canhBao.setForeground(new Color(0xB26B00));
+                canhBao.setAlignmentX(LEFT_ALIGNMENT);
+                pnlDongTomTat.add(canhBao);
+            }
+        }
         boolean nhieuBuoi = coNhieuBuoi();
         if (nhieuBuoi && dpTaiKham.getDate() == null) {
             LocalDate goiY = LocalDate.now(ZONE).plusDays(QuyDinhLichHen.macDinh().taiKhamMinNgay());

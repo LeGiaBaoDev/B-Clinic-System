@@ -92,7 +92,14 @@ public class DlgDatLich extends JDialog {
     private final JLabel lblThongBaoBenhNhan = new JLabel(" ");
     private final JComboBox<DichVu> cboDichVu = new JComboBox<>();
     private final JComboBox<NhanVien> cboNhaSi = new JComboBox<>();
+    private static final String TU_CHON = "Tự động chọn nha sĩ phù hợp";
+    private final JComboBox<Object> cboLocNhaSi = new JComboBox<>();
+    private final Map<String, Long> soLichNhaSi = new HashMap<>();
     private final JDateChooser dpNgay = new JDateChooser();
+    private static final String[] TRIEU_CHUNG = {"Đau răng", "Ê buốt", "Sưng nướu", "Chảy máu chân răng",
+        "Răng sâu / vỡ", "Hôi miệng", "Muốn lấy cao răng", "Niềng / chỉnh nha", "Tái khám"};
+    private final List<javax.swing.JCheckBox> chkTrieuChung = new ArrayList<>();
+    private final javax.swing.JCheckBox chkKhac = new javax.swing.JCheckBox("Khác");
     private final JTextField txtGhiChu = new JTextField();
     private final JButton btnTimKhung = new JButton("Tìm khung giờ trống");
     private final JButton btnLamMoi = new JButton("Làm mới");
@@ -197,7 +204,30 @@ public class DlgDatLich extends JDialog {
         pnlBenhNhan.add(pnlDuoi, BorderLayout.SOUTH);
         themDong(form, dong++, "Bệnh nhân *", pnlBenhNhan);
 
-        themDong(form, dong++, "Triệu chứng", txtGhiChu);
+        JPanel pnlTrieuChung = new JPanel(new java.awt.GridLayout(0, 2, 8, 0));
+        pnlTrieuChung.setOpaque(false);
+        for (String t : TRIEU_CHUNG) {
+            javax.swing.JCheckBox chk = new javax.swing.JCheckBox(t);
+            chk.setOpaque(false);
+            chk.setFont(font(13));
+            chkTrieuChung.add(chk);
+            pnlTrieuChung.add(chk);
+        }
+        chkKhac.setOpaque(false);
+        chkKhac.setFont(font(13));
+        pnlTrieuChung.add(chkKhac);
+        txtGhiChu.setEnabled(false);
+        chkKhac.addActionListener(e -> {
+            txtGhiChu.setEnabled(chkKhac.isSelected());
+            if (chkKhac.isSelected()) {
+                txtGhiChu.requestFocusInWindow();
+            }
+        });
+        JPanel pnlGhiChu = new JPanel(new BorderLayout(0, 4));
+        pnlGhiChu.setOpaque(false);
+        pnlGhiChu.add(pnlTrieuChung, BorderLayout.CENTER);
+        pnlGhiChu.add(txtGhiChu, BorderLayout.SOUTH);
+        themDong(form, dong++, "Triệu chứng (chọn nhiều)", pnlGhiChu);
 
         JPanel pnlNgay = new JPanel(new BorderLayout(8, 0));
         pnlNgay.setOpaque(false);
@@ -215,6 +245,7 @@ public class DlgDatLich extends JDialog {
         pnlNutNgay.add(btnLamMoi);
         pnlNutNgay.add(btnTimKhung);
         pnlNgay.add(pnlNutNgay, BorderLayout.EAST);
+        themDong(form, dong++, "Nha sĩ (không bắt buộc)", cboLocNhaSi);
         themDong(form, dong++, "Ngày hẹn * (dd/MM/yyyy)", pnlNgay);
 
         lstKhung.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
@@ -243,7 +274,6 @@ public class DlgDatLich extends JDialog {
         lblKhung.setForeground(MUTED);
         pnlKhung.add(lblKhung, BorderLayout.SOUTH);
         themDong(form, dong++, "Khung giờ trống *", pnlKhung);
-        themDong(form, dong++, "Nha sĩ phù hợp *", cboNhaSi);
 
         root.add(ThanhBen.cuon(form), BorderLayout.CENTER);
 
@@ -260,7 +290,7 @@ public class DlgDatLich extends JDialog {
         btnLamMoi.setFont(font(12));
         // mọi ô và nút cùng chiều cao 34 cho đều
         for (javax.swing.JComponent c : new javax.swing.JComponent[]{btnTimKhung, btnLamMoi,
-            btnTimBenhNhan, btnThemKhach, cboNhaSi}) {
+            btnTimBenhNhan, btnThemKhach, cboNhaSi, cboLocNhaSi}) {
             c.setPreferredSize(new Dimension(c instanceof JButton ? c.getPreferredSize().width : 100, 34));
         }
         pnlNut.add(btnHuy);
@@ -284,6 +314,14 @@ public class DlgDatLich extends JDialog {
             public Component getListCellRendererComponent(JList<?> list, Object value, int index,
                     boolean isSelected, boolean cellHasFocus) {
                 String chu = value instanceof DichVu d ? d.getTenDV() + " (" + d.getThoiLuong() + " phút)" : "";
+                return super.getListCellRendererComponent(list, chu, index, isSelected, cellHasFocus);
+            }
+        });
+        cboLocNhaSi.setRenderer(new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value, int index,
+                    boolean isSelected, boolean cellHasFocus) {
+                String chu = value instanceof NhanVien n ? n.getHoTenNV() : String.valueOf(value);
                 return super.getListCellRendererComponent(list, chu, index, isSelected, cellHasFocus);
             }
         });
@@ -354,6 +392,8 @@ public class DlgDatLich extends JDialog {
         xoaKhung();
         cboDichVu.removeAllItems();
         cboNhaSi.removeAllItems();
+        cboLocNhaSi.removeAllItems();
+        cboLocNhaSi.addItem(TU_CHON);
         tatCaNhaSi.clear();
         new SwingWorker<Object[], Void>() {
             @Override
@@ -372,12 +412,16 @@ public class DlgDatLich extends JDialog {
                     for (NhanVien n : (List<NhanVien>) kq[1]) {
                         tatCaNhaSi.add(n);
                         cboNhaSi.addItem(n);
+                        cboLocNhaSi.addItem(n);
                     }
                     if (cheDo == CheDo.DOI_LICH) {
                         chonDichVu(lichCu.getDichVu());
                         chonNhaSi(lichCu.getNhaSi());
+                        cboLocNhaSi.setSelectedItem(tatCaNhaSi.stream()
+                                .filter(n -> n.getMaNV().equals(lichCu.getNhaSi().getMaNV())).findFirst().orElse(null));
                     } else {
                         chonDichVuMacDinh();
+                        cboLocNhaSi.setSelectedIndex(0);
                     }
                     if (cboNhaSi.getItemCount() == 0) {
                         lblKhung.setForeground(DO);
@@ -478,6 +522,7 @@ public class DlgDatLich extends JDialog {
         txtTimBenhNhan.addActionListener(e -> tuDongTim());
         btnThemKhach.addActionListener(e -> themKhachMoi());
         btnTimKhung.addActionListener(e -> timKhung());
+        cboLocNhaSi.addActionListener(e -> xoaKhung());
         lstKhung.addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
                 capNhatNhaSiTheoKhung();
@@ -636,7 +681,8 @@ public class DlgDatLich extends JDialog {
             baoThieu("Ngày hẹn phải từ hôm nay trở đi.", dpNgay);
             return;
         }
-        List<NhanVien> dsNhaSi = List.copyOf(tatCaNhaSi);
+        List<NhanVien> dsNhaSi = cboLocNhaSi.getSelectedItem() instanceof NhanVien chon
+                ? List.of(chon) : List.copyOf(tatCaNhaSi);
         if (dsNhaSi.isEmpty()) {
             baoThieu("Chưa có nha sĩ đang hoạt động.", btnLamMoi);
             return;
@@ -655,7 +701,11 @@ public class DlgDatLich extends JDialog {
                     }
                 }
                 int huy = lichHenDAO.demSoLanHuyTrongThang(kh.getMaKH(), ngay);
-                return new Object[] {theoKhung, huy};
+                Map<String, Long> dem = new HashMap<>();
+                for (LichHen l : lichHenDAO.timKiem(ngay, ngay, TrangThaiLichHen.DA_DAT)) {
+                    dem.merge(l.getNhaSi().getMaNV(), 1L, Long::sum);
+                }
+                return new Object[] {theoKhung, huy, dem};
             }
 
             @Override
@@ -666,6 +716,8 @@ public class DlgDatLich extends JDialog {
                     Map<LocalDateTime, List<NhanVien>> theoKhung =
                             (Map<LocalDateTime, List<NhanVien>>) kq[0];
                     int huy = (Integer) kq[1];
+                    soLichNhaSi.clear();
+                    soLichNhaSi.putAll((Map<String, Long>) kq[2]);
                     nhaSiTheoKhung.clear();
                     nhaSiTheoKhung.putAll(theoKhung);
                     modelKhung.clear();
@@ -695,7 +747,6 @@ public class DlgDatLich extends JDialog {
     /** Sau khi chọn khung giờ, chỉ hiện các nha sĩ còn trống đúng khung đó. */
     private void capNhatNhaSiTheoKhung() {
         LocalDateTime gio = lstKhung.getSelectedValue();
-        NhanVien dangChon = (NhanVien) cboNhaSi.getSelectedItem();
         cboNhaSi.removeAllItems();
         if (gio == null) {
             return;
@@ -704,17 +755,9 @@ public class DlgDatLich extends JDialog {
         if (ds == null) {
             return;
         }
-        for (NhanVien nv : ds) {
-            cboNhaSi.addItem(nv);
-        }
-        if (dangChon != null) {
-            for (int i = 0; i < cboNhaSi.getItemCount(); i++) {
-                if (cboNhaSi.getItemAt(i).getMaNV().equals(dangChon.getMaNV())) {
-                    cboNhaSi.setSelectedIndex(i);
-                    return;
-                }
-            }
-        }
+        // nha sĩ ít lịch nhất trong ngày đứng đầu và được chọn sẵn (sort ổn định: hòa thì giữ thứ tự cũ)
+        ds.stream().sorted(java.util.Comparator.comparingLong(n -> soLichNhaSi.getOrDefault(n.getMaNV(), 0L)))
+                .forEach(cboNhaSi::addItem);
         if (cboNhaSi.getItemCount() > 0) {
             cboNhaSi.setSelectedIndex(0);
         }
@@ -746,7 +789,7 @@ public class DlgDatLich extends JDialog {
         LichHen lh;
         try {
             if (cheDo == CheDo.DAT_MOI) {
-                lh = new LichHen(null, gio, TrangThaiLichHen.DA_DAT, txtGhiChu.getText(), null, kh, ns, dv, null);
+                lh = new LichHen(null, gio, TrangThaiLichHen.DA_DAT, ghiChuTrieuChung(), null, kh, ns, dv, null);
             } else {
                 lh = new LichHen(lichCu);
                 lh.setNgayGioHen(gio);
@@ -772,6 +815,7 @@ public class DlgDatLich extends JDialog {
                         ketQua = lh;
                         JOptionPane.showMessageDialog(DlgDatLich.this,
                                 datMoi ? "Đặt lịch hẹn thành công.\nMã lịch: " + lh.getMaLH()
+                                        + "\nNha sĩ: " + lh.getNhaSi().getHoTenNV()
                                         : "Dời lịch hẹn thành công.",
                                 "Thành công", JOptionPane.INFORMATION_MESSAGE);
                         dispose();
@@ -797,6 +841,21 @@ public class DlgDatLich extends JDialog {
     }
 
     // ---------------------------------------------------------------- dùng chung
+
+    /** Ghép các triệu chứng đã tích thành một chuỗi ghi chú; "Khác" kèm phần bệnh nhân tự nhập. */
+    private String ghiChuTrieuChung() {
+        List<String> ds = new ArrayList<>();
+        for (javax.swing.JCheckBox chk : chkTrieuChung) {
+            if (chk.isSelected()) {
+                ds.add(chk.getText());
+            }
+        }
+        String khac = txtGhiChu.getText().trim();
+        if (chkKhac.isSelected() && !khac.isEmpty()) {
+            ds.add("Khác: " + khac);
+        }
+        return ds.isEmpty() ? null : String.join("; ", ds);
+    }
 
     private void baoThieu(String noiDung, JComponent truong) {
         JOptionPane.showMessageDialog(this, noiDung, "Dữ liệu chưa hợp lệ", JOptionPane.WARNING_MESSAGE);
