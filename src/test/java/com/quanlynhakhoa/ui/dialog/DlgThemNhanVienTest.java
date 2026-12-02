@@ -38,12 +38,11 @@ class DlgThemNhanVienTest {
                 assertEquals("TK010", tk.getMaTK());
                 assertEquals("NS002", tk.getTenTK());
                 assertEquals("Đỗ Văn Đạt", nv.getHoTenNV());
-                assertEquals(VaiTro.LETAN, tk.getVaiTro());
+                assertEquals(VaiTro.NHASI, tk.getVaiTro());
                 assertTrue(tk.isTrangThai());
                 return true;
             }, nv -> success.set(true), () -> {}, cu, () -> true);
             text("hoTen", "đỗ văn đạt");
-            ((JComboBox<?>) tim("chuyenMon")).setSelectedItem("Lễ tân");
             assertEquals("Nguyễn Văn Anh", cu.getNhanVien().getHoTenNV());
             assertEquals("NS002", ((JTextField) tim("tenTaiKhoan")).getText());
             nut("luuNhanVien").doClick();
@@ -52,6 +51,44 @@ class DlgThemNhanVienTest {
         assertNotNull(saved.get());
         assertTrue(success.get());
         assertEquals(VaiTro.NHASI, cu.getVaiTro());
+    }
+
+    @Test
+    void capNhat_khoaChuyenMonVaVaiTro_keCaSauKhiLuuLoi() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            form = new DlgThemNhanVien.NoiDung((nv, tk) -> { throw new BusinessException("Email đã tồn tại."); },
+                    nv -> {}, () -> {}, taiKhoanCu(), () -> true);
+            assertFalse(tim("chuyenMon").isEnabled());
+            assertFalse(tim("vaiTro").isEnabled());
+            nut("luuNhanVien").doClick();
+        });
+        choXong();
+        SwingUtilities.invokeAndWait(() -> {
+            assertFalse(tim("chuyenMon").isEnabled());
+            assertTrue(tim("hoTen").isEnabled());
+            assertEquals("Email đã tồn tại.", thongBao());
+        });
+    }
+
+    @Test
+    void capNhat_doiVaiTroBangCode_baoLoiVaKhongLuu() throws Exception {
+        AtomicBoolean save = new AtomicBoolean();
+        SwingUtilities.invokeAndWait(() -> {
+            form = new DlgThemNhanVien.NoiDung((nv, tk) -> { save.set(true); return true; },
+                    nv -> {}, () -> {}, taiKhoanCu(), () -> true);
+            ((JComboBox<?>) tim("chuyenMon")).setSelectedItem("Lễ tân");
+            nut("luuNhanVien").doClick();
+            assertEquals(com.quanlynhakhoa.dao.TaiKhoanDAO.KHONG_DOI_VAI_TRO, thongBao());
+        });
+        assertFalse(save.get());
+    }
+
+    @Test
+    void themMoi_vanChonDuocChuyenMon() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            form = new DlgThemNhanVien.NoiDung((nv, tk) -> true, nv -> {}, () -> {});
+            assertTrue(tim("chuyenMon").isEnabled());
+        });
     }
 
     @Test

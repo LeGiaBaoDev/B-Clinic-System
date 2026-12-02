@@ -78,7 +78,19 @@ class DangNhapPhanQuyenTichHopTest {
         private static final TaiKhoanDAO DAO = new TaiKhoanDAO();
         private static final SessionManager SESSION = SessionManager.getInstance();
 
-        public static void main(String[] args) throws Exception {
+        /** Thoát hẳn khi xong: timer/cửa sổ của màn hình vừa mở có thể giữ luồng Swing làm JVM không tự tắt. */
+        public static void main(String[] args) {
+            int ma = 0;
+            try {
+                chay(args);
+            } catch (Throwable e) {
+                e.printStackTrace();
+                ma = 1;
+            }
+            System.exit(ma);
+        }
+
+        private static void chay(String[] args) throws Exception {
             try (Connection c = DatabaseConnection.getInstance().getConnection()) {
                 check(args.length == 1 && args[0].matches("BClinic_Test_[a-f0-9]{32}")
                         && args[0].equals(scalar(c, "SELECT DB_NAME()")), "ISOLATED_DATABASE_CONFIRMED");
@@ -208,7 +220,12 @@ class DangNhapPhanQuyenTichHopTest {
             String username = tk.getTenTK();
             String hash = scalar(c, "SELECT matKhau FROM TaiKhoan WHERE maTK='" + tk.getMaTK() + "'");
             NhanVien nv = new NhanVien(tk.getNhanVien());
-            nv.setChuyenMon("Lễ tân");tk.setVaiTro(VaiTro.LETAN);tk.setTrangThai(false);
+            nv.setChuyenMon("Lễ tân");tk.setVaiTro(VaiTro.LETAN);
+            denied(() -> DAO.capNhatNhanVienVaTaiKhoan(nv, tk), "ROLE_CHANGE_DENIED", "đổi vai trò");
+            denied(() -> DAO.capNhat(tk), "ROLE_CHANGE_DIRECT_DENIED", "đổi vai trò");
+            check(DAO.layTheoMa(tk.getMaTK()).getVaiTro() == VaiTro.NHASI
+                    && "Nha sĩ".equals(DAO.layTheoMa(tk.getMaTK()).getNhanVien().getChuyenMon()), "ROLE_UNCHANGED");
+            nv.setChuyenMon("Nha sĩ");tk.setVaiTro(VaiTro.NHASI);tk.setTrangThai(false);
             nv.setEmail(DAO.layTheoMa("TK001").getNhanVien().getEmail());
             denied(() -> DAO.capNhatNhanVienVaTaiKhoan(nv, tk), "DUPLICATE_EMAIL_ROLLBACK", "trùng");
             check(DAO.layTheoMa(tk.getMaTK()).isTrangThai()
@@ -219,9 +236,7 @@ class DangNhapPhanQuyenTichHopTest {
             check(hash.equals(scalar(c, "SELECT matKhau FROM TaiKhoan WHERE maTK='" + tk.getMaTK() + "'")), "PASSWORD_UNCHANGED");
             check(username.equals(DAO.layTheoMa(tk.getMaTK()).getTenTK()), "USERNAME_UNCHANGED");
             tk.setTrangThai(true);DAO.capNhatNhanVienVaTaiKhoan(nv, tk);
-            check(DAO.dangNhap(username, "Clinic@123").getVaiTro() == VaiTro.LETAN, "UNLOCK_LOGIN");
-            tk.setVaiTro(VaiTro.NHASI);nv.setChuyenMon("Nha sĩ");
-            DAO.capNhatNhanVienVaTaiKhoan(nv, tk);
+            check(DAO.dangNhap(username, "Clinic@123").getVaiTro() == VaiTro.NHASI, "UNLOCK_LOGIN");
             try (var s = c.createStatement()) {
                 s.executeUpdate("INSERT INTO KhachHang(maKH,tenKH,gioiTinh,sdt) VALUES('KH00001',N'Khách Kiểm Thử',1,'0909999999')");
                 s.executeUpdate("INSERT INTO LoaiDichVu(maLoaiDV,tenLoaiDV,mucThueGTGT) VALUES('LDV01',N'Điều trị bệnh lý',0)");
@@ -234,7 +249,7 @@ class DangNhapPhanQuyenTichHopTest {
             tk.setTrangThai(false);
             denied(() -> DAO.capNhatNhanVienVaTaiKhoan(nv, tk), "PENDING_APPOINTMENT_LOCK_DENIED", "lịch khám");
             tk.setTrangThai(true);tk.setVaiTro(VaiTro.LETAN);nv.setChuyenMon("Lễ tân");
-            denied(() -> DAO.capNhatNhanVienVaTaiKhoan(nv, tk), "PENDING_APPOINTMENT_ROLE_DENIED", "lịch khám");
+            denied(() -> DAO.capNhatNhanVienVaTaiKhoan(nv, tk), "PENDING_APPOINTMENT_ROLE_DENIED", "đổi vai trò");
             tk.setMaTK("TK999");
             denied(() -> DAO.capNhatNhanVienVaTaiKhoan(nv, tk), "MISSING_ACCOUNT_DENIED", "Không tìm thấy");
             TaiKhoan self = DAO.layTheoMa("TK001");NhanVien manager = new NhanVien(self.getNhanVien());
