@@ -1,19 +1,12 @@
 package com.quanlynhakhoa.ui.dialog;
 
-import static com.quanlynhakhoa.ui.component.UiConstants.BACKGROUND;
-import static com.quanlynhakhoa.ui.component.UiConstants.BORDER;
-import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
-import static com.quanlynhakhoa.ui.component.UiConstants.TEAL;
-import static com.quanlynhakhoa.ui.component.UiConstants.TEXT;
-import static com.quanlynhakhoa.ui.component.UiConstants.bold;
-import static com.quanlynhakhoa.ui.component.UiConstants.font;
-
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Window;
 import java.util.List;
+
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JDialog;
@@ -24,11 +17,25 @@ import javax.swing.JTable;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
 
-/** Bảng xem trước dữ liệu sắp xuất; người dùng xác nhận rồi mới chọn nơi lưu file. */
+import static com.quanlynhakhoa.ui.component.UiConstants.BACKGROUND;
+import static com.quanlynhakhoa.ui.component.UiConstants.BORDER;
+import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEAL;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEXT;
+import static com.quanlynhakhoa.ui.component.UiConstants.bold;
+import static com.quanlynhakhoa.ui.component.UiConstants.font;
+
+/**
+ * Bảng xem trước dữ liệu sắp xuất; người dùng xác nhận rồi mới chọn nơi lưu
+ * file.
+ */
 public final class DlgXemTruocXuat extends JDialog {
 
     private boolean dongY;
 
+    /**
+     * Tạo hộp thoại xem trước dữ liệu xuất.
+     */
     private DlgXemTruocXuat(Window owner, String tieuDe, String[] cot, List<Object[]> dong) {
         super(owner, tieuDe, ModalityType.APPLICATION_MODAL);
         JPanel root = new JPanel(new BorderLayout(0, 12));
@@ -91,7 +98,9 @@ public final class DlgXemTruocXuat extends JDialog {
         setLocationRelativeTo(owner);
     }
 
-    /** Hiện bảng xem trước; trả về true nếu người dùng đồng ý xuất. */
+    /**
+     * Hiện bảng xem trước; trả về true nếu người dùng đồng ý xuất.
+     */
     public static boolean xacNhan(Window owner, String tieuDe, String[] cot, List<Object[]> dong) {
         DlgXemTruocXuat dlg = new DlgXemTruocXuat(owner, tieuDe, cot, dong);
         dlg.setVisible(true);

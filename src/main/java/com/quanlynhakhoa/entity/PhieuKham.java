@@ -1,21 +1,27 @@
 package com.quanlynhakhoa.entity;
 
+import java.time.LocalDateTime;
+import java.util.Objects;
+
 import com.quanlynhakhoa.entity.enums.TrangThaiPhieuKham;
 import com.quanlynhakhoa.util.DinhDang;
 
-import java.time.LocalDateTime;
-import java.util.List;
-import java.math.BigDecimal;
-import java.util.Objects;
-
+/**
+ * Phiếu khám của một lượt khám, kèm nội dung lâm sàng và bản nháp.
+ */
 public class PhieuKham {
 
-    /** Các ô lâm sàng của màn khám, mỗi ô một cột. Quá độ dài thì báo lỗi, không cắt. */
+    /**
+     * Các ô lâm sàng của màn khám, mỗi ô một cột; quá độ dài thì báo lỗi.
+     */
     public record LamSang(String trieuChung, String chanDoan, String viTriRang,
             java.time.LocalDate ngayTaiKham, java.time.LocalTime gioTaiKham,
             String noiDungTaiKham, String maNVXacNhanTienSu, LocalDateTime ngayXacNhanTienSu,
             String chiDinhCanLamSang) {
 
+        /**
+         * Kiểm tra độ dài các ô lâm sàng.
+         */
         public LamSang {
             trieuChung = DinhDang.toiDa(trieuChung, 500, "Triệu chứng");
             chanDoan = DinhDang.toiDa(chanDoan, 500, "Chẩn đoán");
@@ -24,24 +30,47 @@ public class PhieuKham {
             chiDinhCanLamSang = DinhDang.toiDa(chiDinhCanLamSang, 400, "Chỉ định cận lâm sàng");
         }
 
-        /** Triệu chứng để hiển thị một dòng; phiếu cũ đã được gộp thời gian, mức đau, dấu hiệu vào đây (V14). */
+        /**
+         * Lấy triệu chứng để hiển thị một dòng; rỗng nếu chưa nhập.
+         */
         public String moTaTrieuChung() {
             return trieuChung == null ? "" : trieuChung;
         }
 
-        /** Chẩn đoán kèm vị trí răng và chỉ định cận lâm sàng, để hiển thị một dòng. */
+        /**
+         * Chẩn đoán kèm vị trí răng và chỉ định cận lâm sàng, để hiển thị một
+         * dòng.
+         */
         public String moTaChanDoan() {
             return ghep(chanDoan, viTriRang,
                     chiDinhCanLamSang == null || chiDinhCanLamSang.isBlank() ? null : "Chỉ định: " + chiDinhCanLamSang);
         }
 
+        /**
+         * Mô tả lịch tái khám dạng "dd/MM/yyyy giờ · nội dung"; null khi không
+         * hẹn.
+         */
+        public String moTaTaiKham() {
+            if (ngayTaiKham == null) {
+                return null;
+            }
+            return ghep(ngayTaiKham.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+                    + (gioTaiKham == null ? "" : " " + gioTaiKham), noiDungTaiKham);
+        }
+
+        /**
+         * Nối các phần không rỗng bằng dấu chấm giữa.
+         */
         private static String ghep(String... phan) {
             return java.util.Arrays.stream(phan).filter(x -> x != null && !x.isBlank())
                     .collect(java.util.stream.Collectors.joining(" · "));
         }
     }
 
-    /** Bản nháp màn khám (java.util.Properties dạng chuỗi); null khi chưa có hoặc đã hoàn tất. */
+    /**
+     * Bản nháp màn khám (java.util.Properties dạng chuỗi); null khi chưa có
+     * hoặc đã hoàn tất.
+     */
     private String banNhap;
 
     public String getBanNhap() {
@@ -64,9 +93,15 @@ public class PhieuKham {
     private LocalDateTime ngayBatDauKham;
     private LocalDateTime ngayHoanTat;
 
+    /**
+     * Tạo đối tượng rỗng.
+     */
     public PhieuKham() {
     }
 
+    /**
+     * Tạo đối tượng và kiểm tra dữ liệu đầu vào.
+     */
     public PhieuKham(String maPK, LocalDateTime ngayLap, TrangThaiPhieuKham trangThai, String loiDan, HoSoBenhAn hoSoBenhAn, LichHen lichHen, NhanVien leTan) {
         setMaPK(maPK);
         setNgayLap(ngayLap);
@@ -77,6 +112,9 @@ public class PhieuKham {
         setLeTan(leTan);
     }
 
+    /**
+     * Tạo bản sao từ đối tượng khác.
+     */
     public PhieuKham(PhieuKham other) {
         this.maPK = other.maPK;
         this.ngayLap = other.ngayLap;
@@ -87,8 +125,9 @@ public class PhieuKham {
         this.hoSoBenhAn = other.hoSoBenhAn;
         this.lichHen = other.lichHen;
         this.leTan = other.leTan;
-        this.nhaSiPhuTrach=other.nhaSiPhuTrach;
-        this.ngayBatDauKham=other.ngayBatDauKham;this.ngayHoanTat=other.ngayHoanTat;
+        this.nhaSiPhuTrach = other.nhaSiPhuTrach;
+        this.ngayBatDauKham = other.ngayBatDauKham;
+        this.ngayHoanTat = other.ngayHoanTat;
     }
 
     public String getMaPK() {
@@ -132,7 +171,10 @@ public class PhieuKham {
         this.loiDan = DinhDang.toiDa(loiDan, DinhDang.NOI_DUNG_TOI_DA, "Lời dặn");
     }
 
-    /** Null với phiếu chưa khám xong hoặc phiếu cũ (khi đó chỉ có chuỗi nối trong ChiTietPhieuKham). */
+    /**
+     * Null với phiếu chưa khám xong hoặc phiếu cũ (khi đó chỉ có chuỗi nối
+     * trong ChiTietPhieuKham).
+     */
     public LamSang getLamSang() {
         return lamSang;
     }
@@ -172,20 +214,37 @@ public class PhieuKham {
         return trangThai == TrangThaiPhieuKham.HOAN_TAT;
     }
 
-    public NhanVien getNhaSiPhuTrach() { return nhaSiPhuTrach; }
+    public NhanVien getNhaSiPhuTrach() {
+        return nhaSiPhuTrach;
+    }
+
     public void setNhaSiPhuTrach(NhanVien value) {
-        if(value!=null && (value.getMaNV()==null || !value.getMaNV().startsWith("NS"))) throw new IllegalArgumentException("Người phụ trách phải là nha sĩ.");
-        nhaSiPhuTrach=value;
+        if (value != null && (value.getMaNV() == null || !value.getMaNV().startsWith("NS"))) {
+            throw new IllegalArgumentException("Người phụ trách phải là nha sĩ.");
+        }
+        nhaSiPhuTrach = value;
     }
-    public LocalDateTime getNgayBatDauKham() { return ngayBatDauKham; }
+
+    public LocalDateTime getNgayBatDauKham() {
+        return ngayBatDauKham;
+    }
+
     public void setNgayBatDauKham(LocalDateTime value) {
-        if(value!=null && (value.isBefore(ngayLap) || ngayHoanTat!=null && value.isAfter(ngayHoanTat))) throw new IllegalArgumentException("Thời gian bắt đầu khám không hợp lệ.");
-        ngayBatDauKham=value;
+        if (value != null && (value.isBefore(ngayLap) || ngayHoanTat != null && value.isAfter(ngayHoanTat))) {
+            throw new IllegalArgumentException("Thời gian bắt đầu khám không hợp lệ.");
+        }
+        ngayBatDauKham = value;
     }
-    public LocalDateTime getNgayHoanTat() { return ngayHoanTat; }
+
+    public LocalDateTime getNgayHoanTat() {
+        return ngayHoanTat;
+    }
+
     public void setNgayHoanTat(LocalDateTime value) {
-        if(value!=null && (value.isBefore(ngayLap) || ngayBatDauKham!=null && value.isBefore(ngayBatDauKham))) throw new IllegalArgumentException("Thời gian hoàn tất không hợp lệ.");
-        ngayHoanTat=value;
+        if (value != null && (value.isBefore(ngayLap) || ngayBatDauKham != null && value.isBefore(ngayBatDauKham))) {
+            throw new IllegalArgumentException("Thời gian hoàn tất không hợp lệ.");
+        }
+        ngayHoanTat = value;
     }
 
     @Override

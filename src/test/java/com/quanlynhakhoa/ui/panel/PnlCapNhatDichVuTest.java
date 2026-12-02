@@ -19,6 +19,9 @@ class PnlCapNhatDichVuTest {
 
     private final DichVu caoVoi = new DichVu("DV001", "Cạo vôi răng", BigDecimal.valueOf(300_000), 30,
             "Buổi 1: cạo vôi", true, new LoaiDichVu("LDV01", LoaiDichVu.DIEU_TRI, MucThue.THUE_0));
+    {
+        caoVoi.setNhieuBuoi(true);
+    }
     private PnlCapNhatDichVu trang;
     private final AtomicReference<DichVu> daGui = new AtomicReference<>();
     private final AtomicReference<DichVu> daLuu = new AtomicReference<>();
@@ -27,14 +30,10 @@ class PnlCapNhatDichVuTest {
     private boolean dongYBoThayDoi;
 
     private void taoTrang(PnlCapNhatDichVu.LuuDichVu luu) throws Exception {
-        taoTrang(luu, List.of());
-    }
-
-    private void taoTrang(PnlCapNhatDichVu.LuuDichVu luu, List<String> loTrinh) throws Exception {
         SwingUtilities.invokeAndWait(() -> trang = new PnlCapNhatDichVu(caoVoi, dv -> {
             daGui.set(dv);
             return luu.luu(dv);
-        }, () -> loTrinh, daLuu::set, () -> daDong.set(true)) {
+        }, daLuu::set, () -> daDong.set(true)) {
             @Override
             boolean xacNhanBoThayDoi() {
                 return dongYBoThayDoi;
@@ -50,7 +49,7 @@ class PnlCapNhatDichVuTest {
             assertFalse(trang.txtMaDV.isEditable());
             assertEquals("Cạo vôi răng", trang.txtTenDV.getText());
             assertEquals(1, trang.cboDanhMuc.getSelectedIndex(), "Điều trị bệnh lý");
-            assertEquals("Buổi 1: cạo vôi", trang.txaLoTrinh.getText());
+            assertTrue(trang.chkNhieuBuoi.isSelected(), "Dịch vụ có nhieuBuoi thì ô được tick");
             assertEquals("30", trang.txtThoiLuong.getText());
             assertEquals("300.000", trang.txtDonGia.getText());
             assertEquals("Đang cung cấp", trang.txtTrangThai.getText());
@@ -112,7 +111,7 @@ class PnlCapNhatDichVuTest {
         SwingUtilities.invokeAndWait(() -> {
             trang.txtTenDV.setText("  Cạo vôi răng siêu âm  ");
             trang.txtDonGia.setText("350.000");
-            trang.txaLoTrinh.setText("   ");
+            trang.chkNhieuBuoi.doClick();
             trang.luuThayDoi();
         });
         choDen(() -> daLuu.get() != null);
@@ -122,7 +121,8 @@ class PnlCapNhatDichVuTest {
         assertEquals("DV001", gui.getMaDV(), "Đúng mã để DAO cập nhật đúng dòng");
         assertEquals("Cạo vôi răng siêu âm", gui.getTenDV());
         assertEquals(0, new java.math.BigDecimal("350000").compareTo(gui.getDonGia()));
-        assertNull(gui.getLoTrinhDichVu(), "Lộ trình để trống -> lưu NULL");
+        assertFalse(gui.isNhieuBuoi(), "Bỏ tick -> nhieuBuoi = false");
+        assertEquals("Buổi 1: cạo vôi", gui.getLoTrinhDichVu(), "Cột lộ trình cũ giữ nguyên");
         assertEquals(0, new java.math.BigDecimal("300000").compareTo(caoVoi.getDonGia()), "Không sửa đối tượng đang hiện trên bảng");
     }
 
@@ -172,15 +172,6 @@ class PnlCapNhatDichVuTest {
             assertTrue(daDong.get(), "Chọn Có: bỏ thay đổi, về danh sách");
         });
         assertNull(daGui.get(), "Hủy không gọi DAO");
-    }
-
-    @Test
-    void loTrinh_coGoiY() throws Exception {
-        taoTrang(dv -> true, List.of("Buổi 1: khám\nBuổi 2: cạo vôi", "Buổi 1: lấy tủy"));
-        // Lộ trình hiện tại "Buổi 1: cạo vôi" không khớp gợi ý nào; gõ "tủy" thì phải hiện 1 khung
-        // (gợi ý nạp chạy nền, nạp xong sẽ vẽ lại theo nội dung đang có trong ô).
-        SwingUtilities.invokeAndWait(() -> trang.txaLoTrinh.setText("tủy"));
-        choDen(() -> trang.pnlGoiY.getComponentCount() == 2); // nhãn "Gợi ý:" + 1 khung
     }
 
     private static void choDen(BooleanSupplier dieuKien) throws Exception {

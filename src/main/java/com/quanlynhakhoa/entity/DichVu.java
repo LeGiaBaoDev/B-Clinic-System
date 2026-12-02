@@ -1,10 +1,16 @@
 package com.quanlynhakhoa.entity;
 
-import java.util.Objects;
 import java.math.BigDecimal;
+import java.util.Objects;
 
+/**
+ * Dịch vụ nha khoa của phòng khám.
+ */
 public class DichVu {
-    /** Khớp cột DichVu.tenDV NVARCHAR(150). */
+
+    /**
+     * Khớp cột DichVu.tenDV NVARCHAR(150).
+     */
     public static final int TEN_TOI_DA = 150;
 
     private String maDV;
@@ -14,8 +20,23 @@ public class DichVu {
     private String loTrinhDichVu;
     private boolean trangThai = true;
     private LoaiDichVu loaiDichVu;
-    /** Làm theo từng răng (trám, nhổ...): màn khám cho chọn răng số. */
+    /**
+     * Làm theo từng răng (trám, nhổ...): màn khám cho chọn răng số.
+     */
     private boolean theoRang;
+
+    /**
+     * Điều trị nhiều buổi: lộ trình được lập ở màn Khám.
+     */
+    private boolean nhieuBuoi;
+
+    public boolean isNhieuBuoi() {
+        return nhieuBuoi;
+    }
+
+    public void setNhieuBuoi(boolean nhieuBuoi) {
+        this.nhieuBuoi = nhieuBuoi;
+    }
 
     public boolean isTheoRang() {
         return theoRang;
@@ -25,9 +46,15 @@ public class DichVu {
         this.theoRang = theoRang;
     }
 
+    /**
+     * Tạo đối tượng rỗng.
+     */
     public DichVu() {
     }
 
+    /**
+     * Tạo bản sao từ đối tượng khác.
+     */
     public DichVu(DichVu other) {
         this.maDV = other.maDV;
         this.tenDV = other.tenDV;
@@ -37,8 +64,12 @@ public class DichVu {
         this.trangThai = other.trangThai;
         this.loaiDichVu = other.loaiDichVu;
         this.theoRang = other.theoRang;
+        this.nhieuBuoi = other.nhieuBuoi;
     }
 
+    /**
+     * Tạo đối tượng và kiểm tra dữ liệu đầu vào.
+     */
     public DichVu(String maDV, String tenDV, BigDecimal donGia, int thoiLuong, String loTrinhDichVu, boolean trangThai, LoaiDichVu loaiDichVu) {
         setMaDV(maDV);
         setTenDV(tenDV);
@@ -74,10 +105,15 @@ public class DichVu {
         this.tenDV = tenDV.trim();
     }
 
-    public BigDecimal getDonGia() { return donGia; }
+    public BigDecimal getDonGia() {
+        return donGia;
+    }
+
     public void setDonGia(BigDecimal value) {
-        if(value==null || value.signum()<=0) throw new IllegalArgumentException("Đơn giá phải lớn hơn 0");
-        donGia=ChiTietHoaDon.tien(value);
+        if (value == null || value.signum() <= 0) {
+            throw new IllegalArgumentException("Đơn giá phải lớn hơn 0");
+        }
+        donGia = ChiTietHoaDon.tien(value);
     }
 
     public int getThoiLuong() {

@@ -1,17 +1,41 @@
 package com.quanlynhakhoa.ui.dialog;
 
-import static com.quanlynhakhoa.ui.component.UiConstants.*;
-import java.awt.*;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Dialog;
+import java.awt.FlowLayout;
+import java.awt.Window;
 import java.awt.event.KeyEvent;
-import javax.swing.*;
+
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JComponent;
+import javax.swing.JDialog;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.KeyStroke;
+import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
 
-/** Hộp thoại xác nhận dùng chung, thay cho JOptionPane mặc định. */
+import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
+import static com.quanlynhakhoa.ui.component.UiConstants.SURFACE;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEXT;
+import static com.quanlynhakhoa.ui.component.UiConstants.bold;
+import static com.quanlynhakhoa.ui.component.UiConstants.font;
+
+/**
+ * Hộp thoại xác nhận dùng chung, thay cho JOptionPane mặc định.
+ */
 public final class DlgXacNhan {
 
     private DlgXacNhan() {
     }
 
+    /**
+     * Hiện hộp xác nhận và trả về true nếu đồng ý.
+     */
     public static boolean hoi(Component cha, String tieuDe, String noiDung, String nhanDongY) {
         boolean[] dongY = {false};
         Window owner = cha == null ? null : SwingUtilities.getWindowAncestor(cha);

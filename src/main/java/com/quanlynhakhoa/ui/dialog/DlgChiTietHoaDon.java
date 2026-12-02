@@ -1,14 +1,17 @@
 package com.quanlynhakhoa.ui.dialog;
 
-import com.quanlynhakhoa.dao.HoaDonDAO;
-import com.quanlynhakhoa.dao.HoaDonDAO.DongHoaDon;
-import com.quanlynhakhoa.entity.HoaDon;
-import com.quanlynhakhoa.entity.KhachHang;
-import com.quanlynhakhoa.exception.BusinessException;
-import com.quanlynhakhoa.ui.component.SurfacePanel;
-import com.quanlynhakhoa.ui.panel.TraCuuHoaDon;
-import static com.quanlynhakhoa.ui.component.UiConstants.*;
-import java.awt.*;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Graphics2D;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.GridLayout;
+import java.awt.Insets;
+import java.awt.RenderingHints;
+import java.awt.Window;
 import java.awt.event.KeyEvent;
 import java.awt.image.BufferedImage;
 import java.io.File;
@@ -26,10 +29,26 @@ import java.util.concurrent.ExecutionException;
 import java.util.function.Function;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import javax.swing.*;
+
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JComponent;
+import javax.swing.JDialog;
+import javax.swing.JFileChooser;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JSeparator;
+import javax.swing.JTable;
+import javax.swing.KeyStroke;
+import javax.swing.SwingConstants;
+import javax.swing.SwingWorker;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
+
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
@@ -37,30 +56,58 @@ import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 
+import com.quanlynhakhoa.dao.HoaDonDAO;
+import com.quanlynhakhoa.dao.HoaDonDAO.DongHoaDon;
+import com.quanlynhakhoa.entity.HoaDon;
+import com.quanlynhakhoa.entity.KhachHang;
+import com.quanlynhakhoa.exception.BusinessException;
+import com.quanlynhakhoa.ui.component.SurfacePanel;
+import static com.quanlynhakhoa.ui.component.UiConstants.BACKGROUND;
+import static com.quanlynhakhoa.ui.component.UiConstants.BORDER;
+import static com.quanlynhakhoa.ui.component.UiConstants.GREEN;
+import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
+import static com.quanlynhakhoa.ui.component.UiConstants.SURFACE;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEAL;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEXT;
+import static com.quanlynhakhoa.ui.component.UiConstants.bold;
+import static com.quanlynhakhoa.ui.component.UiConstants.font;
+import com.quanlynhakhoa.ui.panel.TraCuuHoaDon;
+
 /**
- * Hộp thoại "Chi tiết hóa đơn" (chỉ đọc), mở khi bấm "Xem" trên danh sách hóa đơn.
- * Lễ tân và Quản lý dùng được (DAO của Bảo kiểm tra quyền).
+ * Hộp thoại "Chi tiết hóa đơn" (chỉ đọc), mở khi bấm "Xem" trên danh sách hóa
+ * đơn. Lễ tân và Quản lý dùng được (DAO kiểm tra quyền).
  *
- * <p>Hiển thị: khách hàng, ngày lập, phiếu khám; từng dòng dịch vụ (đơn vị tính, số lượng, đơn giá,
- * thuế GTGT, tiền thuế, tiền hàng trước giảm); tổng tiền hàng,
- * thuế, voucher áp dụng, số tiền giảm, tổng cộng thanh toán; hình thức, thời điểm thanh toán và
- * người thu.</p>
+ * <p>
+ * Hiển thị: khách hàng, ngày lập, phiếu khám; từng dòng dịch vụ (đơn vị tính,
+ * số lượng, đơn giá, thuế GTGT, tiền thuế, tiền hàng trước giảm); tổng tiền
+ * hàng, thuế, voucher áp dụng, số tiền giảm, tổng cộng thanh toán; hình thức,
+ * thời điểm thanh toán và người thu.</p>
  *
- * <p>Dữ liệu chỉ đọc qua API của Bảo: {@link HoaDonDAO#layTheoMa}, {@link HoaDonDAO#layDongHoaDon}.
- * Dòng dịch vụ và voucher đã lưu đọc từ bản chụp {@code ChiTietHoaDon}, không dựa vào
+ * <p>
+ * Dữ liệu chỉ đọc qua:
+ * {@link HoaDonDAO#layTheoMa}, {@link HoaDonDAO#layDongHoaDon}. Dòng dịch vụ và
+ * voucher đã lưu đọc từ bản chụp {@code ChiTietHoaDon}, không dựa vào
  * {@code HoaDon.maVoucher}.</p>
  */
 public class DlgChiTietHoaDon extends JDialog {
 
-    /** Gói dữ liệu đọc một lần trong SwingWorker. */
+    /**
+     * Gói dữ liệu đọc một lần trong SwingWorker.
+     */
     record DuLieu(HoaDon hoaDon, List<DongHoaDon> dong) {
+
     }
 
-    /** Mở chi tiết hóa đơn {@code maHD}, dùng DAO thật. */
+    /**
+     * Mở chi tiết hóa đơn {@code maHD}, dùng DAO thật.
+     */
     public DlgChiTietHoaDon(Window owner, String maHD) {
         this(owner, maHD, new HoaDonDAO()::layTheoMa, new HoaDonDAO()::layDongHoaDon);
     }
 
+    /**
+     * Tạo hộp thoại với nguồn dữ liệu truyền vào.
+     */
     DlgChiTietHoaDon(Window owner, String maHD, Function<String, HoaDon> layHoaDon,
             Function<String, List<DongHoaDon>> layDong) {
         super(owner, "Chi tiết hóa đơn " + maHD, ModalityType.APPLICATION_MODAL);
@@ -75,7 +122,9 @@ public class DlgChiTietHoaDon extends JDialog {
         noiDung.taiDuLieu();
     }
 
-    /** Nội dung hộp thoại, tách khỏi cửa sổ để test không cần mở dialog thật. */
+    /**
+     * Nội dung hộp thoại, tách khỏi cửa sổ để test không cần mở dialog thật.
+     */
     static final class NoiDung extends JPanel {
 
         private static final Logger LOG = Logger.getLogger(DlgChiTietHoaDon.class.getName());
@@ -113,6 +162,9 @@ public class DlgChiTietHoaDon extends JDialog {
         };
         final JTable tblDong = new JTable(modelDong);
 
+        /**
+         * Tạo nội dung chi tiết hóa đơn và tải dữ liệu.
+         */
         NoiDung(String maHD, Function<String, HoaDon> layHoaDon,
                 Function<String, List<DongHoaDon>> layDong, Runnable dong) {
             super(new BorderLayout(0, 16));
@@ -127,7 +179,9 @@ public class DlgChiTietHoaDon extends JDialog {
         }
 
         // ===================== Dựng giao diện =====================
-
+        /**
+         * Dựng phần tiêu đề và trạng thái hóa đơn.
+         */
         private JPanel taoTieuDe() {
             JPanel header = new JPanel(new BorderLayout(12, 0));
             header.setOpaque(false);
@@ -157,6 +211,9 @@ public class DlgChiTietHoaDon extends JDialog {
             return header;
         }
 
+        /**
+         * Dựng phần thân gồm thẻ thông tin, bảng dịch vụ và tổng tiền.
+         */
         private JPanel taoThan() {
             JPanel than = new JPanel(new BorderLayout(0, 14));
             than.setOpaque(false);
@@ -256,6 +313,9 @@ public class DlgChiTietHoaDon extends JDialog {
             return than;
         }
 
+        /**
+         * Dựng hàng nút ở cuối hộp thoại.
+         */
         private JPanel taoChan(Runnable dong) {
             JPanel chan = new JPanel(new BorderLayout(12, 0));
             chan.setOpaque(false);
@@ -281,6 +341,9 @@ public class DlgChiTietHoaDon extends JDialog {
             return chan;
         }
 
+        /**
+         * Xuất hóa đơn ra file PDF.
+         */
         private void xuatPdf() {
             JFileChooser chon = new JFileChooser();
             chon.setSelectedFile(new File("hoa-don-" + maHD + ".pdf"));
@@ -329,7 +392,9 @@ public class DlgChiTietHoaDon extends JDialog {
             }
         }
 
-        /** Thẻ trắng có tiêu đề nhỏ màu xám và nội dung bên dưới. */
+        /**
+         * Thẻ trắng có tiêu đề nhỏ màu xám và nội dung bên dưới.
+         */
         private static JPanel the(String tieuDe, JLabel noiDung) {
             SurfacePanel the = new SurfacePanel(new BorderLayout(0, 6));
             the.setBorder(new EmptyBorder(12, 16, 12, 16));
@@ -344,6 +409,9 @@ public class DlgChiTietHoaDon extends JDialog {
             return the;
         }
 
+        /**
+         * Thêm một dòng nhãn và giá trị vào bảng tổng tiền.
+         */
         private static void dongTong(JPanel p, GridBagConstraints g, int hang, String nhan, JLabel giaTri) {
             JLabel l = new JLabel(nhan);
             l.setFont(font(13));
@@ -362,6 +430,9 @@ public class DlgChiTietHoaDon extends JDialog {
             p.add(giaTri, g);
         }
 
+        /**
+         * Tạo nhãn hiển thị giá trị.
+         */
         private static JLabel giaTri() {
             JLabel l = new JLabel("—");
             l.setFont(bold(13));
@@ -371,8 +442,10 @@ public class DlgChiTietHoaDon extends JDialog {
         }
 
         // ===================== Tải và hiển thị dữ liệu =====================
-
-        /** Đọc hóa đơn + các dòng dịch vụ + tổng tiền trong nền (không treo giao diện). */
+        /**
+         * Đọc hóa đơn + các dòng dịch vụ + tổng tiền trong nền (không treo giao
+         * diện).
+         */
         void taiDuLieu() {
             lblThongBao.setForeground(MUTED);
             lblThongBao.setText("Đang tải hóa đơn...");
@@ -411,12 +484,17 @@ public class DlgChiTietHoaDon extends JDialog {
             }.execute();
         }
 
+        /**
+         * Hiện thông báo lỗi và đóng trạng thái tải.
+         */
         private void baoLoi(String thongBao) {
             lblThongBao.setForeground(DO);
             lblThongBao.setText(thongBao);
         }
 
-        /** Đổ dữ liệu lên các phần của hộp thoại. */
+        /**
+         * Đổ dữ liệu lên các phần của hộp thoại.
+         */
         void hienThi(DuLieu d) {
             HoaDon hd = d.hoaDon();
             lblPhuDe.setText("Ngày lập " + ngayGio(hd.getNgayLap()) + " · Phiếu khám " + hd.getPhieuKham().getMaPK());
@@ -451,7 +529,9 @@ public class DlgChiTietHoaDon extends JDialog {
             if (!voucherDaLuu.isEmpty()) {
                 StringBuilder nhan = new StringBuilder();
                 for (Map.Entry<String, String> e : voucherDaLuu.entrySet()) {
-                    if (nhan.length() > 0) nhan.append("; ");
+                    if (nhan.length() > 0) {
+                        nhan.append("; ");
+                    }
                     nhan.append(e.getKey());
                     if (e.getValue() != null && !e.getValue().isBlank()) {
                         nhan.append(" – ").append(e.getValue());
@@ -467,11 +547,16 @@ public class DlgChiTietHoaDon extends JDialog {
             lblTongCong.setText(tien(hd.getTongThanhToan()));
         }
 
+        /**
+         * Kiểm tra cột có phải cột số để canh phải.
+         */
         private static boolean soCot(int cot) {
             return cot == 2 || cot == 3 || cot == 4 || cot == 5 || cot == 6;
         }
 
-        /** Thuế 0% hiển thị "KCT" (không chịu thuế) theo báo cáo. */
+        /**
+         * Thuế 0% hiển thị "KCT" (không chịu thuế) theo báo cáo.
+         */
         static String tenThue(BigDecimal mucThue) {
             if (mucThue == null || mucThue.signum() == 0) {
                 return "KCT";
@@ -479,19 +564,31 @@ public class DlgChiTietHoaDon extends JDialog {
             return mucThue.stripTrailingZeros().toPlainString() + "%";
         }
 
+        /**
+         * Định dạng số tiền kèm đơn vị đ.
+         */
         static String tien(BigDecimal soTien) {
             DecimalFormat f = new DecimalFormat("#,##0", DecimalFormatSymbols.getInstance(Locale.of("vi", "VN")));
             return f.format(soHoacKhong(soTien)) + " ₫";
         }
 
+        /**
+         * Đổi số rỗng thành 0.
+         */
         private static BigDecimal soHoacKhong(BigDecimal so) {
             return so == null ? BigDecimal.ZERO : so;
         }
 
+        /**
+         * Định dạng ngày giờ để hiển thị.
+         */
         private static String ngayGio(java.time.LocalDateTime t) {
             return t == null ? "—" : t.format(NGAY_GIO);
         }
 
+        /**
+         * Thoát ký tự đặc biệt để đưa vào HTML.
+         */
         private static String html(String text) {
             return text == null ? "—" : text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
         }

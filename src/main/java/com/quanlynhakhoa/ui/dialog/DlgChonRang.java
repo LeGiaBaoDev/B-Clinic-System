@@ -1,14 +1,6 @@
 package com.quanlynhakhoa.ui.dialog;
 
-import static com.quanlynhakhoa.ui.component.UiConstants.BACKGROUND;
-import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
-import static com.quanlynhakhoa.ui.component.UiConstants.TEAL;
-import static com.quanlynhakhoa.ui.component.UiConstants.bold;
-import static com.quanlynhakhoa.ui.component.UiConstants.font;
-
-import com.quanlynhakhoa.util.SoRang;
 import java.awt.BorderLayout;
-import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
@@ -17,29 +9,39 @@ import java.awt.Window;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.TreeSet;
+
 import javax.swing.JButton;
-import javax.swing.JCheckBox;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JToggleButton;
 import javax.swing.border.EmptyBorder;
 
-/** Chọn răng theo sơ đồ hệ FDI (hàm trên ở trên, hàm dưới ở dưới; bên phải của bệnh nhân nằm bên trái hình). */
+import static com.quanlynhakhoa.ui.component.UiConstants.BACKGROUND;
+import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEAL;
+import static com.quanlynhakhoa.ui.component.UiConstants.bold;
+import static com.quanlynhakhoa.ui.component.UiConstants.font;
+import com.quanlynhakhoa.util.SoRang;
+
+/**
+ * Chọn răng theo sơ đồ hệ FDI (hàm trên ở trên, hàm dưới ở dưới; bên phải của
+ * bệnh nhân nằm bên trái hình).
+ */
 public final class DlgChonRang extends JDialog {
 
     private static final int[][] VINH_VIEN = {
         {18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28},
         {48, 47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37, 38}};
-    private static final int[][] RANG_SUA = {
-        {55, 54, 53, 52, 51, 61, 62, 63, 64, 65},
-        {85, 84, 83, 82, 81, 71, 72, 73, 74, 75}};
 
     private final TreeSet<Integer> chon = new TreeSet<>();
     private final List<JToggleButton> nut = new ArrayList<>();
     private final JLabel lblDaChon = new JLabel();
     private boolean dongY;
 
+    /**
+     * Tạo hộp thoại chọn răng cho thủ thuật.
+     */
     private DlgChonRang(Window owner, String tenThuThuat, List<Integer> hienTai) {
         super(owner, "Chọn răng · " + tenThuThuat, ModalityType.APPLICATION_MODAL);
         chon.addAll(hienTai);
@@ -47,22 +49,13 @@ public final class DlgChonRang extends JDialog {
         root.setBackground(BACKGROUND);
         root.setBorder(new EmptyBorder(14, 16, 12, 16));
 
-        CardLayout the = new CardLayout();
-        JPanel luoi = new JPanel(the);
-        luoi.setOpaque(false);
-        luoi.add(taoLuoi(VINH_VIEN), "VV");
-        luoi.add(taoLuoi(RANG_SUA), "SUA");
-        JCheckBox chkSua = new JCheckBox("Răng sữa");
-        chkSua.setOpaque(false);
-        chkSua.setFont(font(11));
-        chkSua.addActionListener(e -> the.show(luoi, chkSua.isSelected() ? "SUA" : "VV"));
+        JPanel luoi = taoLuoi(VINH_VIEN);
         JLabel chuThich = new JLabel("Hàm trên ở trên, hàm dưới ở dưới; bấm vào răng để chọn hoặc bỏ chọn.");
         chuThich.setFont(font(11));
         chuThich.setForeground(MUTED);
         JPanel dau = new JPanel(new BorderLayout());
         dau.setOpaque(false);
         dau.add(chuThich, BorderLayout.CENTER);
-        dau.add(chkSua, BorderLayout.EAST);
         root.add(dau, BorderLayout.NORTH);
         root.add(luoi, BorderLayout.CENTER);
 
@@ -101,6 +94,9 @@ public final class DlgChonRang extends JDialog {
         setLocationRelativeTo(owner);
     }
 
+    /**
+     * Dựng một hàng răng của sơ đồ.
+     */
     private JPanel taoLuoi(int[][] hang) {
         JPanel p = new JPanel(new GridLayout(2, 1, 0, 14));
         p.setOpaque(false);
@@ -129,6 +125,9 @@ public final class DlgChonRang extends JDialog {
         return p;
     }
 
+    /**
+     * Đồng bộ nhãn và nút với răng đã chọn.
+     */
     private void dongBo() {
         for (JToggleButton b : nut) {
             b.setSelected(chon.contains(Integer.parseInt(b.getActionCommand())));
@@ -140,7 +139,8 @@ public final class DlgChonRang extends JDialog {
     /**
      * Hiện hộp chọn răng.
      *
-     * @return chuỗi răng đã chuẩn hóa ("16,17"), chuỗi rỗng nếu bỏ chọn hết, null nếu hủy
+     * @return chuỗi răng đã chuẩn hóa ("16,17"), chuỗi rỗng nếu bỏ chọn hết,
+     * null nếu hủy
      */
     public static String chon(Window owner, String tenThuThuat, String hienTai) {
         DlgChonRang dlg = new DlgChonRang(owner, tenThuThuat, SoRang.tach(hienTai));

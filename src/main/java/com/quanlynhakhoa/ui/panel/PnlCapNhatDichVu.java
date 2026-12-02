@@ -1,15 +1,13 @@
 package com.quanlynhakhoa.ui.panel;
 
-import com.quanlynhakhoa.dao.DichVuDAO;
-import com.quanlynhakhoa.entity.DichVu;
-import com.quanlynhakhoa.entity.LoaiDichVu;
-import com.quanlynhakhoa.entity.enums.MucThue;
-import com.quanlynhakhoa.exception.BusinessException;
-import com.quanlynhakhoa.ui.component.LineIcon;
-import com.quanlynhakhoa.ui.component.SurfacePanel;
-import com.quanlynhakhoa.ui.dialog.DlgDichVu;
-import static com.quanlynhakhoa.ui.component.UiConstants.*;
-import java.awt.*;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
 import java.math.BigDecimal;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
@@ -20,19 +18,54 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
-import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import javax.swing.*;
+
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JSeparator;
+import javax.swing.JTextField;
+import javax.swing.SwingConstants;
+import javax.swing.SwingWorker;
 import javax.swing.border.EmptyBorder;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
+import com.quanlynhakhoa.dao.DichVuDAO;
+import com.quanlynhakhoa.entity.DichVu;
+import com.quanlynhakhoa.entity.LoaiDichVu;
+import com.quanlynhakhoa.entity.enums.MucThue;
+import com.quanlynhakhoa.exception.BusinessException;
+import com.quanlynhakhoa.ui.component.LineIcon;
+import com.quanlynhakhoa.ui.component.SurfacePanel;
+import static com.quanlynhakhoa.ui.component.UiConstants.BACKGROUND;
+import static com.quanlynhakhoa.ui.component.UiConstants.BORDER;
+import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
+import static com.quanlynhakhoa.ui.component.UiConstants.SURFACE;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEAL;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEXT;
+import static com.quanlynhakhoa.ui.component.UiConstants.bold;
+import static com.quanlynhakhoa.ui.component.UiConstants.font;
+
+/**
+ * Trang chỉnh sửa dịch vụ: kiểm tra form, tính giá, lưu thay đổi.
+ */
 public class PnlCapNhatDichVu extends JPanel {
 
-    /** Hành động lưu (DichVuDAO.capNhat); tách ra để test không cần DB. */
+    /**
+     * Hành động lưu dịch vụ; tách ra để test không cần DB.
+     */
     @FunctionalInterface
     public interface LuuDichVu {
+
         boolean luu(DichVu dv);
     }
 
@@ -46,7 +79,10 @@ public class PnlCapNhatDichVu extends JPanel {
         LoaiDichVu.DIEU_TRI, LoaiDichVu.VAT_TU, LoaiDichVu.THAM_MY};
     private static final MucThue[] MUC_THUE = {null, MucThue.THUE_0, MucThue.THUE_5, MucThue.THUE_10};
 
-    /** Bản đang lưu trong DB lúc mở trang (bản sao, không sửa đối tượng của bảng). */
+    /**
+     * Bản đang lưu trong DB lúc mở trang (bản sao, không sửa đối tượng của
+     * bảng).
+     */
     private final DichVu banGoc;
     private final LuuDichVu luu;
     private final Consumer<DichVu> daLuu;
@@ -56,13 +92,12 @@ public class PnlCapNhatDichVu extends JPanel {
     final JTextField txtMaDV = new JTextField();
     final JComboBox<String> cboDanhMuc = new JComboBox<>(TEN_DANH_MUC);
     final JTextField txtTenDV = new JTextField();
-    final JTextArea txaLoTrinh = new JTextArea(3, 20);
     final JTextField txtThoiLuong = new JTextField();
+    final javax.swing.JCheckBox chkNhieuBuoi = new javax.swing.JCheckBox("Điều trị nhiều buổi (có lộ trình)");
     final javax.swing.JCheckBox chkTheoRang = new javax.swing.JCheckBox("Làm theo từng răng (nha sĩ chọn răng số khi khám)");
     final JTextField txtDonGia = new JTextField();
     final JTextField txtTrangThai = new JTextField("Đang cung cấp");
     final JLabel[] lblThue = {new JLabel("KCT"), new JLabel("5%"), new JLabel("10%")};
-    final JPanel pnlGoiY = new JPanel(new DlgDichVu.WrapLayout(FlowLayout.LEFT, 6, 6));
 
     // --- Dòng lỗi dưới từng ô ---
     final JLabel lblLoiTen = loiLabel("loiTen");
@@ -83,20 +118,26 @@ public class PnlCapNhatDichVu extends JPanel {
     final JPanel pnlCanhBao = new JPanel(new BorderLayout(8, 0));
     final JLabel lblCanhBao = new JLabel();
 
-    /** Lộ trình đã lưu trong DB (mới nhất trước) để gợi ý. */
-    private List<String> loTrinhDaLuu = List.of();
-    /** Các ô người dùng đã sửa — chỉ báo lỗi cho những ô này (bấm Lưu thì coi như đã chạm hết). */
+    /**
+     * Các ô người dùng đã sửa — chỉ báo lỗi cho những ô này (bấm Lưu thì coi
+     * như đã chạm hết).
+     */
     private final Set<JComponent> daCham = new HashSet<>();
     private boolean dangLuu;
-    /** true khi code đang điền dữ liệu ban đầu, để không coi là người dùng đã sửa. */
+    /**
+     * true khi code đang điền dữ liệu ban đầu, để không coi là người dùng đã
+     * sửa.
+     */
     private boolean dangDienBanDau;
 
-    /** Mở trang dùng DAO thật. */
+    /**
+     * Tạo trang chỉnh sửa dùng DAO thật.
+     */
     public PnlCapNhatDichVu(DichVu dichVu, Consumer<DichVu> daLuu, Runnable dong) {
-        this(dichVu, new DichVuDAO()::capNhat, new DichVuDAO()::layLoTrinhDaLuu, daLuu, dong);
+        this(dichVu, new DichVuDAO()::capNhat, daLuu, dong);
     }
 
-    PnlCapNhatDichVu(DichVu dichVu, LuuDichVu luu, Supplier<List<String>> layLoTrinh,
+    PnlCapNhatDichVu(DichVu dichVu, LuuDichVu luu,
             Consumer<DichVu> daLuu, Runnable dong) {
         super(new BorderLayout(0, 16));
         this.banGoc = new DichVu(Objects.requireNonNull(dichVu));
@@ -126,11 +167,12 @@ public class PnlCapNhatDichVu extends JPanel {
         dienDuLieuBanDau();
         ganSuKien();
         capNhatTatCa();
-        napGoiY(Objects.requireNonNull(layLoTrinh));
     }
 
     // ===================== Dựng giao diện =====================
-
+    /**
+     * Dựng tiêu đề trang và đường dẫn.
+     */
     private JPanel taoTieuDe() {
         JPanel header = new JPanel(new BorderLayout(16, 0));
         header.setOpaque(false);
@@ -155,7 +197,9 @@ public class PnlCapNhatDichVu extends JPanel {
         return header;
     }
 
-    /** Thẻ "Thông tin dịch vụ": lưới 2 cột như ảnh thiết kế. */
+    /**
+     * Dựng thẻ thông tin dịch vụ dạng lưới hai cột.
+     */
     private JPanel taoTheThongTin() {
         SurfacePanel the = new SurfacePanel(new GridBagLayout());
         the.setBorder(new EmptyBorder(18, 20, 20, 20));
@@ -186,21 +230,6 @@ public class PnlCapNhatDichVu extends JPanel {
         txtTenDV.setName("tenDichVu");
         dat(the, g, o(txtTenDV), 0, 5, 2, new Insets(0, 0, 0, 0));
         dat(the, g, lblLoiTen, 0, 6, 2, new Insets(2, 0, 10, 0));
-
-        // Hàng 3: Lộ trình dịch vụ (vị trí ô "Mô tả" trong ảnh) + gợi ý ngay bên dưới
-        dat(the, g, nhan("Lộ trình dịch vụ (nếu điều trị nhiều buổi)"), 0, 7, 2, new Insets(0, 0, 6, 0));
-        txaLoTrinh.setName("loTrinh");
-        txaLoTrinh.setFont(font(13));
-        txaLoTrinh.setLineWrap(true);
-        txaLoTrinh.setWrapStyleWord(true);
-        txaLoTrinh.setBorder(new EmptyBorder(8, 10, 8, 10));
-        txaLoTrinh.setToolTipText("Mỗi buổi một dòng. Để trống nếu dịch vụ chỉ thực hiện 1 buổi.");
-        JScrollPane scrLoTrinh = new JScrollPane(txaLoTrinh);
-        scrLoTrinh.setPreferredSize(new Dimension(0, 80));
-        dat(the, g, scrLoTrinh, 0, 8, 2, new Insets(0, 0, 0, 0));
-        pnlGoiY.setName("goiYLoTrinh");
-        pnlGoiY.setOpaque(false);
-        dat(the, g, pnlGoiY, 0, 9, 2, new Insets(4, -6, 6, 0)); // -6: bù lề trái mặc định của WrapLayout
 
         // Hàng 4: Thời lượng * | Đơn giá *
         dat(the, g, nhan("Thời lượng (phút) *"), 0, 10, 1, new Insets(0, 0, 6, 8));
@@ -236,9 +265,16 @@ public class PnlCapNhatDichVu extends JPanel {
         chkTheoRang.setOpaque(false);
         chkTheoRang.setFont(font(12));
         dat(the, g, chkTheoRang, 0, 16, 2, new Insets(10, 0, 0, 0));
+        chkNhieuBuoi.setName("nhieuBuoi");
+        chkNhieuBuoi.setOpaque(false);
+        chkNhieuBuoi.setFont(font(12));
+        dat(the, g, chkNhieuBuoi, 0, 17, 2, new Insets(6, 0, 0, 0));
         return the;
     }
 
+    /**
+     * Dựng thanh nút Lưu và Hủy.
+     */
     private JPanel taoThanhNut() {
         JPanel dong = new JPanel(new BorderLayout(12, 0));
         dong.setOpaque(false);
@@ -264,7 +300,9 @@ public class PnlCapNhatDichVu extends JPanel {
         return boc;
     }
 
-    /** Cột phải: thẻ giá dự kiến, hộp cảnh báo bản nháp sai, thẻ quy tắc cập nhật. */
+    /**
+     * Dựng cột phải: giá dự kiến, cảnh báo và quy tắc cập nhật.
+     */
     private JPanel taoCotPhai() {
         JPanel cot = new JPanel();
         cot.setOpaque(false);
@@ -280,7 +318,7 @@ public class PnlCapNhatDichVu extends JPanel {
         tieuDe.setFont(bold(16));
         tieuDe.setForeground(TEXT);
         dat(gia, g, tieuDe, 0, 0, 2, new Insets(0, 0, 10, 0));
-        JLabel nhanBanNhap = new JLabel(banGoc.getMaDV() + " · Bản nháp chỉnh sửa");
+        JLabel nhanBanNhap = new JLabel(banGoc.getMaDV());
         nhanBanNhap.setFont(bold(11));
         nhanBanNhap.setForeground(VANG_CHU);
         nhanBanNhap.setBackground(VANG_NEN);
@@ -344,6 +382,9 @@ public class PnlCapNhatDichVu extends JPanel {
         return cot;
     }
 
+    /**
+     * Thêm một dòng nhãn và giá trị vào thẻ giá.
+     */
     private void dongGia(JPanel p, GridBagConstraints g, int hang, JLabel trai, JLabel phai) {
         trai.setFont(font(13));
         trai.setForeground(MUTED);
@@ -355,14 +396,15 @@ public class PnlCapNhatDichVu extends JPanel {
     }
 
     // ===================== Dữ liệu ban đầu, sự kiện =====================
-
-    
+    /**
+     * Điền dữ liệu gốc của dịch vụ vào form.
+     */
     private void dienDuLieuBanDau() {
         dangDienBanDau = true;
         try {
             txtMaDV.setText(banGoc.getMaDV());
             txtTenDV.setText(banGoc.getTenDV());
-            txaLoTrinh.setText(banGoc.getLoTrinhDichVu() == null ? "" : banGoc.getLoTrinhDichVu());
+            chkNhieuBuoi.setSelected(banGoc.isNhieuBuoi());
             txtThoiLuong.setText(String.valueOf(banGoc.getThoiLuong()));
             chkTheoRang.setSelected(banGoc.isTheoRang());
             txtDonGia.setText(soTien(banGoc.getDonGia()));
@@ -376,6 +418,9 @@ public class PnlCapNhatDichVu extends JPanel {
         }
     }
 
+    /**
+     * Gắn sự kiện thay đổi cho các ô nhập.
+     */
     private void ganSuKien() {
         // Mọi thay đổi: đánh dấu ô đã chạm, kiểm tra lại, tính lại giá, bật/tắt nút lưu.
         nghe(txtTenDV);
@@ -386,7 +431,11 @@ public class PnlCapNhatDichVu extends JPanel {
                 capNhatTatCa();
             }
         });
-        nghe(txaLoTrinh);
+        chkNhieuBuoi.addActionListener(e -> {
+            if (!dangDienBanDau) {
+                capNhatTatCa();
+            }
+        });
         cboDanhMuc.addActionListener(e -> {
             if (!dangDienBanDau) {
                 daCham.add(cboDanhMuc);
@@ -398,6 +447,9 @@ public class PnlCapNhatDichVu extends JPanel {
         btnQuayLai.addActionListener(e -> yeuCauDong());
     }
 
+    /**
+     * Theo dõi thay đổi của một ô nhập.
+     */
     private void nghe(javax.swing.text.JTextComponent o) {
         o.getDocument().addDocumentListener(new DocumentListener() {
             @Override
@@ -415,22 +467,23 @@ public class PnlCapNhatDichVu extends JPanel {
                 doi();
             }
 
+            /**
+             * Xử lý khi một ô nhập thay đổi.
+             */
             private void doi() {
                 if (dangDienBanDau) {
                     return;
                 }
                 daCham.add(o);
-                if (o == txaLoTrinh) {
-                    veGoiY();
-                }
                 capNhatTatCa();
             }
         });
     }
 
     // ===================== Kiểm tra, tính giá, so sánh thay đổi =====================
-
-    /** Kiểm tra lại toàn form, tô lỗi ô đã chạm, cảnh báo bản nháp, tính giá, bật/tắt nút lưu. */
+    /**
+     * Kiểm tra form, tô lỗi, tính giá và bật tắt nút lưu.
+     */
     private void capNhatTatCa() {
         String loiTen = loiTen();
         String loiDanhMuc = cboDanhMuc.getSelectedIndex() <= 0 ? "Vui lòng chọn danh mục." : null;
@@ -463,7 +516,9 @@ public class PnlCapNhatDichVu extends JPanel {
                 + (coThayDoi || (!hopLe && !daCham.isEmpty()) ? " · Thay đổi chưa được lưu" : ""));
     }
 
-    
+    /**
+     * Kiểm tra tên dịch vụ, trả về lỗi hoặc null.
+     */
     private String loiTen() {
         String ten = txtTenDV.getText().trim();
         if (ten.isEmpty()) {
@@ -472,7 +527,9 @@ public class PnlCapNhatDichVu extends JPanel {
         return ten.length() > DichVu.TEN_TOI_DA ? "Tên dịch vụ tối đa " + DichVu.TEN_TOI_DA + " ký tự." : null;
     }
 
-    /** Thời lượng là số nguyên > 0 phút (báo cáo). */
+    /**
+     * Kiểm tra thời lượng là số nguyên dương.
+     */
     private String loiThoiLuong() {
         Integer phut = docSoNguyen(txtThoiLuong.getText());
         if (phut == null) {
@@ -481,7 +538,9 @@ public class PnlCapNhatDichVu extends JPanel {
         return phut <= 0 ? "Thời lượng phải lớn hơn 0 phút." : null;
     }
 
-    
+    /**
+     * Kiểm tra đơn giá hợp lệ.
+     */
     private String loiDonGia() {
         BigDecimal gia = docDonGia(txtDonGia.getText());
         if (gia == null) {
@@ -490,7 +549,9 @@ public class PnlCapNhatDichVu extends JPanel {
         return gia.signum() <= 0 ? "Đơn giá phải lớn hơn 0." : null;
     }
 
-    /** Ô sai và đã chạm: viền đỏ + dòng lỗi; ô đúng: xóa viền, hiện ghi chú (nếu có). */
+    /**
+     * Hiện lỗi dưới ô nhập sai, ô đúng thì hiện ghi chú.
+     */
     private void hienLoi(JComponent o, JLabel lbl, String loi, String ghiChuKhiDung) {
         boolean hien = loi != null && daCham.contains(o);
         o.putClientProperty("JComponent.outline", hien ? "error" : null); // FlatLaf vẽ viền đỏ
@@ -499,8 +560,7 @@ public class PnlCapNhatDichVu extends JPanel {
     }
 
     /**
-     * Hộp vàng như ảnh: báo ô nào trong bản nháp đang sai và nhắc giá trị đã lưu vẫn giữ nguyên.
-     * Ưu tiên thời lượng (ảnh thiết kế), rồi đơn giá, rồi tên.
+     * Hiện hộp cảnh báo ô sai trong bản nháp.
      */
     private void hienCanhBao(String loiTen, String loiThoiLuong, String loiDonGia) {
         String noiDung = null;
@@ -517,7 +577,9 @@ public class PnlCapNhatDichVu extends JPanel {
         lblCanhBao.setText(noiDung == null ? "" : "<html>" + noiDung + "</html>");
     }
 
-    /** Tô sáng mức thuế ứng với danh mục đang chọn (không bấm được). */
+    /**
+     * Tô sáng mức thuế theo danh mục đang chọn.
+     */
     private void veThue() {
         int chon = cboDanhMuc.getSelectedIndex() - 1;
         for (int i = 0; i < lblThue.length; i++) {
@@ -529,8 +591,7 @@ public class PnlCapNhatDichVu extends JPanel {
     }
 
     /**
-     * Thẻ giá theo bản nháp. Thuế làm tròn tới đồng (HALF_UP) như cách tính thuế từng dòng hóa đơn.
-     * Đơn giá đang sai thì hiện theo giá đã lưu để thẻ không nhảy về 0.
+     * Tính và hiện giá sau thuế theo bản nháp.
      */
     private void tinhGia() {
         BigDecimal gia = docDonGia(txtDonGia.getText());
@@ -547,54 +608,22 @@ public class PnlCapNhatDichVu extends JPanel {
     }
 
     /**
-     * Đọc form thành DichVu (giữ mã của bản gốc để DAO biết cập nhật dòng nào). Chỉ gọi khi form hợp lệ.
-     * Lộ trình trống -> entity đổi thành null -> DB lưu NULL.
+     * Đọc form thành DichVu giữ mã bản gốc; chỉ gọi khi form hợp lệ.
      */
     DichVu docForm() {
         int loai = cboDanhMuc.getSelectedIndex();
         DichVu moi = new DichVu(banGoc.getMaDV(), txtTenDV.getText().trim(),
                 docDonGia(txtDonGia.getText()), docSoNguyen(txtThoiLuong.getText()),
-                txaLoTrinh.getText(), true, new LoaiDichVu(null, TEN_DANH_MUC[loai], MUC_THUE[loai]));
+                banGoc.getLoTrinhDichVu(), true, new LoaiDichVu(null, TEN_DANH_MUC[loai], MUC_THUE[loai]));
+        moi.setNhieuBuoi(chkNhieuBuoi.isSelected());
         moi.setTheoRang(chkTheoRang.isSelected());
         return moi;
     }
 
-    // ===================== Gợi ý lộ trình (dùng chung logic với form Thêm) =====================
-
-    private void napGoiY(Supplier<List<String>> layLoTrinh) {
-        new SwingWorker<List<String>, Void>() {
-            @Override
-            protected List<String> doInBackground() {
-                return List.copyOf(layLoTrinh.get());
-            }
-
-            @Override
-            protected void done() {
-                try {
-                    loTrinhDaLuu = get();
-                } catch (ExecutionException ex) {
-                    LOG.log(Level.WARNING, "Không tải được gợi ý lộ trình", ex.getCause());
-                } catch (InterruptedException ex) {
-                    Thread.currentThread().interrupt();
-                }
-                veGoiY();
-            }
-        }.execute();
-    }
-
-    private void veGoiY() {
-        DlgDichVu.veGoiY(pnlGoiY, loTrinhDaLuu, txaLoTrinh.getText(), loTrinh -> {
-            if (!dangLuu) {
-                txaLoTrinh.setText(loTrinh);
-                txaLoTrinh.requestFocusInWindow();
-                txaLoTrinh.setCaretPosition(txaLoTrinh.getDocument().getLength());
-            }
-        });
-    }
-
     // ===================== Lưu / đóng =====================
-
-    
+    /**
+     * Lưu thay đổi dịch vụ chạy nền.
+     */
     void luuThayDoi() {
         // Bấm lưu coi như đã chạm mọi ô, để nếu còn sai thì hiện hết lỗi.
         daCham.addAll(List.of(txtTenDV, cboDanhMuc, txtThoiLuong, txtDonGia));
@@ -639,14 +668,20 @@ public class PnlCapNhatDichVu extends JPanel {
         }.execute();
     }
 
+    /**
+     * Hiện lỗi khi lưu thất bại.
+     */
     private void baoLoiLuu(String thongBao) {
         lblThongBao.setForeground(DO);
         lblThongBao.setText(thongBao);
     }
 
+    /**
+     * Bật hoặc tắt các nút khi đang lưu.
+     */
     private void datDangLuu(boolean dangLuu) {
         this.dangLuu = dangLuu;
-        for (JComponent c : new JComponent[]{cboDanhMuc, txtTenDV, txaLoTrinh, txtThoiLuong, txtDonGia,
+        for (JComponent c : new JComponent[]{cboDanhMuc, txtTenDV, chkNhieuBuoi, chkTheoRang, txtThoiLuong, txtDonGia,
             btnHuy, btnQuayLai}) {
             c.setEnabled(!dangLuu);
         }
@@ -661,7 +696,9 @@ public class PnlCapNhatDichVu extends JPanel {
         }
     }
 
-    /** Hủy / Quay lại: còn thay đổi chưa lưu thì hỏi trước khi bỏ. */
+    /**
+     * Đóng trang, hỏi trước nếu còn thay đổi chưa lưu.
+     */
     void yeuCauDong() {
         if (dangLuu) {
             return;
@@ -672,40 +709,53 @@ public class PnlCapNhatDichVu extends JPanel {
         dong.run();
     }
 
-    /** Có ô nào khác bản gốc không (kể cả ô đang sai). */
+    /**
+     * Kiểm tra có ô nào khác bản gốc.
+     */
     private boolean conThayDoiChuaLuu() {
         return !txtTenDV.getText().trim().equals(banGoc.getTenDV())
                 || !txtThoiLuong.getText().trim().equals(String.valueOf(banGoc.getThoiLuong()))
                 || !cungGia(docDonGia(txtDonGia.getText()), banGoc.getDonGia())
                 || !Objects.equals(TEN_DANH_MUC[Math.max(0, cboDanhMuc.getSelectedIndex())],
                         banGoc.getLoaiDichVu().getTenLoaiDV())
-                || !txaLoTrinh.getText().trim().equals(
-                        banGoc.getLoTrinhDichVu() == null ? "" : banGoc.getLoTrinhDichVu());
+                || chkNhieuBuoi.isSelected() != banGoc.isNhieuBuoi()
+                || chkTheoRang.isSelected() != banGoc.isTheoRang();
     }
 
-    /** So theo giá trị: 300000 và 300000.00 là cùng một giá. */
+    /**
+     * So sánh hai giá theo giá trị.
+     */
     private static boolean cungGia(BigDecimal a, BigDecimal b) {
         return a != null && a.compareTo(b) == 0;
     }
 
-    /** Tách riêng để test thay được hộp thoại xác nhận. */
+    /**
+     * Hỏi xác nhận bỏ thay đổi; tách ra để test thay được.
+     */
     boolean xacNhanBoThayDoi() {
         return JOptionPane.showConfirmDialog(this, "Bỏ các thay đổi chưa lưu và quay lại danh sách?",
                 "Hủy chỉnh sửa", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE) == JOptionPane.YES_OPTION;
     }
 
     // ===================== Tiện ích =====================
-
+    /**
+     * Đọc chuỗi thành số nguyên, null nếu sai.
+     */
     static Integer docSoNguyen(String text) {
         String so = text == null ? "" : text.trim();
         return so.matches("\\d{1,6}") ? Integer.valueOf(so) : null;
     }
 
-    /** 300000 -> "300.000" để hiện trong ô đơn giá. */
+    /**
+     * Định dạng số tiền để hiện trong ô đơn giá.
+     */
     private static String soTien(BigDecimal soTien) {
         return new DecimalFormat("#,##0", DecimalFormatSymbols.getInstance(Locale.of("vi", "VN"))).format(soTien);
     }
 
+    /**
+     * Khóa ô nhập và đặt gợi ý.
+     */
     private static void khoa(JTextField o, String goiY) {
         o.setEditable(false);
         o.setFocusable(false);
@@ -714,6 +764,9 @@ public class PnlCapNhatDichVu extends JPanel {
         o.setToolTipText(goiY);
     }
 
+    /**
+     * Tạo nhãn báo lỗi dưới ô.
+     */
     private static JLabel loiLabel(String ten) {
         JLabel l = new JLabel(" ");
         l.setName(ten);
@@ -721,6 +774,9 @@ public class PnlCapNhatDichVu extends JPanel {
         return l;
     }
 
+    /**
+     * Tạo nhãn tiêu đề của ô.
+     */
     private static JLabel nhan(String chu) {
         JLabel l = new JLabel(chu);
         l.setFont(bold(12));
@@ -728,6 +784,9 @@ public class PnlCapNhatDichVu extends JPanel {
         return l;
     }
 
+    /**
+     * Tạo nhãn ghi chú nhỏ.
+     */
     private static JLabel ghiChu(String chu) {
         JLabel l = new JLabel(chu);
         l.setFont(font(11));
@@ -735,12 +794,18 @@ public class PnlCapNhatDichVu extends JPanel {
         return l;
     }
 
+    /**
+     * Bọc ô nhập với kiểu chung.
+     */
     private static JComponent o(JComponent c) {
         c.setFont(font(13));
         c.setPreferredSize(new Dimension(0, 38));
         return c;
     }
 
+    /**
+     * Đặt một thành phần vào lưới.
+     */
     private static void dat(JPanel p, GridBagConstraints g, Component c, int x, int y, int rong, Insets le) {
         g.gridx = x;
         g.gridy = y;
@@ -749,11 +814,16 @@ public class PnlCapNhatDichVu extends JPanel {
         p.add(c, g);
     }
 
+    /**
+     * Thoát ký tự đặc biệt của HTML.
+     */
     private static String html(String text) {
         return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
-    /** Đọc đơn giá giống form Thêm ("300000", "300.000", "300,000 ₫"); không phải số nguyên thì null. */
+    /**
+     * Đọc đơn giá nhập vào, null nếu không phải số nguyên.
+     */
     static BigDecimal docDonGia(String text) {
         String so = text == null ? "" : text.replace("₫", "").replace("đ", "").replaceAll("[\\s.,]", "");
         return so.matches("\\d{1,15}") ? new BigDecimal(so) : null;

@@ -1,15 +1,5 @@
 package com.quanlynhakhoa.ui.dialog;
 
-import static com.quanlynhakhoa.ui.component.UiConstants.BACKGROUND;
-import static com.quanlynhakhoa.ui.component.UiConstants.BORDER;
-import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
-import static com.quanlynhakhoa.ui.component.UiConstants.TEAL;
-import static com.quanlynhakhoa.ui.component.UiConstants.TEXT;
-import static com.quanlynhakhoa.ui.component.UiConstants.bold;
-import static com.quanlynhakhoa.ui.component.UiConstants.font;
-
-import com.quanlynhakhoa.dao.ThongKeBenhNhanDAO.BenhNhanTrongKy;
-import com.quanlynhakhoa.ui.component.SurfacePanel;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -17,6 +7,7 @@ import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.awt.Window;
 import java.time.format.DateTimeFormatter;
+
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -28,10 +19,26 @@ import javax.swing.JPanel;
 import javax.swing.KeyStroke;
 import javax.swing.border.EmptyBorder;
 
+import com.quanlynhakhoa.dao.ThongKeBenhNhanDAO.BenhNhanTrongKy;
+import com.quanlynhakhoa.ui.component.SurfacePanel;
+import static com.quanlynhakhoa.ui.component.UiConstants.BACKGROUND;
+import static com.quanlynhakhoa.ui.component.UiConstants.BORDER;
+import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEAL;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEXT;
+import static com.quanlynhakhoa.ui.component.UiConstants.bold;
+import static com.quanlynhakhoa.ui.component.UiConstants.font;
+
+/**
+ * Hộp thoại xem thông tin một bệnh nhân trong kỳ thống kê.
+ */
 public class DlgThongTinBenhNhan extends JDialog {
 
     private static final DateTimeFormatter NGAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
+    /**
+     * Tạo hộp thoại thông tin bệnh nhân trong kỳ.
+     */
     private DlgThongTinBenhNhan(Window owner, BenhNhanTrongKy bn) {
         super(owner, "Thông tin bệnh nhân", ModalityType.APPLICATION_MODAL);
         setContentPane(taoNoiDung(bn));
@@ -44,10 +51,16 @@ public class DlgThongTinBenhNhan extends JDialog {
                 KeyStroke.getKeyStroke("ESCAPE"), JComponent.WHEN_IN_FOCUSED_WINDOW);
     }
 
+    /**
+     * Mở hộp thoại thông tin bệnh nhân.
+     */
     public static void hien(Window owner, BenhNhanTrongKy bn) {
         new DlgThongTinBenhNhan(owner, bn).setVisible(true);
     }
 
+    /**
+     * Dựng nội dung thông tin bệnh nhân.
+     */
     private JPanel taoNoiDung(BenhNhanTrongKy bn) {
         JPanel root = new JPanel(new BorderLayout(0, 14));
         root.setBackground(BACKGROUND);
@@ -99,6 +112,9 @@ public class DlgThongTinBenhNhan extends JDialog {
         return root;
     }
 
+    /**
+     * Dựng một dòng nhãn và giá trị.
+     */
     private JPanel dong(String nhan, String giaTri) {
         JPanel p = new JPanel(new BorderLayout(8, 0));
         p.setOpaque(false);
@@ -113,6 +129,9 @@ public class DlgThongTinBenhNhan extends JDialog {
         return p;
     }
 
+    /**
+     * Dựng dòng địa chỉ tự xuống dòng.
+     */
     private JPanel dongDiaChi(String diaChi) {
         SurfacePanel p = new SurfacePanel(new BorderLayout(0, 5));
         p.setBorder(new EmptyBorder(12, 14, 12, 14));
@@ -127,6 +146,9 @@ public class DlgThongTinBenhNhan extends JDialog {
         return p;
     }
 
+    /**
+     * Dựng khối chẩn đoán.
+     */
     private JPanel hopBenh(String chanDoan) {
         SurfacePanel p = new SurfacePanel(new BorderLayout(0, 6));
         p.setBackground(new Color(0xF6F8FA));
@@ -145,6 +167,9 @@ public class DlgThongTinBenhNhan extends JDialog {
         return p;
     }
 
+    /**
+     * Thoát ký tự đặc biệt để đưa vào HTML.
+     */
     private static String escape(String s) {
         return s == null ? "" : s.replace("&", "&amp;").replace("<", "&lt;")
                 .replace(">", "&gt;").replace("\n", "<br>");

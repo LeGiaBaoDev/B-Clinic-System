@@ -1,19 +1,5 @@
 package com.quanlynhakhoa.ui.dialog;
 
-import static com.quanlynhakhoa.ui.component.UiConstants.BACKGROUND;
-import static com.quanlynhakhoa.ui.component.UiConstants.BORDER;
-import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
-import static com.quanlynhakhoa.ui.component.UiConstants.TEAL;
-import static com.quanlynhakhoa.ui.component.UiConstants.TEXT;
-import static com.quanlynhakhoa.ui.component.UiConstants.bold;
-import static com.quanlynhakhoa.ui.component.UiConstants.font;
-
-import com.quanlynhakhoa.dao.LichHenDAO;
-import com.quanlynhakhoa.entity.LichHen;
-import com.quanlynhakhoa.entity.PhieuKham;
-import com.quanlynhakhoa.exception.BusinessException;
-import com.quanlynhakhoa.util.DinhDang;
-import com.toedter.calendar.JDateChooser;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -32,6 +18,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.Date;
 import java.util.List;
 import java.util.Objects;
+
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.DefaultListModel;
@@ -49,9 +36,24 @@ import javax.swing.ListSelectionModel;
 import javax.swing.SwingWorker;
 import javax.swing.border.EmptyBorder;
 
+import com.quanlynhakhoa.dao.LichHenDAO;
+import com.quanlynhakhoa.entity.LichHen;
+import com.quanlynhakhoa.entity.PhieuKham;
+import com.quanlynhakhoa.exception.BusinessException;
+import static com.quanlynhakhoa.ui.component.UiConstants.BACKGROUND;
+import static com.quanlynhakhoa.ui.component.UiConstants.BORDER;
+import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEAL;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEXT;
+import static com.quanlynhakhoa.ui.component.UiConstants.bold;
+import static com.quanlynhakhoa.ui.component.UiConstants.font;
+import com.quanlynhakhoa.util.DinhDang;
+import com.toedter.calendar.JDateChooser;
+
 /**
- * UC017 – đặt lịch tái khám từ một phiếu khám đã hoàn tất. Bệnh nhân, nha sĩ và dịch vụ lấy từ phiếu
- * nguồn nên không cho đổi; lễ tân chỉ chọn ngày trong khoảng cho phép và một khung giờ trống.
+ * UC017 – đặt lịch tái khám từ một phiếu khám đã hoàn tất. Bệnh nhân, nha sĩ và
+ * dịch vụ lấy từ phiếu nguồn nên không cho đổi; lễ tân chỉ chọn ngày trong
+ * khoảng cho phép và một khung giờ trống.
  */
 public class DlgTaiKham extends JDialog {
 
@@ -74,6 +76,9 @@ public class DlgTaiKham extends JDialog {
 
     private LichHen ketQua;
 
+    /**
+     * Tạo hộp thoại đặt lịch tái khám.
+     */
     private DlgTaiKham(Window owner, PhieuKham phieu) {
         super(owner, "Đặt lịch tái khám", ModalityType.APPLICATION_MODAL);
         this.phieu = phieu;
@@ -85,7 +90,10 @@ public class DlgTaiKham extends JDialog {
         setLocationRelativeTo(owner);
     }
 
-    /** @return lịch tái khám vừa đặt, hoặc {@code null} nếu lễ tân đóng hộp thoại. */
+    /**
+     * @return lịch tái khám vừa đặt, hoặc {@code null} nếu lễ tân đóng hộp
+     * thoại.
+     */
     public static LichHen datTaiKham(Window owner, PhieuKham phieu) {
         Objects.requireNonNull(phieu);
         DlgTaiKham dlg = new DlgTaiKham(owner, phieu);
@@ -94,7 +102,9 @@ public class DlgTaiKham extends JDialog {
     }
 
     // ---------------------------------------------------------------- giao diện
-
+    /**
+     * Dựng giao diện form.
+     */
     private void khoiTao() {
         JPanel root = new JPanel(new BorderLayout(0, 12));
         root.setBackground(BACKGROUND);
@@ -177,6 +187,9 @@ public class DlgTaiKham extends JDialog {
         getRootPane().setDefaultButton(btnXacNhan);
     }
 
+    /**
+     * Tạo nhãn chữ thường.
+     */
     private static JLabel chu(String noiDung) {
         JLabel lbl = new JLabel(noiDung);
         lbl.setFont(bold(13));
@@ -184,6 +197,9 @@ public class DlgTaiKham extends JDialog {
         return lbl;
     }
 
+    /**
+     * Thêm một hàng nhãn và ô nhập vào form.
+     */
     private void themDong(JPanel form, int dong, String nhan, Component truong) {
         GridBagConstraints c = new GridBagConstraints();
         c.gridy = dong;
@@ -205,6 +221,9 @@ public class DlgTaiKham extends JDialog {
         form.add(truong, c);
     }
 
+    /**
+     * Gắn sự kiện cho nút.
+     */
     private void addEvents() {
         btnTimKhung.addActionListener(e -> timKhung());
         btnXacNhan.addActionListener(e -> xacNhan());
@@ -215,7 +234,9 @@ public class DlgTaiKham extends JDialog {
     }
 
     // ---------------------------------------------------------------- khoảng ngày cho phép
-
+    /**
+     * Nạp khoảng ngày được phép tái khám.
+     */
     private void napKhoangNgay() {
         datDangXuLy(true);
         btnXacNhan.setEnabled(false);
@@ -253,12 +274,17 @@ public class DlgTaiKham extends JDialog {
         }.execute();
     }
 
+    /**
+     * Đổi ngày thành thời điểm đầu ngày.
+     */
     private static Date batDauNgay(LocalDate ngay) {
         return Date.from(ngay.atStartOfDay(ZoneId.systemDefault()).toInstant());
     }
 
     // ---------------------------------------------------------------- khung giờ trống
-
+    /**
+     * Tìm các khung giờ còn trống.
+     */
     private void timKhung() {
         if (dpNgay.getDate() == null) {
             JOptionPane.showMessageDialog(this, "Vui lòng chọn ngày tái khám.", "Dữ liệu chưa hợp lệ",
@@ -296,6 +322,9 @@ public class DlgTaiKham extends JDialog {
         }.execute();
     }
 
+    /**
+     * Bỏ khung giờ đã chọn.
+     */
     private void xoaKhung() {
         modelKhung.clear();
         lblKhung.setForeground(MUTED);
@@ -303,7 +332,9 @@ public class DlgTaiKham extends JDialog {
     }
 
     // ---------------------------------------------------------------- xác nhận
-
+    /**
+     * Kiểm tra và đặt lịch tái khám.
+     */
     private void xacNhan() {
         LocalDateTime gio = lstKhung.getSelectedValue();
         if (gio == null) {
@@ -351,6 +382,9 @@ public class DlgTaiKham extends JDialog {
         }.execute();
     }
 
+    /**
+     * Khóa hoặc mở các nút khi đang xử lý.
+     */
     private void datDangXuLy(boolean dang) {
         btnXacNhan.setEnabled(!dang);
         btnTimKhung.setEnabled(!dang);

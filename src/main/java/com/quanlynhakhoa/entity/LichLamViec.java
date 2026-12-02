@@ -1,14 +1,18 @@
 package com.quanlynhakhoa.entity;
 
-import com.quanlynhakhoa.entity.enums.CaTruc;
-import com.quanlynhakhoa.entity.enums.TrangThaiLichLamViec;
-import com.quanlynhakhoa.util.DinhDang;
-
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.Objects;
 
+import com.quanlynhakhoa.entity.enums.CaTruc;
+import com.quanlynhakhoa.entity.enums.TrangThaiLichLamViec;
+import com.quanlynhakhoa.util.DinhDang;
+
+/**
+ * Ca làm việc của nhân viên trong một ngày.
+ */
 public class LichLamViec {
+
     private String maLLV;
     private LocalDate ngayTruc;
     private CaTruc caTruc;
@@ -18,9 +22,15 @@ public class LichLamViec {
     private String ghiChuNghi;
     private NhanVien nhanVien;
 
+    /**
+     * Tạo đối tượng rỗng.
+     */
     public LichLamViec() {
     }
 
+    /**
+     * Tạo đối tượng và kiểm tra dữ liệu đầu vào.
+     */
     public LichLamViec(String maLLV, LocalDate ngayTruc, CaTruc caTruc, LocalTime gioBatDau, LocalTime gioKetThuc, TrangThaiLichLamViec trangThai, String ghiChuNghi, NhanVien nhanVien) {
         setMaLLV(maLLV);
         setNgayTruc(ngayTruc);
@@ -32,6 +42,9 @@ public class LichLamViec {
         setNhanVien(nhanVien);
     }
 
+    /**
+     * Tạo bản sao từ đối tượng khác.
+     */
     public LichLamViec(LichLamViec other) {
         this.maLLV = other.maLLV;
         this.ngayTruc = other.ngayTruc;
@@ -137,6 +150,9 @@ public class LichLamViec {
         this.nhanVien = nhanVien;
     }
 
+    /**
+     * Gán giờ bắt đầu và kết thúc theo ca trực.
+     */
     public void ganGioTheoCa() {
         switch (caTruc) {
             case CA_SANG -> {
@@ -154,6 +170,9 @@ public class LichLamViec {
         }
     }
 
+    /**
+     * Chuyển ca sang nghỉ phép kèm lý do.
+     */
     public void nghiPhep(String lyDo) {
         setGhiChuNghi(lyDo);
         setTrangThai(TrangThaiLichLamViec.NGHI_PHEP);

@@ -1,16 +1,16 @@
 package com.quanlynhakhoa.ui.panel;
 
-import com.quanlynhakhoa.dao.HoaDonDAO;
-import com.quanlynhakhoa.entity.HoaDon;
-import com.quanlynhakhoa.entity.KhachHang;
-import com.quanlynhakhoa.exception.BusinessException;
-import com.quanlynhakhoa.ui.component.LineIcon;
-import com.quanlynhakhoa.ui.component.SurfacePanel;
-import com.quanlynhakhoa.ui.dialog.DlgChiTietHoaDon;
-import com.quanlynhakhoa.ui.dialog.DlgThanhToan;
-import com.toedter.calendar.JDateChooser;
-import static com.quanlynhakhoa.ui.component.UiConstants.*;
-import java.awt.*;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Cursor;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.Point;
+import java.awt.Rectangle;
+import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseMotionAdapter;
@@ -20,7 +20,6 @@ import java.text.DecimalFormatSymbols;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
@@ -30,7 +29,21 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import javax.swing.*;
+
+import javax.swing.BorderFactory;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.JTextField;
+import javax.swing.ListSelectionModel;
+import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
+import javax.swing.Timer;
 import javax.swing.border.EmptyBorder;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
@@ -38,32 +51,66 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableCellRenderer;
 
+import com.quanlynhakhoa.entity.HoaDon;
+import com.quanlynhakhoa.entity.KhachHang;
+import com.quanlynhakhoa.exception.BusinessException;
+import com.quanlynhakhoa.ui.component.LineIcon;
+import com.quanlynhakhoa.ui.component.SurfacePanel;
+import static com.quanlynhakhoa.ui.component.UiConstants.BORDER;
+import static com.quanlynhakhoa.ui.component.UiConstants.GREEN;
+import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
+import static com.quanlynhakhoa.ui.component.UiConstants.SURFACE;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEAL;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEAL_LIGHT;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEXT;
+import static com.quanlynhakhoa.ui.component.UiConstants.bold;
+import static com.quanlynhakhoa.ui.component.UiConstants.font;
+import com.quanlynhakhoa.ui.dialog.DlgChiTietHoaDon;
+import com.quanlynhakhoa.ui.dialog.DlgThanhToan;
+import com.toedter.calendar.JDateChooser;
+
 /**
- * Khung "danh sách hóa đơn" (thẻ trắng giữa trang "Hóa đơn" trong ảnh thiết kế): hàng tab phân loại,
- * thanh tìm kiếm phía trên bảng, bảng hóa đơn có nhãn trạng thái và link "Xem / Thu tiền", dòng tổng tiền.
+ * Khung "danh sách hóa đơn" (thẻ trắng giữa trang "Hóa đơn" trong ảnh thiết
+ * kế): hàng tab phân loại, thanh tìm kiếm phía trên bảng, bảng hóa đơn có nhãn
+ * trạng thái và link "Xem / Thu tiền", dòng tổng tiền.
  *
- * <p>Trang "Hóa đơn" là của Bảo; Bảo chỉ cần đặt khung này vào trang ({@code new PnlDanhSachHoaDon()}),
- * gọi {@link #lamMoiDuLieu()} khi cần tải lại. Khung không viết SQL: dữ liệu lấy qua {@link TraCuuHoaDon}
- * (gọi API đọc của Bảo). "Xem" mở {@link DlgChiTietHoaDon}; "Thu tiền" mở hộp thanh toán của Bảo
+ * <p>
+ * Đặt khung này vào trang "Hóa đơn" ({@code new PnlDanhSachHoaDon()}), gọi
+ * {@link #lamMoiDuLieu()} khi cần tải lại. Khung không viết SQL: dữ liệu lấy
+ * qua {@link TraCuuHoaDon} (gọi API đọc của HoaDonDAO). "Xem" mở
+ * {@link DlgChiTietHoaDon}; "Thu tiền" mở hộp thanh toán
  * ({@code DlgThanhToan.hien}), thu xong tự tải lại.</p>
  *
- * <p>Chỗ ảnh lệch báo cáo làm theo báo cáo (Dương chọn 05/11): không có tab "Đã hủy" (bảng HoaDon
- * không có trạng thái hủy), lọc theo khoảng ngày thay cho chọn 1 ngày, mã hiển thị HD261016042 / KH01284.</p>
+ * <p>
+ * Chỗ ảnh lệch báo cáo làm theo báo cáo (Dương chọn 05/11): không có tab "Đã
+ * hủy" (bảng HoaDon không có trạng thái hủy), lọc theo khoảng ngày thay cho
+ * chọn 1 ngày, mã hiển thị HD261016042 / KH01284.</p>
  *
- * <p>Cách lấy dữ liệu: mỗi lần tìm chỉ gọi DAO một lần với "Tất cả trạng thái", rồi chia theo tab trên
- * máy — nhờ vậy số đếm trên 3 tab luôn đúng và đổi tab không phải chờ DB.</p>
+ * <p>
+ * Cách lấy dữ liệu: DAO phân trang bằng OFFSET/FETCH
+ * ({@link #SO_DONG_MOI_TRANG} hóa đơn mỗi trang); lọc trạng thái, từ khóa,
+ * khoảng ngày đều thực hiện ở DB. Tổng số và tổng tiền tính trên mọi trang.</p>
  */
 public class PnlDanhSachHoaDon extends JPanel {
 
-    /** Hành động thu tiền một hóa đơn; {@code sauKhiThu} gọi lại để tải danh sách. */
+    /**
+     * Hành động thu tiền một hóa đơn.
+     */
     @FunctionalInterface
     interface ThuTien {
+
         void thu(Component cha, HoaDon hoaDon, Runnable sauKhiThu);
     }
 
-    /** Thứ tự tab như ảnh: Chờ thanh toán (mặc định) → Đã thanh toán → Tất cả. */
+    /**
+     * Thứ tự tab như ảnh: Chờ thanh toán (mặc định) → Đã thanh toán → Tất cả.
+     */
     static final TraCuuHoaDon.TrangThai[] THU_TU_TAB = {TraCuuHoaDon.TrangThai.CHO_THANH_TOAN,
         TraCuuHoaDon.TrangThai.DA_THANH_TOAN, TraCuuHoaDon.TrangThai.TAT_CA};
+    /**
+     * Số hóa đơn mỗi trang.
+     */
+    static final int SO_DONG_MOI_TRANG = 8;
     static final int COT_MA = 0, COT_KHACH = 1, COT_MA_KHACH = 2, COT_NGAY_LAP = 3, COT_GIO_LAP = 4, COT_TONG = 5,
             COT_TRANG_THAI = 6, COT_THAO_TAC = 7;
     static final String LINK_XEM = "linkXem";
@@ -86,14 +133,18 @@ public class PnlDanhSachHoaDon extends JPanel {
     private final Supplier<LocalDate> homNay;
 
     // --- Tab, bộ lọc ---
-    private final JButton[] btnTab = new JButton[THU_TU_TAB.length];
     final JTextField txtTimKiem = new JTextField();
     final JDateChooser dcTuNgay = new JDateChooser();
     final JDateChooser dcDenNgay = new JDateChooser();
     final JComboBox<TraCuuHoaDon.TrangThai> cboTrangThai = new JComboBox<>(THU_TU_TAB);
+    final JButton btnTruoc = PnlTongQuanQuanLy.button("‹ Trước", null, false);
+    final JButton btnSau = PnlTongQuanQuanLy.button("Sau ›", null, false);
+    final JPanel pnlSoTrang = new JPanel(new FlowLayout(FlowLayout.CENTER, 4, 0));
     final JButton btnLoc = PnlTongQuanQuanLy.button("Lọc", null, false);
-    /** Gõ xong 300 ms mới tìm, tránh gọi DB theo từng phím. */
-    private final Timer hoanTimKiem = new Timer(300, e -> lamMoiDuLieu());
+    /**
+     * Gõ xong 300 ms mới tìm, tránh gọi DB theo từng phím.
+     */
+    private final Timer hoanTimKiem = new Timer(300, e -> locLai());
 
     // --- Bảng + dòng cuối ---
     final DefaultTableModel model = new DefaultTableModel(new String[]{
@@ -109,22 +160,30 @@ public class PnlDanhSachHoaDon extends JPanel {
     final JLabel lblTong = new JLabel("0 ₫");
 
     // --- Dữ liệu ---
-    /** Kết quả lần tìm gần nhất (mọi trạng thái). */
-    private List<TraCuuHoaDon.Dong> tatCa = List.of();
-    /** Các dòng đang hiện trên bảng (theo tab), cùng thứ tự với các dòng của bảng. */
+    /**
+     * Các dòng đang hiện trên bảng (trang hiện tại), cùng thứ tự với các dòng
+     * của bảng.
+     */
     private List<TraCuuHoaDon.Dong> dangHien = List.of();
-    private TraCuuHoaDon.TrangThai tabDangChon = TraCuuHoaDon.TrangThai.CHO_THANH_TOAN;
-    private SwingWorker<List<TraCuuHoaDon.Dong>, Void> worker;
-    /** Đang đổi bộ lọc bằng code (đồng bộ tab ↔ dropdown) thì không kích hoạt sự kiện. */
-    private boolean dangDongBo;
+    private TraCuuHoaDon.Trang ketQua = new TraCuuHoaDon.Trang(List.of(), 0, 1, 0, BigDecimal.ZERO);
+    /**
+     * Trang cần tải (đếm từ 0).
+     */
+    private int trang;
+    private SwingWorker<TraCuuHoaDon.Trang, Void> worker;
 
-    /** Dùng DAO thật; "Xem" mở DlgChiTietHoaDon, "Thu tiền" mở hộp thanh toán của Bảo. */
+    /**
+     * Dựng danh sách hóa đơn với DAO thật.
+     */
     public PnlDanhSachHoaDon() {
         this(new TraCuuHoaDon(), null,
                 PnlDanhSachHoaDon::moThanhToan,
                 LocalDate::now);
     }
 
+    /**
+     * Mở hộp thanh toán cho hóa đơn rồi gọi tải lại.
+     */
     private static void moThanhToan(Component cha, HoaDon hd, Runnable sau) {
         cha.setEnabled(false);
         new SwingWorker<HoaDon, Void>() {
@@ -153,7 +212,7 @@ public class PnlDanhSachHoaDon extends JPanel {
     }
 
     /**
-     * @param xem     null = mở hộp thoại chi tiết thật; test truyền hàm giả
+     * @param xem null = mở hộp thoại chi tiết thật; test truyền hàm giả
      * @param thuTien null = không cho thu tiền (chỉ tra cứu)
      */
     PnlDanhSachHoaDon(TraCuuHoaDon traCuu, Consumer<HoaDon> xem, ThuTien thuTien, Supplier<LocalDate> homNay) {
@@ -169,15 +228,15 @@ public class PnlDanhSachHoaDon extends JPanel {
     }
 
     // ===================== Dựng giao diện =====================
-
+    /**
+     * Dựng thẻ chứa các khối của trang.
+     */
     private JPanel taoThe() {
         SurfacePanel the = new SurfacePanel(new BorderLayout(0, 14));
         the.setBorder(new EmptyBorder(16, 20, 16, 20));
         JPanel tren = new JPanel();
         tren.setOpaque(false);
         tren.setLayout(new BoxLayout(tren, BoxLayout.Y_AXIS));
-        tren.add(taoHangTab());
-        tren.add(Box.createVerticalStrut(14));
         tren.add(taoThanhTimKiem());
         the.add(tren, BorderLayout.NORTH);
         the.add(taoBang(), BorderLayout.CENTER);
@@ -185,32 +244,9 @@ public class PnlDanhSachHoaDon extends JPanel {
         return the;
     }
 
-    /** Hàng tab có đường kẻ mảnh bên dưới; tab đang chọn gạch chân teal như ảnh. */
-    private JPanel taoHangTab() {
-        JPanel tabs = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-        tabs.setOpaque(false);
-        tabs.setAlignmentX(LEFT_ALIGNMENT);
-        tabs.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, BORDER));
-        String[] ten = {"tabChoThanhToan", "tabDaThanhToan", "tabTatCa"};
-        for (int i = 0; i < THU_TU_TAB.length; i++) {
-            TraCuuHoaDon.TrangThai tab = THU_TU_TAB[i];
-            JButton btn = new JButton(tab.ten());
-            btn.setName(ten[i]);
-            btn.setContentAreaFilled(false);
-            btn.setFocusPainted(false);
-            btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-            btn.addActionListener(e -> chonTab(tab));
-            btnTab[i] = btn;
-            if (i > 0) {
-                tabs.add(Box.createHorizontalStrut(24));
-            }
-            tabs.add(btn);
-        }
-        veTab();
-        return tabs;
-    }
-
-    /** Thanh tìm kiếm phía trên bảng: ô từ khóa → khoảng ngày → trạng thái → Lọc. */
+    /**
+     * Dựng thanh tìm kiếm phía trên bảng.
+     */
     private JPanel taoThanhTimKiem() {
         JPanel hang = new JPanel(new BorderLayout(10, 0));
         hang.setOpaque(false);
@@ -234,6 +270,12 @@ public class PnlDanhSachHoaDon extends JPanel {
         cboTrangThai.setPreferredSize(new Dimension(170, 38));
         btnLoc.setName("locHoaDon");
         btnLoc.setPreferredSize(new Dimension(80, 38));
+        btnTruoc.setName("trangTruoc");
+        btnSau.setName("trangSau");
+        pnlSoTrang.setName("soTrang");
+        pnlSoTrang.setOpaque(false);
+        btnTruoc.setPreferredSize(new Dimension(84, 32));
+        btnSau.setPreferredSize(new Dimension(84, 32));
         btnLoc.setToolTipText("Tìm lại theo từ khóa và khoảng ngày (Enter trong ô tìm cũng được).");
         phai.add(dcTuNgay);
         phai.add(gach);
@@ -244,6 +286,9 @@ public class PnlDanhSachHoaDon extends JPanel {
         return hang;
     }
 
+    /**
+     * Thiết lập ô chọn ngày.
+     */
     private void cauHinhNgay(JDateChooser dc, String ten, String goiY, LocalDate ngay) {
         dc.setName(ten);
         dc.setLocale(Locale.forLanguageTag("vi-VN"));
@@ -254,6 +299,9 @@ public class PnlDanhSachHoaDon extends JPanel {
         dc.setDate(sangDate(ngay));
     }
 
+    /**
+     * Dựng bảng hóa đơn.
+     */
     private JScrollPane taoBang() {
         tblHoaDon.setName("bangHoaDon");
         tblHoaDon.setFont(font(13));
@@ -302,6 +350,9 @@ public class PnlDanhSachHoaDon extends JPanel {
         return cuon;
     }
 
+    /**
+     * Dựng dòng tổng tiền và phân trang.
+     */
     private JPanel taoDongCuoi() {
         JPanel dong = new JPanel(new BorderLayout(12, 0));
         dong.setOpaque(false);
@@ -309,6 +360,12 @@ public class PnlDanhSachHoaDon extends JPanel {
         lblHienThi.setFont(font(12));
         lblHienThi.setForeground(MUTED);
         dong.add(lblHienThi, BorderLayout.WEST);
+        JPanel phanTrang = new JPanel(new FlowLayout(FlowLayout.CENTER, 6, 0));
+        phanTrang.setOpaque(false);
+        phanTrang.add(btnTruoc);
+        phanTrang.add(pnlSoTrang);
+        phanTrang.add(btnSau);
+        dong.add(phanTrang, BorderLayout.CENTER);
         JPanel tong = new JPanel(new FlowLayout(FlowLayout.RIGHT, 14, 0));
         tong.setOpaque(false);
         lblTenTong.setName("tenTong");
@@ -324,10 +381,12 @@ public class PnlDanhSachHoaDon extends JPanel {
     }
 
     // ===================== Sự kiện =====================
-
+    /**
+     * Gắn sự kiện cho các thành phần.
+     */
     private void ganSuKien() {
         hoanTimKiem.setRepeats(false);
-        txtTimKiem.addActionListener(e -> lamMoiDuLieu()); // Enter: tìm ngay
+        txtTimKiem.addActionListener(e -> locLai()); // Enter: tìm ngay
         txtTimKiem.getDocument().addDocumentListener(new DocumentListener() {
             @Override
             public void insertUpdate(DocumentEvent e) {
@@ -344,15 +403,13 @@ public class PnlDanhSachHoaDon extends JPanel {
                 hoanTimKiem.restart();
             }
         });
-        btnLoc.addActionListener(e -> lamMoiDuLieu());
+        btnLoc.addActionListener(e -> locLai());
+        btnTruoc.addActionListener(e -> chuyenTrang(trang - 1));
+        btnSau.addActionListener(e -> chuyenTrang(trang + 1));
         // Đổi ngày cũng tìm lại (ô ngày phát sự kiện "date" mỗi khi chọn trên lịch).
-        dcTuNgay.addPropertyChangeListener("date", e -> lamMoiDuLieu());
-        dcDenNgay.addPropertyChangeListener("date", e -> lamMoiDuLieu());
-        cboTrangThai.addActionListener(e -> {
-            if (!dangDongBo && cboTrangThai.getSelectedItem() instanceof TraCuuHoaDon.TrangThai tt) {
-                chonTab(tt);
-            }
-        });
+        dcTuNgay.addPropertyChangeListener("date", e -> locLai());
+        dcDenNgay.addPropertyChangeListener("date", e -> locLai());
+        cboTrangThai.addActionListener(e -> locLai());
         tblHoaDon.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
@@ -399,8 +456,27 @@ public class PnlDanhSachHoaDon extends JPanel {
     }
 
     // ===================== Tải dữ liệu =====================
+    /**
+     * Đổi bộ lọc hoặc từ khóa: về trang đầu rồi tải lại.
+     */
+    private void locLai() {
+        trang = 0;
+        lamMoiDuLieu();
+    }
 
-    /** Tìm lại theo từ khóa + khoảng ngày (chạy nền); Bảo gọi hàm này để làm mới sau khi thu tiền. */
+    /**
+     * Chuyển sang trang số đã chọn.
+     */
+    private void chuyenTrang(int moi) {
+        if (moi >= 0 && moi < ketQua.soTrang()) {
+            trang = moi;
+            lamMoiDuLieu();
+        }
+    }
+
+    /**
+     * Tải lại trang hiện tại theo bộ lọc, chạy nền.
+     */
     public void lamMoiDuLieu() {
         if (!SwingUtilities.isEventDispatchThread()) {
             SwingUtilities.invokeLater(this::lamMoiDuLieu);
@@ -413,10 +489,13 @@ public class PnlDanhSachHoaDon extends JPanel {
         String tuKhoa = txtTimKiem.getText();
         LocalDate tu = sangLocalDate(dcTuNgay.getDate());
         LocalDate den = sangLocalDate(dcDenNgay.getDate());
+        TraCuuHoaDon.TrangThai tt = cboTrangThai.getSelectedItem() instanceof TraCuuHoaDon.TrangThai x
+                ? x : TraCuuHoaDon.TrangThai.TAT_CA;
+        int trangCan = trang;
         try {
             TraCuuHoaDon.kiemTraKhoangNgay(tu, den); // báo ngay, không cần gọi DB
         } catch (BusinessException ex) {
-            tatCa = List.of();
+            ketQua = new TraCuuHoaDon.Trang(List.of(), 0, 1, 0, BigDecimal.ZERO);
             hienThi();
             baoLoi(ex.getMessage());
             return;
@@ -426,9 +505,8 @@ public class PnlDanhSachHoaDon extends JPanel {
         lblHienThi.setText("Đang tải danh sách hóa đơn...");
         worker = new SwingWorker<>() {
             @Override
-            protected List<TraCuuHoaDon.Dong> doInBackground() {
-                // Lấy mọi trạng thái một lần để đếm cả 3 tab.
-                return List.copyOf(traCuu.tim(tuKhoa, TraCuuHoaDon.TrangThai.TAT_CA, tu, den));
+            protected TraCuuHoaDon.Trang doInBackground() {
+                return traCuu.timTrang(tuKhoa, tt, tu, den, trangCan, SO_DONG_MOI_TRANG);
             }
 
             @Override
@@ -437,11 +515,12 @@ public class PnlDanhSachHoaDon extends JPanel {
                     return;
                 }
                 try {
-                    tatCa = get();
+                    ketQua = get();
+                    trang = ketQua.trang();
                     hienThi();
                 } catch (ExecutionException ex) {
                     Throwable cause = ex.getCause();
-                    tatCa = List.of();
+                    ketQua = new TraCuuHoaDon.Trang(List.of(), 0, 1, 0, BigDecimal.ZERO);
                     hienThi();
                     if (cause instanceof BusinessException) {
                         baoLoi(cause.getMessage());
@@ -460,16 +539,11 @@ public class PnlDanhSachHoaDon extends JPanel {
         worker.execute();
     }
 
-    /** Lọc {@link #tatCa} theo tab đang chọn rồi đổ lên bảng, cập nhật số đếm và dòng tổng. */
+    /**
+     * Đổ trang hiện tại lên bảng và cập nhật dòng tổng.
+     */
     private void hienThi() {
-        List<TraCuuHoaDon.Dong> theoTab = new ArrayList<>();
-        for (TraCuuHoaDon.Dong d : tatCa) {
-            if (khopTab(tabDangChon, d.hoaDon())) {
-                theoTab.add(d);
-            }
-        }
-        dangHien = theoTab;
-        BigDecimal tong = HoaDonDAO.tinhTongDanhSach(theoTab.stream().map(TraCuuHoaDon.Dong::tongThanhToan));
+        dangHien = ketQua.dong();
         tblHoaDon.clearSelection();
         model.setRowCount(0);
         for (TraCuuHoaDon.Dong d : dangHien) {
@@ -480,62 +554,57 @@ public class PnlDanhSachHoaDon extends JPanel {
                 hd.getNgayLap() == null ? "—" : hd.getNgayLap().format(CELL_GIO), tien(d.tongThanhToan()),
                 TraCuuHoaDon.tenTrangThai(hd), hd.isTrangThai() ? "Xem · In hóa đơn" : "Xem · Thanh toán"});
         }
-        veTab();
+        vePhanTrang();
         lblHienThi.setForeground(MUTED);
         lblHienThi.setText(dangHien.isEmpty() ? "Không tìm thấy hóa đơn phù hợp."
-                : "Hiển thị " + dangHien.size() + "/" + dangHien.size() + " hóa đơn · Đơn vị: VNĐ");
-        lblTenTong.setText(switch (tabDangChon) {
-            case CHO_THANH_TOAN -> "Tổng cần thanh toán";
-            case DA_THANH_TOAN -> "Tổng đã thu";
-            case TAT_CA -> "Tổng giá trị hóa đơn";
+                : "Hiển thị " + dangHien.size() + "/" + ketQua.tongSo() + " hóa đơn · Trang "
+                + (ketQua.trang() + 1) + "/" + ketQua.soTrang() + " · Đơn vị: VNĐ");
+        lblTenTong.setText(switch (cboTrangThai.getSelectedItem() instanceof TraCuuHoaDon.TrangThai x
+                ? x : TraCuuHoaDon.TrangThai.TAT_CA) {
+            case CHO_THANH_TOAN ->
+                "Tổng cần thanh toán";
+            case DA_THANH_TOAN ->
+                "Tổng đã thu";
+            case TAT_CA ->
+                "Tổng giá trị hóa đơn";
         });
-        lblTong.setText(tien(tong));
+        lblTong.setText(tien(ketQua.tongTien()));
     }
 
+    /**
+     * Dựng các nút số trang.
+     */
+    private void vePhanTrang() {
+        int hienTai = ketQua.trang();
+        int tong = ketQua.soTrang();
+        btnTruoc.setEnabled(hienTai > 0);
+        btnSau.setEnabled(hienTai < tong - 1);
+        pnlSoTrang.removeAll();
+        int dau = Math.max(0, Math.min(hienTai - 2, tong - 5));
+        for (int i = dau; i < Math.min(tong, dau + 5); i++) {
+            final int so = i;
+            JButton b = PnlTongQuanQuanLy.button(String.valueOf(i + 1), null, i == hienTai);
+            b.setName("trang" + (i + 1));
+            b.setPreferredSize(new Dimension(36, 32));
+            b.addActionListener(e -> chuyenTrang(so));
+            pnlSoTrang.add(b);
+        }
+        pnlSoTrang.revalidate();
+        pnlSoTrang.repaint();
+    }
+
+    /**
+     * Hiện thông báo lỗi.
+     */
     private void baoLoi(String thongBao) {
         lblHienThi.setForeground(DO);
         lblHienThi.setText(thongBao);
     }
 
-    private static boolean khopTab(TraCuuHoaDon.TrangThai tab, HoaDon hd) {
-        return tab.daTra() == null || tab.daTra() == hd.isTrangThai();
-    }
-
-    // ===================== Tab ↔ dropdown trạng thái =====================
-
-    private void chonTab(TraCuuHoaDon.TrangThai tab) {
-        tabDangChon = tab;
-        dangDongBo = true;
-        try {
-            cboTrangThai.setSelectedItem(tab); // dropdown luôn khớp tab
-        } finally {
-            dangDongBo = false;
-        }
-        hienThi(); // chỉ lọc lại trên máy
-    }
-
-    /** Chữ tab kèm số đếm; tab chọn chữ đậm teal và gạch chân 2px. */
-    private void veTab() {
-        for (int i = 0; i < THU_TU_TAB.length; i++) {
-            JButton btn = btnTab[i];
-            if (btn == null) {
-                return; // đang dựng giao diện
-            }
-            TraCuuHoaDon.TrangThai tab = THU_TU_TAB[i];
-            long dem = tatCa.stream().filter(d -> khopTab(tab, d.hoaDon())).count();
-            boolean chon = tab == tabDangChon;
-            btn.setText(tab.ten() + " (" + dem + ")");
-            btn.setFont(chon ? bold(13) : font(13));
-            btn.setForeground(chon ? TEAL : MUTED);
-            btn.setBorder(BorderFactory.createCompoundBorder(
-                    BorderFactory.createMatteBorder(0, 0, 2, 0, chon ? TEAL : new Color(0, 0, 0, 0)),
-                    new EmptyBorder(8, 2, 8, 2)));
-        }
-    }
-
     // ===================== Thao tác Xem / Thu tiền =====================
-
-    /** Tên link dưới con trỏ ở cột THAO TÁC, null nếu không trúng link. */
+    /**
+     * Tìm link thao tác dưới con trỏ ở cột thao tác.
+     */
     String linkTaiDiem(Point diem) {
         int row = tblHoaDon.rowAtPoint(diem);
         int cot = tblHoaDon.columnAtPoint(diem);
@@ -551,7 +620,9 @@ public class PnlDanhSachHoaDon extends JPanel {
         return LINK_XEM.equals(ten) || LINK_THU_TIEN.equals(ten) || LINK_IN.equals(ten) ? ten : null;
     }
 
-    /** "Xem" mở chi tiết; "Thu tiền" (chỉ hóa đơn chưa thanh toán) mở hộp thanh toán, thu xong tải lại. */
+    /**
+     * Chạy thao tác Xem hoặc Thu tiền.
+     */
     void chayThaoTac(String link, HoaDon hd) {
         if (hd == null) {
             return;
@@ -565,7 +636,9 @@ public class PnlDanhSachHoaDon extends JPanel {
         }
     }
 
-    /** Mở hộp thoại chi tiết hóa đơn (test thay bằng hàm giả qua tham số {@code xem}). */
+    /**
+     * Mở hộp thoại chi tiết hóa đơn.
+     */
     private void moChiTiet(HoaDon hd) {
         if (xem == null) {
             new DlgChiTietHoaDon(SwingUtilities.getWindowAncestor(this), hd.getMaHD()).setVisible(true);
@@ -575,22 +648,33 @@ public class PnlDanhSachHoaDon extends JPanel {
     }
 
     // ===================== Hiển thị =====================
-
+    /**
+     * Định dạng số tiền.
+     */
     static String tien(BigDecimal soTien) {
         DecimalFormat f = new DecimalFormat("#,##0", DecimalFormatSymbols.getInstance(Locale.of("vi", "VN")));
         return f.format(soTien == null ? BigDecimal.ZERO : soTien) + " ₫";
     }
 
+    /**
+     * Đổi ngày sang kiểu Date.
+     */
     private static Date sangDate(LocalDate ngay) {
         return ngay == null ? null : Date.from(ngay.atStartOfDay(ZoneId.systemDefault()).toInstant());
     }
 
+    /**
+     * Đổi Date sang LocalDate.
+     */
     private static LocalDate sangLocalDate(Date ngay) {
         return ngay == null ? null : ngay.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
     }
 
-    /** Nhãn trạng thái bo góc: vàng "Chờ thanh toán", xanh "Đã thanh toán" (như ảnh). */
+    /**
+     * Hiển thị nhãn trạng thái hóa đơn trong bảng.
+     */
     private static final class NhanTrangThai extends JPanel implements TableCellRenderer {
+
         private final JLabel nhan = new JLabel() {
             @Override
             protected void paintComponent(Graphics g) {
@@ -622,8 +706,11 @@ public class PnlDanhSachHoaDon extends JPanel {
         }
     }
 
-    /** Ô thao tác: link "Xem" và (khi chưa thanh toán, có quyền thu) link "Thu tiền". */
+    /**
+     * Hiển thị các link thao tác trong bảng.
+     */
     private final class ThaoTac extends JPanel implements TableCellRenderer {
+
         private final JLabel lblXem = new JLabel("Xem");
         private final JLabel lblIn = new JLabel("In hóa đơn");
         private final JLabel lblThu = new JLabel("Thanh toán");

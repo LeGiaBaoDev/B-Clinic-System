@@ -39,7 +39,7 @@ class PnlLichCaNhanTest {
         });
         await(()->loaded.get()&&table().getRowCount()==1);
         SwingUtilities.invokeAndWait(()->{
-            assertEquals("Lịch của tôi",panel.getName());
+            assertEquals("Lịch trực",panel.getName());
             assertTrue(table().getValueAt(0,1).toString().contains(me.getNhanVien().getMaNV()));
             assertEquals("Nghỉ phép",table().getValueAt(0,5));
             assertFalse(table().isCellEditable(0,0));
@@ -94,10 +94,7 @@ class PnlLichCaNhanTest {
             chooser.setDate(java.util.Date.from(LocalDate.of(2027,1,1).atStartOfDay(ZoneId.systemDefault()).toInstant()));
             assertEquals("28/12/2026 – 03/01/2027",((JLabel)find(panel,"khoangNgayLich")).getText());
             assertEquals(2,table().getRowCount());
-            ((AbstractButton)find(panel,"xemThang")).doClick();
-            assertEquals("01/01/2027 – 31/01/2027",((JLabel)find(panel,"khoangNgayLich")).getText());
-            assertEquals(2,table().getRowCount());
-            ((AbstractButton)find(panel,"xemTuan")).doClick();
+            assertNull(find(panel,"xemThang"), "Lịch chỉ xem theo tuần");
             chooser.setDate(java.util.Date.from(LocalDate.of(2025,11,4).atStartOfDay(ZoneId.systemDefault()).toInstant()));
             assertEquals("03/11/2025 – 09/11/2025",((JLabel)find(panel,"khoangNgayLich")).getText());
             assertEquals(0,table().getRowCount());

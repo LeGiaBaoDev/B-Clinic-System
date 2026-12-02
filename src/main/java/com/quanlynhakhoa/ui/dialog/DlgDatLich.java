@@ -1,33 +1,11 @@
 package com.quanlynhakhoa.ui.dialog;
 
-import static com.quanlynhakhoa.ui.component.UiConstants.BACKGROUND;
-import static com.quanlynhakhoa.ui.component.UiConstants.BORDER;
-import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
-import static com.quanlynhakhoa.ui.component.UiConstants.TEAL;
-import static com.quanlynhakhoa.ui.component.UiConstants.TEXT;
-import static com.quanlynhakhoa.ui.component.UiConstants.bold;
-import static com.quanlynhakhoa.ui.component.UiConstants.font;
-
-import com.quanlynhakhoa.dao.DichVuDAO;
-import com.quanlynhakhoa.dao.KhachHangDAO;
-import com.quanlynhakhoa.dao.LichHenDAO;
-import com.quanlynhakhoa.dao.NhanVienDAO;
-import com.quanlynhakhoa.entity.DichVu;
-import com.quanlynhakhoa.ui.component.ThanhBen;
-import com.quanlynhakhoa.entity.KhachHang;
-import com.quanlynhakhoa.entity.LichHen;
-import com.quanlynhakhoa.entity.NhanVien;
-import com.quanlynhakhoa.entity.enums.TrangThaiLichHen;
-import com.quanlynhakhoa.exception.BusinessException;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
-import java.awt.Insets;
 import java.awt.Window;
 import java.awt.event.KeyEvent;
 import java.time.LocalDate;
@@ -37,12 +15,12 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.ResolverStyle;
 import java.util.ArrayList;
 import java.util.Date;
-import com.toedter.calendar.JDateChooser;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
+
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.DefaultListModel;
@@ -65,12 +43,40 @@ import javax.swing.border.EmptyBorder;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
+import com.quanlynhakhoa.dao.DichVuDAO;
+import com.quanlynhakhoa.dao.KhachHangDAO;
+import com.quanlynhakhoa.dao.LichHenDAO;
+import com.quanlynhakhoa.dao.NhanVienDAO;
+import com.quanlynhakhoa.entity.DichVu;
+import com.quanlynhakhoa.entity.KhachHang;
+import com.quanlynhakhoa.entity.LichHen;
+import com.quanlynhakhoa.entity.NhanVien;
+import com.quanlynhakhoa.entity.enums.TrangThaiLichHen;
+import com.quanlynhakhoa.exception.BusinessException;
+import com.quanlynhakhoa.ui.component.ThanhBen;
+import static com.quanlynhakhoa.ui.component.UiConstants.BACKGROUND;
+import static com.quanlynhakhoa.ui.component.UiConstants.BORDER;
+import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEAL;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEXT;
+import static com.quanlynhakhoa.ui.component.UiConstants.bold;
+import static com.quanlynhakhoa.ui.component.UiConstants.font;
+import com.toedter.calendar.JDateChooser;
+
+/**
+ * Hộp thoại đặt mới hoặc đổi lịch hẹn.
+ */
 public class DlgDatLich extends JDialog {
 
-    private enum CheDo { DAT_MOI, DOI_LICH }
+    /**
+     * Chế độ của form: đặt mới hoặc đổi lịch.
+     */
+    private enum CheDo {
+        DAT_MOI, DOI_LICH
+    }
 
-    private static final DateTimeFormatter NGAY =
-            DateTimeFormatter.ofPattern("dd/MM/uuuu").withResolverStyle(ResolverStyle.STRICT);
+    private static final DateTimeFormatter NGAY
+            = DateTimeFormatter.ofPattern("dd/MM/uuuu").withResolverStyle(ResolverStyle.STRICT);
     private static final DateTimeFormatter GIO = DateTimeFormatter.ofPattern("HH:mm");
     private static final Color DO = new Color(0xC0392B);
     private static final int SO_BENH_NHAN_TOI_DA = 200;
@@ -116,6 +122,9 @@ public class DlgDatLich extends JDialog {
     private SwingWorker<List<KhachHang>, Void> workerBenhNhan;
     private LichHen ketQua;
 
+    /**
+     * Tạo hộp thoại đặt hoặc đổi lịch hẹn.
+     */
     private DlgDatLich(Window owner, CheDo cheDo, LichHen lichCu, KhachHang khachChonSan,
             LocalDate ngayMacDinh) {
         super(owner, cheDo == CheDo.DAT_MOI ? "Đặt lịch hẹn" : "Dời lịch hẹn", ModalityType.APPLICATION_MODAL);
@@ -129,26 +138,34 @@ public class DlgDatLich extends JDialog {
         ThanhBen.gan(this, owner, RONG_THANH);
     }
 
-    
+    /**
+     * Mở form đặt lịch mới.
+     */
     public static LichHen datMoi(Window owner) {
         return datMoi(owner, null);
     }
 
-    
+    /**
+     * Mở form đặt lịch mới với bệnh nhân chọn sẵn.
+     */
     public static LichHen datMoi(Window owner, KhachHang khachChonSan) {
         DlgDatLich dlg = new DlgDatLich(owner, CheDo.DAT_MOI, null, khachChonSan, null);
         dlg.setVisible(true);
         return dlg.ketQua;
     }
 
-    /** Tiếp nhận khách đến trực tiếp: mở form đặt lịch mặc định hôm nay. */
+    /**
+     * Tiếp nhận khách đến trực tiếp: mở form đặt lịch mặc định hôm nay.
+     */
     public static LichHen datMoiHomNay(Window owner) {
         DlgDatLich dlg = new DlgDatLich(owner, CheDo.DAT_MOI, null, null, LocalDate.now());
         dlg.setVisible(true);
         return dlg.ketQua;
     }
 
-    
+    /**
+     * Mở form đổi lịch hẹn đã có.
+     */
     public static LichHen doiLich(Window owner, LichHen lich) {
         DlgDatLich dlg = new DlgDatLich(owner, CheDo.DOI_LICH, Objects.requireNonNull(lich), null, null);
         dlg.setVisible(true);
@@ -156,7 +173,9 @@ public class DlgDatLich extends JDialog {
     }
 
     // ---------------------------------------------------------------- giao diện
-
+    /**
+     * Dựng giao diện form.
+     */
     private void khoiTao() {
         JPanel root = new JPanel(new BorderLayout(0, 12));
         root.setBackground(BACKGROUND);
@@ -337,7 +356,10 @@ public class DlgDatLich extends JDialog {
         getRootPane().setDefaultButton(btnXacNhan);
     }
 
-    /** Một hàng form: nhãn trên, ô nhập dưới, luôn đúng chiều cao mong muốn (không bị nén). */
+    /**
+     * Một hàng form: nhãn trên, ô nhập dưới, luôn đúng chiều cao mong muốn
+     * (không bị nén).
+     */
     private void themDong(JPanel form, int dong, String nhan, Component truong) {
         JLabel lbl = new JLabel(nhan);
         lbl.setFont(font(12));
@@ -361,6 +383,9 @@ public class DlgDatLich extends JDialog {
         form.add(o);
     }
 
+    /**
+     * Điền sẵn dữ liệu ban đầu vào form.
+     */
     private void napBanDau() {
         if (cheDo == CheDo.DOI_LICH) {
             modelBenhNhan.addElement(lichCu.getKhachHang());
@@ -387,6 +412,9 @@ public class DlgDatLich extends JDialog {
         taiNhaSiVaDichVu();
     }
 
+    /**
+     * Nạp danh sách nha sĩ và dịch vụ.
+     */
     private void taiNhaSiVaDichVu() {
         datDangXuLy(true);
         xoaKhung();
@@ -398,7 +426,7 @@ public class DlgDatLich extends JDialog {
         new SwingWorker<Object[], Void>() {
             @Override
             protected Object[] doInBackground() {
-                return new Object[] {new DichVuDAO().timKiem("", true), new NhanVienDAO().layNhaSiDangHoatDong()};
+                return new Object[]{new DichVuDAO().timKiem("", true), new NhanVienDAO().layNhaSiDangHoatDong()};
             }
 
             @Override
@@ -436,7 +464,10 @@ public class DlgDatLich extends JDialog {
         }.execute();
     }
 
-    /** Lịch hẹn không còn chọn dịch vụ; dùng dịch vụ khám mặc định để tính khung giờ. */
+    /**
+     * Lịch hẹn không còn chọn dịch vụ; dùng dịch vụ khám mặc định để tính khung
+     * giờ.
+     */
     private void chonDichVuMacDinh() {
         if (cboDichVu.getItemCount() == 0) {
             return;
@@ -456,6 +487,9 @@ public class DlgDatLich extends JDialog {
         cboDichVu.setSelectedIndex(0);
     }
 
+    /**
+     * Chọn dịch vụ cho lịch hẹn.
+     */
     private void chonDichVu(DichVu dv) {
         for (int i = 0; i < cboDichVu.getItemCount(); i++) {
             if (cboDichVu.getItemAt(i).getMaDV().equals(dv.getMaDV())) {
@@ -467,6 +501,9 @@ public class DlgDatLich extends JDialog {
         cboDichVu.setSelectedItem(dv);
     }
 
+    /**
+     * Chọn nha sĩ cho lịch hẹn.
+     */
     private void chonNhaSi(NhanVien nv) {
         for (int i = 0; i < cboNhaSi.getItemCount(); i++) {
             if (cboNhaSi.getItemAt(i).getMaNV().equals(nv.getMaNV())) {
@@ -476,6 +513,9 @@ public class DlgDatLich extends JDialog {
         }
     }
 
+    /**
+     * Gắn sự kiện cho các ô và nút.
+     */
     private void addEvents() {
         btnLamMoi.addActionListener(e -> taiNhaSiVaDichVu());
         henGioTim.setRepeats(false);
@@ -535,17 +575,16 @@ public class DlgDatLich extends JDialog {
     }
 
     // ---------------------------------------------------------------- bước 1: bệnh nhân
-
     /**
-     * Tải danh sách bệnh nhân vào ô chọn: từ khóa rỗng thì hiện tất cả (tối đa 200), có từ khóa thì lọc.
-     * Chạy ngay khi mở form và tự chạy lại khi gõ, nên không cần bấm "Tìm".
+     * Tạo chữ mô tả một bệnh nhân trong danh sách.
      */
-    /** Đang gõ thì lọc; ô trống thì thu danh sách lại, chỉ nạp tất cả khi bấm "Chọn bệnh nhân cũ". */
     private static String nhanKhach(KhachHang k) {
         return k.getMaKH() + " - " + k.getTenKH() + " - " + k.getSdt();
     }
 
-    /** Bấm chọn một dòng: thu danh sách, điền thông tin người đó vào ô tìm. */
+    /**
+     * Bấm chọn một dòng: thu danh sách, điền thông tin người đó vào ô tìm.
+     */
     private void chonXong() {
         KhachHang k = lstBenhNhan.getSelectedValue();
         if (k == null) {
@@ -556,6 +595,9 @@ public class DlgDatLich extends JDialog {
         capNhatDanhSachBenhNhan(false);
     }
 
+    /**
+     * Tự tìm bệnh nhân khi gõ; ô trống thì thu danh sách lại.
+     */
     private void tuDongTim() {
         KhachHang chon = lstBenhNhan.getSelectedValue();
         if (chon != null && txtTimBenhNhan.getText().equals(nhanKhach(chon))) {
@@ -569,7 +611,9 @@ public class DlgDatLich extends JDialog {
         }
     }
 
-    /** Nút "Huỷ": ẩn danh sách và bỏ bệnh nhân đang chọn. */
+    /**
+     * Nút "Huỷ": ẩn danh sách và bỏ bệnh nhân đang chọn.
+     */
     private void huyChonBenhNhan() {
         if (workerBenhNhan != null) {
             workerBenhNhan.cancel(true);
@@ -580,6 +624,9 @@ public class DlgDatLich extends JDialog {
         capNhatDanhSachBenhNhan(false);
     }
 
+    /**
+     * Tải bệnh nhân vào ô chọn: rỗng thì hiện tối đa 200, có từ khóa thì lọc.
+     */
     private void timBenhNhan() {
         if (cheDo != CheDo.DAT_MOI) {
             return;
@@ -629,7 +676,9 @@ public class DlgDatLich extends JDialog {
         workerBenhNhan.execute();
     }
 
-    /** Danh sách xổ ngay dưới ô tìm: tối đa 8 dòng, nhiều hơn thì cuộn. */
+    /**
+     * Danh sách xổ ngay dưới ô tìm: tối đa 8 dòng, nhiều hơn thì cuộn.
+     */
     private void capNhatDanhSachBenhNhan(boolean hien) {
         int dong = Math.min(modelBenhNhan.size(), 8);
         scrBenhNhan.setVisible(hien && dong > 0);
@@ -647,6 +696,9 @@ public class DlgDatLich extends JDialog {
         getContentPane().repaint();
     }
 
+    /**
+     * Mở form thêm bệnh nhân mới và chọn luôn.
+     */
     private void themKhachMoi() {
         KhachHang kh = DlgKhachHang.themMoi(this);
         if (kh != null) {
@@ -660,7 +712,9 @@ public class DlgDatLich extends JDialog {
     }
 
     // ---------------------------------------------------------------- bước 2: khung giờ trống
-
+    /**
+     * Tìm các khung giờ còn trống.
+     */
     private void timKhung() {
         KhachHang kh = lstBenhNhan.getSelectedValue();
         DichVu dv = (DichVu) cboDichVu.getSelectedItem();
@@ -708,7 +762,7 @@ public class DlgDatLich extends JDialog {
                     }
                     dem.merge(l.getNhaSi().getMaNV(), 1L, Long::sum);
                 }
-                return new Object[] {theoKhung, huy, dem};
+                return new Object[]{theoKhung, huy, dem};
             }
 
             @Override
@@ -716,8 +770,8 @@ public class DlgDatLich extends JDialog {
             protected void done() {
                 try {
                     Object[] kq = get();
-                    Map<LocalDateTime, List<NhanVien>> theoKhung =
-                            (Map<LocalDateTime, List<NhanVien>>) kq[0];
+                    Map<LocalDateTime, List<NhanVien>> theoKhung
+                            = (Map<LocalDateTime, List<NhanVien>>) kq[0];
                     int huy = (Integer) kq[1];
                     soLichNhaSi.clear();
                     soLichNhaSi.putAll((Map<String, Long>) kq[2]);
@@ -748,7 +802,9 @@ public class DlgDatLich extends JDialog {
         }.execute();
     }
 
-    /** Sau khi chọn khung giờ, chỉ hiện các nha sĩ còn trống đúng khung đó. */
+    /**
+     * Sau khi chọn khung giờ, chỉ hiện các nha sĩ còn trống đúng khung đó.
+     */
     private void capNhatNhaSiTheoKhung() {
         LocalDateTime gio = lstKhung.getSelectedValue();
         cboNhaSi.removeAllItems();
@@ -767,6 +823,9 @@ public class DlgDatLich extends JDialog {
         }
     }
 
+    /**
+     * Bỏ khung giờ đã chọn.
+     */
     private void xoaKhung() {
         modelKhung.clear();
         nhaSiTheoKhung.clear();
@@ -776,7 +835,9 @@ public class DlgDatLich extends JDialog {
     }
 
     // ---------------------------------------------------------------- bước 3: xác nhận
-
+    /**
+     * Kiểm tra và lưu lịch hẹn.
+     */
     private void xacNhan() {
         LocalDateTime gio = lstKhung.getSelectedValue();
         if (gio == null) {
@@ -845,8 +906,10 @@ public class DlgDatLich extends JDialog {
     }
 
     // ---------------------------------------------------------------- dùng chung
-
-    /** Ghép các triệu chứng đã tích thành một chuỗi ghi chú; "Khác" kèm phần bệnh nhân tự nhập. */
+    /**
+     * Ghép các triệu chứng đã tích thành một chuỗi ghi chú; "Khác" kèm phần
+     * bệnh nhân tự nhập.
+     */
     private String ghiChuTrieuChung() {
         List<String> ds = new ArrayList<>();
         for (javax.swing.JCheckBox chk : chkTrieuChung) {
@@ -861,11 +924,17 @@ public class DlgDatLich extends JDialog {
         return ds.isEmpty() ? null : String.join("; ", ds);
     }
 
+    /**
+     * Báo thiếu thông tin và đưa con trỏ về ô đó.
+     */
     private void baoThieu(String noiDung, JComponent truong) {
         JOptionPane.showMessageDialog(this, noiDung, "Dữ liệu chưa hợp lệ", JOptionPane.WARNING_MESSAGE);
         SwingUtilities.invokeLater(truong::requestFocusInWindow);
     }
 
+    /**
+     * Khóa hoặc mở các nút khi đang xử lý.
+     */
     private void datDangXuLy(boolean dang) {
         btnXacNhan.setEnabled(!dang);
         btnTimKhung.setEnabled(!dang);

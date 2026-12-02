@@ -1,12 +1,5 @@
 package com.quanlynhakhoa.ui.panel;
 
-import com.quanlynhakhoa.dao.HoaDonDAO;
-import com.quanlynhakhoa.entity.HoaDon;
-import com.quanlynhakhoa.entity.HoSoBenhAn;
-import com.quanlynhakhoa.entity.KhachHang;
-import com.quanlynhakhoa.entity.LichHen;
-import com.quanlynhakhoa.entity.PhieuKham;
-import com.quanlynhakhoa.exception.BusinessException;
 import java.math.BigDecimal;
 import java.text.Normalizer;
 import java.time.LocalDate;
@@ -16,11 +9,20 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.function.Function;
 
+import com.quanlynhakhoa.dao.HoaDonDAO;
+import com.quanlynhakhoa.entity.HoSoBenhAn;
+import com.quanlynhakhoa.entity.HoaDon;
+import com.quanlynhakhoa.entity.KhachHang;
+import com.quanlynhakhoa.entity.LichHen;
+import com.quanlynhakhoa.entity.PhieuKham;
+import com.quanlynhakhoa.exception.BusinessException;
+
 /**
- * Bộ lọc tra cứu hóa đơn dùng chung cho trang "Hóa đơn" (trang do Bảo quản lý gắn vào).
- * Không có giao diện, không viết SQL: chỉ gọi API đọc của {@link HoaDonDAO} rồi lọc thêm trên máy.
+ * Bộ lọc tra cứu hóa đơn dùng chung cho trang "Hóa đơn". Không có giao diện,
+ * không viết SQL: chỉ gọi API đọc của {@link HoaDonDAO} rồi lọc thêm trên máy.
  *
- * <p>Cách dùng trong trang (chạy trong SwingWorker vì có truy vấn DB):</p>
+ * <p>
+ * Cách dùng trong trang (chạy trong SwingWorker vì có truy vấn DB):</p>
  * <pre>
  * TraCuuHoaDon traCuu = new TraCuuHoaDon();
  * List&lt;TraCuuHoaDon.Dong&gt; ketQua = traCuu.tim(txtTimKiem.getText(), TraCuuHoaDon.TrangThai.TAT_CA, tuNgay, denNgay);
@@ -28,12 +30,17 @@ import java.util.function.Function;
  * // nút "Xem": new DlgChiTietHoaDon(SwingUtilities.getWindowAncestor(this), maHD).setVisible(true);
  * </pre>
  *
- * <p>DAO tải dữ liệu danh sách và tổng tiền bằng một truy vấn theo khoảng ngày/trạng thái.
- * Lọc thêm mã, tên và số điện thoại trên kết quả, không truy vấn lại từng hóa đơn.</p>
+ * <p>
+ * DAO tải dữ liệu danh sách và tổng tiền bằng một truy vấn theo khoảng
+ * ngày/trạng thái. Lọc thêm mã, tên và số điện thoại trên kết quả, không truy
+ * vấn lại từng hóa đơn.</p>
  */
 public final class TraCuuHoaDon {
 
-    /** Bộ lọc trạng thái; {@code daTra} là giá trị gửi cho HoaDonDAO (null = không lọc). */
+    /**
+     * Bộ lọc trạng thái; {@code daTra} là giá trị gửi cho HoaDonDAO (null =
+     * không lọc).
+     */
     public enum TrangThai {
         TAT_CA("Tất cả", null),
         CHO_THANH_TOAN("Chờ thanh toán", Boolean.FALSE),
@@ -47,10 +54,16 @@ public final class TraCuuHoaDon {
             this.daTra = daTra;
         }
 
+        /**
+         * Lấy tên hiển thị của trạng thái.
+         */
         public String ten() {
             return ten;
         }
 
+        /**
+         * Lấy cờ đã thanh toán gửi cho DAO.
+         */
         public Boolean daTra() {
             return daTra;
         }
@@ -61,30 +74,44 @@ public final class TraCuuHoaDon {
         }
     }
 
-    /** Một dòng kết quả: hóa đơn, khách hàng (có thể null nếu dữ liệu thiếu), tổng phải thanh toán. */
+    /**
+     * Một dòng kết quả: hóa đơn, khách hàng (có thể null nếu dữ liệu thiếu),
+     * tổng phải thanh toán.
+     */
     public record Dong(HoaDon hoaDon, KhachHang khachHang, BigDecimal tongThanhToan) {
+
     }
 
-    /** Hàm đọc của DAO; tách ra để test không cần DB. */
+    /**
+     * Hàm đọc của DAO; tách ra để test không cần DB.
+     */
     @FunctionalInterface
     interface TimTheoNgay {
+
         List<HoaDon> tim(LocalDate tu, LocalDate den, Boolean daTra);
     }
 
-    /** Số ngày mặc định của bộ lọc khoảng ngày (tính cả hôm nay). */
+    /**
+     * Số ngày mặc định của bộ lọc khoảng ngày (tính cả hôm nay).
+     */
     public static final int SO_NGAY_MAC_DINH = 30;
 
     private final TimTheoNgay timTheoNgay;
     private final Function<String, BigDecimal> tinhTongTien;
     private final HoaDonDAO danhSachDAO;
 
-    /** Dùng DAO thật của Bảo. */
+    /**
+     * Tạo bộ tra cứu dùng DAO thật.
+     */
     public TraCuuHoaDon() {
         danhSachDAO = new HoaDonDAO();
         timTheoNgay = null;
         tinhTongTien = null;
     }
 
+    /**
+     * Tạo bộ tra cứu với nguồn dữ liệu giả cho test.
+     */
     TraCuuHoaDon(TimTheoNgay timTheoNgay, Function<String, BigDecimal> tinhTongTien) {
         danhSachDAO = null;
         this.timTheoNgay = Objects.requireNonNull(timTheoNgay);
@@ -92,14 +119,8 @@ public final class TraCuuHoaDon {
     }
 
     /**
-     * Tìm hóa đơn theo từ khóa (mã hóa đơn, tên hoặc SĐT khách), trạng thái và khoảng ngày lập.
-     * Kết quả giữ thứ tự của DAO (mới lập trước). Chỉ Quản lý, Lễ tân gọi được (DAO kiểm tra quyền).
-     *
-     * @param tuKhoa  rỗng/null = không lọc từ khóa
-     * @param tu      ngày lập từ (tính cả ngày này)
-     * @param den     ngày lập đến (tính cả ngày này)
-     * @return danh sách rỗng nếu không có hóa đơn phù hợp (trang hiện "Không tìm thấy hóa đơn phù hợp")
-     * @throws BusinessException khoảng ngày sai, không có quyền
+     * Tìm hóa đơn theo từ khóa, trạng thái và khoảng ngày lập; DAO kiểm tra
+     * quyền.
      */
     public List<Dong> tim(String tuKhoa, TrangThai trangThai, LocalDate tu, LocalDate den) {
         kiemTraKhoangNgay(tu, den);
@@ -115,14 +136,46 @@ public final class TraCuuHoaDon {
         }
         for (HoaDon hd : timTheoNgay.tim(tu, den, loc.daTra())) {
             if (khop(hd, tuKhoa)) {
-                // Tổng thanh toán = tiền dịch vụ + thuế từng dòng - giảm giá; DAO của Bảo tính để khớp với lúc thu tiền.
+                // Tổng thanh toán = tiền dịch vụ + thuế từng dòng - giảm giá; DAO tính để khớp với lúc thu tiền.
                 ketQua.add(new Dong(hd, khachHang(hd), tinhTongTien.apply(hd.getMaHD())));
             }
         }
         return ketQua;
     }
 
-    /** Khoảng ngày hợp lệ: có đủ 2 đầu và ngày bắt đầu không sau ngày kết thúc. */
+    /**
+     * Một trang kết quả; tổng số và tổng tiền tính trên toàn bộ kết quả lọc.
+     */
+    public record Trang(List<Dong> dong, int trang, int soTrang, long tongSo, BigDecimal tongTien) {
+
+    }
+
+    /**
+     * Như tim nhưng chỉ lấy một trang, đếm từ 0.
+     */
+    public Trang timTrang(String tuKhoa, TrangThai trangThai, LocalDate tu, LocalDate den, int trang, int kichThuoc) {
+        kiemTraKhoangNgay(tu, den);
+        TrangThai loc = trangThai == null ? TrangThai.TAT_CA : trangThai;
+        if (danhSachDAO != null) {
+            HoaDonDAO.TrangDanhSach t = danhSachDAO.layTrang(tu, den, loc.daTra(), tuKhoa, trang, kichThuoc);
+            List<Dong> dong = new ArrayList<>();
+            for (HoaDonDAO.DongDanhSach d : t.dong()) {
+                dong.add(new Dong(d.hoaDon(), d.khachHang(), d.tongThanhToan()));
+            }
+            return new Trang(dong, t.trang(), t.soTrang(), t.tongSo(), t.tongTien());
+        }
+        // Đường dùng cho test (DAO giả): cắt trang trên máy.
+        List<Dong> het = tim(tuKhoa, trangThai, tu, den);
+        int soTrang = Math.max(1, (het.size() + kichThuoc - 1) / kichThuoc);
+        int t = Math.min(Math.max(trang, 0), soTrang - 1);
+        List<Dong> dong = het.subList(Math.min(t * kichThuoc, het.size()), Math.min((t + 1) * kichThuoc, het.size()));
+        return new Trang(List.copyOf(dong), t, soTrang, het.size(),
+                HoaDonDAO.tinhTongDanhSach(het.stream().map(Dong::tongThanhToan)));
+    }
+
+    /**
+     * Kiểm tra khoảng ngày đủ hai đầu và đúng thứ tự.
+     */
     public static void kiemTraKhoangNgay(LocalDate tu, LocalDate den) {
         if (tu == null || den == null) {
             throw new BusinessException("Vui lòng chọn đủ ngày bắt đầu và ngày kết thúc.");
@@ -132,14 +185,15 @@ public final class TraCuuHoaDon {
         }
     }
 
-    /** Ngày bắt đầu mặc định: {@value #SO_NGAY_MAC_DINH} ngày gần nhất tính tới {@code homNay}. */
+    /**
+     * Tính ngày bắt đầu mặc định của bộ lọc.
+     */
     public static LocalDate tuNgayMacDinh(LocalDate homNay) {
         return homNay.minusDays(SO_NGAY_MAC_DINH - 1L);
     }
 
     /**
-     * Hóa đơn có khớp từ khóa không. So mã hóa đơn, tên khách, SĐT khách; không phân biệt hoa thường
-     * và bỏ dấu tiếng Việt (gõ "nguyen" vẫn ra "Nguyễn"). SĐT so theo chữ số nên gõ "0901 234" vẫn khớp.
+     * Kiểm tra hóa đơn có khớp từ khóa không, bỏ dấu và hoa thường.
      */
     public static boolean khop(HoaDon hd, String tuKhoa) {
         String tim = boDau(tuKhoa);
@@ -161,8 +215,7 @@ public final class TraCuuHoaDon {
     }
 
     /**
-     * Khách hàng của hóa đơn: lấy theo lịch hẹn của phiếu khám, nếu phiếu không gắn lịch hẹn
-     * thì lấy theo hồ sơ bệnh án. Thiếu dữ liệu thì trả null (trang hiện "—").
+     * Lấy khách hàng của hóa đơn, thiếu dữ liệu thì trả null.
      */
     public static KhachHang khachHang(HoaDon hd) {
         PhieuKham pk = hd == null ? null : hd.getPhieuKham();
@@ -177,12 +230,16 @@ public final class TraCuuHoaDon {
         return hs == null ? null : hs.getKhachHang();
     }
 
-    /** Chữ trạng thái thống nhất giữa danh sách và hộp chi tiết. */
+    /**
+     * Lấy chữ trạng thái hóa đơn.
+     */
     public static String tenTrangThai(HoaDon hd) {
         return hd.isTrangThai() ? TrangThai.DA_THANH_TOAN.ten() : TrangThai.CHO_THANH_TOAN.ten();
     }
 
-    /** Chữ thường, bỏ dấu, gộp khoảng trắng — để so khớp từ khóa tiếng Việt. */
+    /**
+     * Chuẩn hóa chuỗi: chữ thường, bỏ dấu, gộp khoảng trắng.
+     */
     static String boDau(String text) {
         if (text == null) {
             return "";

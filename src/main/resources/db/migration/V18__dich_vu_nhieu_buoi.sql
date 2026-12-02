@@ -1,0 +1,3 @@
+ALTER TABLE DichVu ADD nhieuBuoi BIT NOT NULL CONSTRAINT DF_DichVu_nhieuBuoi DEFAULT 0;
+GO
+UPDATE DichVu SET nhieuBuoi = 1 WHERE loTrinhDichVu IS NOT NULL;

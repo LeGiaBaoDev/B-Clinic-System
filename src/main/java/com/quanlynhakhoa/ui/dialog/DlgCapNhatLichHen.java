@@ -1,16 +1,5 @@
 package com.quanlynhakhoa.ui.dialog;
 
-import static com.quanlynhakhoa.ui.component.UiConstants.BACKGROUND;
-import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
-import static com.quanlynhakhoa.ui.component.UiConstants.TEAL;
-import static com.quanlynhakhoa.ui.component.UiConstants.TEXT;
-import static com.quanlynhakhoa.ui.component.UiConstants.bold;
-import static com.quanlynhakhoa.ui.component.UiConstants.font;
-
-import com.quanlynhakhoa.dao.DichVuDAO;
-import com.quanlynhakhoa.dao.LichHenDAO;
-import com.quanlynhakhoa.entity.DichVu;
-import com.quanlynhakhoa.entity.LichHen;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -25,6 +14,7 @@ import java.awt.event.KeyEvent;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Objects;
+
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
@@ -39,6 +29,20 @@ import javax.swing.KeyStroke;
 import javax.swing.SwingWorker;
 import javax.swing.border.EmptyBorder;
 
+import com.quanlynhakhoa.dao.DichVuDAO;
+import com.quanlynhakhoa.dao.LichHenDAO;
+import com.quanlynhakhoa.entity.DichVu;
+import com.quanlynhakhoa.entity.LichHen;
+import static com.quanlynhakhoa.ui.component.UiConstants.BACKGROUND;
+import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEAL;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEXT;
+import static com.quanlynhakhoa.ui.component.UiConstants.bold;
+import static com.quanlynhakhoa.ui.component.UiConstants.font;
+
+/**
+ * Hộp thoại cập nhật lịch hẹn đã đặt.
+ */
 public class DlgCapNhatLichHen extends JDialog {
 
     private final LichHen lich;
@@ -51,6 +55,9 @@ public class DlgCapNhatLichHen extends JDialog {
 
     private LichHen ketQua;
 
+    /**
+     * Tạo hộp thoại cập nhật lịch hẹn.
+     */
     private DlgCapNhatLichHen(Window owner, LichHen lich) {
         super(owner, "Cập nhật lịch hẹn", ModalityType.APPLICATION_MODAL);
         this.lich = lich;
@@ -62,13 +69,18 @@ public class DlgCapNhatLichHen extends JDialog {
         setLocationRelativeTo(owner);
     }
 
-    /** Trả về lịch sau khi cập nhật, hoặc null nếu không lưu. */
+    /**
+     * Trả về lịch sau khi cập nhật, hoặc null nếu không lưu.
+     */
     public static LichHen hien(Window owner, LichHen lich) {
         DlgCapNhatLichHen dlg = new DlgCapNhatLichHen(owner, Objects.requireNonNull(lich));
         dlg.setVisible(true);
         return dlg.ketQua;
     }
 
+    /**
+     * Dựng giao diện form.
+     */
     private void khoiTao() {
         JPanel root = new JPanel(new BorderLayout(0, 12));
         root.setBackground(BACKGROUND);
@@ -124,6 +136,9 @@ public class DlgCapNhatLichHen extends JDialog {
         getRootPane().setDefaultButton(btnLuu);
     }
 
+    /**
+     * Tạo ô chỉ đọc hiển thị nội dung.
+     */
     private static JTextField chiDoc(String noiDung) {
         JTextField tf = new JTextField(noiDung);
         tf.setEditable(false);
@@ -131,6 +146,9 @@ public class DlgCapNhatLichHen extends JDialog {
         return tf;
     }
 
+    /**
+     * Thêm một hàng nhãn và ô nhập vào form.
+     */
     private void themDong(JPanel form, int dong, String nhan, Component truong) {
         GridBagConstraints c = new GridBagConstraints();
         c.gridy = dong;
@@ -152,6 +170,9 @@ public class DlgCapNhatLichHen extends JDialog {
         form.add(truong, c);
     }
 
+    /**
+     * Gắn sự kiện cho nút.
+     */
     private void addEvents() {
         btnHuy.addActionListener(e -> dispose());
         btnLuu.addActionListener(e -> luu());
@@ -159,6 +180,9 @@ public class DlgCapNhatLichHen extends JDialog {
                 KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), JComponent.WHEN_IN_FOCUSED_WINDOW);
     }
 
+    /**
+     * Nạp danh sách dịch vụ vào ô chọn.
+     */
     private void taiDichVu() {
         datDangXuLy(true);
         new SwingWorker<List<DichVu>, Void>() {
@@ -191,6 +215,9 @@ public class DlgCapNhatLichHen extends JDialog {
         }.execute();
     }
 
+    /**
+     * Kiểm tra và lưu thay đổi lịch hẹn.
+     */
     private void luu() {
         DichVu dv = (DichVu) cboDichVu.getSelectedItem();
         if (dv == null) {
@@ -242,6 +269,9 @@ public class DlgCapNhatLichHen extends JDialog {
         }.execute();
     }
 
+    /**
+     * Khóa hoặc mở các nút khi đang xử lý.
+     */
     private void datDangXuLy(boolean dang) {
         btnLuu.setEnabled(!dang);
         btnHuy.setEnabled(!dang);

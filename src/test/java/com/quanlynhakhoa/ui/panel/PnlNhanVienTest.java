@@ -44,6 +44,7 @@ class PnlNhanVienTest {
                 ngoaiEdt.set(!SwingUtilities.isEventDispatchThread());
                 return List.of(an, binh);
             }, () -> List.of(taiKhoan(an, VaiTro.QUANLY, true)));
+            ((JTextField) tim("timNhanVien")).setText("a");
             panel.lamMoiDuLieu();
         });
         choKetQua("Tìm thấy 2");
@@ -71,6 +72,7 @@ class PnlNhanVienTest {
         SwingUtilities.invokeAndWait(() -> {
             panel = new PnlNhanVien(keyword -> List.of(an, binh),
                     () -> List.of(taiKhoan(binh, VaiTro.NHASI, false)));
+            ((JTextField) tim("timNhanVien")).setText("a");
             panel.lamMoiDuLieu();
         });
         choKetQua("Tìm thấy 2");
@@ -107,6 +109,7 @@ class PnlNhanVienTest {
         SwingUtilities.invokeAndWait(() -> {
             panel = new PnlNhanVien(keyword -> List.of(an),
                     () -> { throw new IllegalStateException("secret-system-detail"); });
+            ((JTextField) tim("timNhanVien")).setText("a");
             panel.lamMoiDuLieu();
         });
         choKetQua("Không thể tải danh sách");

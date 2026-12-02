@@ -1,71 +1,109 @@
 package com.quanlynhakhoa.dao;
 
-import com.quanlynhakhoa.dao.support.JdbcHelper;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+
 import com.quanlynhakhoa.dao.support.DocThongKe;
+import com.quanlynhakhoa.dao.support.JdbcHelper;
 import com.quanlynhakhoa.dao.support.PhanQuyen;
 import com.quanlynhakhoa.dao.support.PhanQuyen.Actor;
 import com.quanlynhakhoa.entity.enums.TrangThaiLichHen;
 import com.quanlynhakhoa.entity.enums.VaiTro;
 import com.quanlynhakhoa.exception.BusinessException;
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.LocalTime;
-import java.time.Clock;
-import java.time.ZoneId;
-import java.util.*;
 
-/** UC035: dữ liệu tổng quan Quản lý, tách riêng khỏi báo cáo doanh thu. */
+/**
+ * UC035: dữ liệu tổng quan Quản lý, tách riêng khỏi báo cáo doanh thu.
+ */
 public class TongQuanQuanLyDAO {
 
     private static final ZoneId MUI_GIO_PHONG_KHAM = ZoneId.of("Asia/Ho_Chi_Minh");
     private final Clock dongHo;
 
+    /**
+     * Tạo DAO dùng đồng hồ hệ thống giờ Việt Nam.
+     */
     public TongQuanQuanLyDAO() {
         this(Clock.system(MUI_GIO_PHONG_KHAM));
     }
 
+    /**
+     * Tạo DAO với đồng hồ chỉ định.
+     */
     public TongQuanQuanLyDAO(Clock dongHo) {
         this.dongHo = Objects.requireNonNull(dongHo).withZone(MUI_GIO_PHONG_KHAM);
     }
 
+    /**
+     * Lấy thời điểm hiện tại theo đồng hồ của DAO.
+     */
     LocalDateTime thoiDiemHienTai() {
         return LocalDateTime.now(dongHo);
     }
 
+    /**
+     * Số liệu tổng quan ngắn trong ngày.
+     */
     public record TongQuan(long lichHen, BigDecimal daThu, BigDecimal choThanhToan,
             long nhaSiDangKham) {
 
     }
 
+    /**
+     * Lấy tổng quan ngắn của một ngày.
+     */
     public TongQuan tongQuanTrongNgay(LocalDate ngay) {
         TongQuanQuanLy data = layTongQuanQuanLy(ngay);
         return new TongQuan(data.tongLichHen(), data.daThu(), data.conPhaiThu(),
                 ngay.equals(data.capNhatLuc().toLocalDate())
-                        ? data.nhaSi().stream().filter(ns -> ns.benhNhanDangKham() != null).count() : 0);
+                ? data.nhaSi().stream().filter(ns -> ns.benhNhanDangKham() != null).count() : 0);
     }
 
+    /**
+     * Doanh thu của một ngày.
+     */
     public record DoanhThuNgay(LocalDate ngay, BigDecimal soTien) {
 
     }
 
+    /**
+     * Một lịch hẹn trong ngày.
+     */
     public record LichHenTrongNgay(String maLH, LocalDateTime ngayGio, String benhNhan,
             String nhaSi, TrangThaiLichHen trangThai,
             String trangThaiPhieu) {
 
     }
 
+    /**
+     * Tình trạng hiện tại của một nha sĩ.
+     */
     public record NhaSiHienTai(String maNV, String hoTen, boolean trongCa, boolean nghiPhep,
             String benhNhanDangKham, LocalDateTime batDauKham,
             String benhNhanTiep, LocalDateTime lichTiep) {
 
     }
 
+    /**
+     * Ca trực đang diễn ra.
+     */
     public record CaHienTai(String caTruc, LocalTime batDau, LocalTime ketThuc) {
 
     }
 
+    /**
+     * Dữ liệu tổng quan Quản lý trong một ngày.
+     */
     public record TongQuanQuanLy(LocalDate ngayXem, LocalDateTime capNhatLuc, long tongLichHen, long daDat,
             long daDen, long hoanTat, long daHuy,
             long hoaDonDaTra, BigDecimal daThu, long hoaDonChuaTra,
@@ -80,15 +118,24 @@ public class TongQuanQuanLyDAO {
             nhaSi = List.copyOf(nhaSi);
         }
 
+        /**
+         * Tính doanh thu dự kiến gồm đã thu và còn phải thu.
+         */
         public BigDecimal doanhThuDuKien() {
             return daThu.add(conPhaiThu);
         }
 
+        /**
+         * Tính tăng trưởng doanh thu bảy ngày so với kỳ trước.
+         */
         public Optional<BigDecimal> tangTruong() {
             return tinhTyLeTangTruong(thuBayNgay, thuBayNgayTruoc);
         }
     }
 
+    /**
+     * Tính phần trăm tăng trưởng, rỗng nếu không so sánh được.
+     */
     static Optional<BigDecimal> tinhTyLeTangTruong(BigDecimal moi, BigDecimal cu) {
         if (cu.signum() == 0) {
             return moi.signum() == 0 ? Optional.of(BigDecimal.ZERO) : Optional.empty();
@@ -97,6 +144,9 @@ public class TongQuanQuanLyDAO {
                 .divide(cu, 1, RoundingMode.HALF_UP));
     }
 
+    /**
+     * Bổ sung các ngày không phát sinh doanh thu bằng 0.
+     */
     static List<DoanhThuNgay> boSungNgayKhongPhatSinh(LocalDate ngay, List<DoanhThuNgay> rows) {
         Map<LocalDate, BigDecimal> byDate = new HashMap<>();
         for (DoanhThuNgay row : rows) {
@@ -111,12 +161,15 @@ public class TongQuanQuanLyDAO {
     }
 
     /**
-     * không thay trạng thái lịch khi tải dashboard.
+     * Lấy tổng quan Quản lý hôm nay, không đổi trạng thái lịch.
      */
     public TongQuanQuanLy layTongQuanQuanLy() {
         return layTongQuanQuanLy(thoiDiemHienTai().toLocalDate());
     }
 
+    /**
+     * Lấy tổng quan Quản lý của một ngày, chỉ Quản lý.
+     */
     public TongQuanQuanLy layTongQuanQuanLy(LocalDate ngay) {
         yeuCau(ngay != null && ngay.getYear() >= 1900 && ngay.getYear() <= 9998,
                 "Ngày xem phải trong khoảng năm 1900 đến 9998.");
@@ -135,6 +188,9 @@ public class TongQuanQuanLyDAO {
                     TrangThaiLichHen.valueOf(r.getString(5)), r.getString(6)),
                     ngay.atStartOfDay(), ngay.plusDays(1).atStartOfDay());
 
+            /**
+             * Số hóa đơn đã trả, chưa trả và tiền tương ứng.
+             */
             record HoaDonTong(long daTra, BigDecimal daThu, long chuaTra, BigDecimal conLai) {
 
             }
@@ -194,7 +250,7 @@ public class TongQuanQuanLyDAO {
                     FROM NhanVien nv JOIN TaiKhoan tk ON tk.maNV=nv.maNV
                     WHERE tk.vaiTro='NHASI' AND tk.trangThai=1 ORDER BY nv.hoTenNV,nv.maNV
                     """, r -> new NhaSiHienTai(r.getString(1), r.getString(2),
-                            r.getBoolean(3), r.getBoolean(4), null, null, null, null), ngay, ngay);
+                    r.getBoolean(3), r.getBoolean(4), null, null, null, null), ngay, ngay);
 
             CaHienTai shift = JdbcHelper.one(c, """
                     SELECT TOP 1 caTruc,gioBatDau,gioKetThuc FROM LichLamViec WHERE maNV=? AND ngayTruc=?
@@ -217,6 +273,9 @@ public class TongQuanQuanLyDAO {
         });
     }
 
+    /**
+     * Báo lỗi nghiệp vụ khi điều kiện sai.
+     */
     private static void yeuCau(boolean dieuKien, String message) {
         if (!dieuKien) {
             throw new BusinessException(message);

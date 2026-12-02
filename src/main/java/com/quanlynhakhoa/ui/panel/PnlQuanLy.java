@@ -1,20 +1,65 @@
 package com.quanlynhakhoa.ui.panel;
 
-import com.quanlynhakhoa.entity.TaiKhoan;
-import com.quanlynhakhoa.entity.enums.TrangThaiLichHen;
-import com.quanlynhakhoa.ui.component.*;
-import static com.quanlynhakhoa.ui.component.UiConstants.*;
-import java.awt.*;
-import java.awt.event.*;
+import java.awt.BorderLayout;
+import java.awt.CardLayout;
+import java.awt.Color;
+import java.awt.Cursor;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.GridBagLayout;
+import java.awt.Image;
+import java.awt.RenderingHints;
+import java.awt.Window;
+import java.awt.event.ActionEvent;
+import java.awt.event.KeyEvent;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import javax.swing.*;
-import javax.swing.border.EmptyBorder;
-import javax.swing.event.*;
 
+import javax.swing.AbstractAction;
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.ImageIcon;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JSeparator;
+import javax.swing.KeyStroke;
+import javax.swing.ScrollPaneConstants;
+import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
+import javax.swing.border.EmptyBorder;
+
+import com.quanlynhakhoa.entity.TaiKhoan;
+import com.quanlynhakhoa.entity.enums.TrangThaiLichHen;
+import com.quanlynhakhoa.ui.component.LineIcon;
+import com.quanlynhakhoa.ui.component.NutChuong;
+import com.quanlynhakhoa.ui.component.PopupThongBao;
+import static com.quanlynhakhoa.ui.component.UiConstants.BACKGROUND;
+import static com.quanlynhakhoa.ui.component.UiConstants.BORDER;
+import static com.quanlynhakhoa.ui.component.UiConstants.GREEN;
+import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
+import static com.quanlynhakhoa.ui.component.UiConstants.RED;
+import static com.quanlynhakhoa.ui.component.UiConstants.RED_LIGHT;
+import static com.quanlynhakhoa.ui.component.UiConstants.SURFACE;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEAL;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEAL_LIGHT;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEXT;
+import static com.quanlynhakhoa.ui.component.UiConstants.bold;
+import static com.quanlynhakhoa.ui.component.UiConstants.font;
+
+/**
+ * Màn làm việc của quản lý: tổng quan, nhân viên, dịch vụ, báo cáo, voucher và
+ * sao lưu.
+ */
 public class PnlQuanLy extends JPanel {
 
     private static final DateTimeFormatter GIO = DateTimeFormatter.ofPattern("HH:mm");
@@ -40,8 +85,13 @@ public class PnlQuanLy extends JPanel {
     private final JLabel lblDongHo = label("", font(10), MUTED);
     private final javax.swing.Timer dongHo = new javax.swing.Timer(1000, e -> capNhatDongHo());
     private final javax.swing.Timer huyQuaGio = com.quanlynhakhoa.util.TuHuyLichQuaGio.tao();
-    private JButton btnLamMoi, btnThongBao;
+    private JButton btnLamMoi;
+    private NutChuong btnThongBao;
+    private java.util.List<com.quanlynhakhoa.entity.DonNghiPhep> donChoDuyet = java.util.List.of();
 
+    /**
+     * Dựng màn quản lý cho tài khoản đang đăng nhập.
+     */
     public PnlQuanLy(TaiKhoan taiKhoan, Runnable dangXuat) {
         super(new BorderLayout());
         this.taiKhoan = java.util.Objects.requireNonNull(taiKhoan);
@@ -67,6 +117,9 @@ public class PnlQuanLy extends JPanel {
         });
     }
 
+    /**
+     * Dựng thanh điều hướng dọc bên trái.
+     */
     private JPanel taoSidebar() {
         JPanel sidebar = new JPanel(new BorderLayout());
         sidebar.setBackground(SURFACE);
@@ -97,16 +150,16 @@ public class PnlQuanLy extends JPanel {
         addMenu(top, "Nhân viên", LineIcon.Type.PEOPLE);
         addMenu(top, "Dịch vụ", LineIcon.Type.CLIPBOARD);
         addMenu(top, "Lịch làm việc", LineIcon.Type.CALENDAR);
-        addMenu(top, "Lịch của tôi", LineIcon.Type.CALENDAR);
+        addMenu(top, "Lịch trực", LineIcon.Type.CALENDAR);
         addMenu(top, "Báo cáo", LineIcon.Type.CHART);
         addMenu(top, "Voucher", LineIcon.Type.VOUCHER);
-        addMenu(top, "Sao lưu & Khôi phục", LineIcon.Type.CLIPBOARD);
-        JScrollPane scrollMenu=new JScrollPane(top);
+        addMenu(top, "Sao lưu", LineIcon.Type.CLIPBOARD);
+        JScrollPane scrollMenu = new JScrollPane(top);
         scrollMenu.setBorder(BorderFactory.createEmptyBorder());
         scrollMenu.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         scrollMenu.getViewport().setBackground(SURFACE);
         scrollMenu.getVerticalScrollBar().setUnitIncrement(16);
-        sidebar.add(scrollMenu,BorderLayout.CENTER);
+        sidebar.add(scrollMenu, BorderLayout.CENTER);
 
         JPanel bottom = new JPanel();
         bottom.setOpaque(false);
@@ -130,8 +183,7 @@ public class PnlQuanLy extends JPanel {
         JButton help = plainButton("Trợ giúp & hướng dẫn", LineIcon.Type.HELP, MUTED);
         help.setFont(font(12));
         help.setAlignmentX(LEFT_ALIGNMENT);
-        help.addActionListener(e -> JOptionPane.showMessageDialog(this,
-                "F5: tải lại dữ liệu tổng quan. Dữ liệu tự làm mới mỗi phút.\nDùng nút Đăng xuất ở cuối thanh bên.", "Hướng dẫn", JOptionPane.INFORMATION_MESSAGE));
+        help.addActionListener(e -> com.quanlynhakhoa.ui.dialog.DlgTroGiup.hien(this, com.quanlynhakhoa.entity.enums.VaiTro.QUANLY));
         bottom.add(help);
         bottom.add(Box.createVerticalStrut(8));
         bottom.add(taoNutDangXuat());
@@ -139,6 +191,9 @@ public class PnlQuanLy extends JPanel {
         return sidebar;
     }
 
+    /**
+     * Thêm một mục menu vào sidebar.
+     */
     private void addMenu(JPanel parent, String text, LineIcon.Type icon) {
         JButton button = plainButton(text, icon, MUTED);
         button.setAlignmentX(LEFT_ALIGNMENT);
@@ -152,6 +207,9 @@ public class PnlQuanLy extends JPanel {
         parent.add(Box.createVerticalStrut(5));
     }
 
+    /**
+     * Dựng nút Đăng xuất dưới thanh điều hướng.
+     */
     private JButton taoNutDangXuat() {
         JButton logout = new JButton("Đăng xuất");
         logout.setLayout(new BorderLayout());
@@ -173,6 +231,9 @@ public class PnlQuanLy extends JPanel {
         return logout;
     }
 
+    /**
+     * Dựng thanh tiêu đề phía trên.
+     */
     private JPanel taoHeader() {
         JPanel header = new JPanel(new BorderLayout(20, 0));
         header.setBackground(SURFACE);
@@ -182,20 +243,8 @@ public class PnlQuanLy extends JPanel {
         JPanel controls = new JPanel(new FlowLayout(FlowLayout.RIGHT, 18, 0));
         controls.setOpaque(false);
 
-        JButton bell = new JButton(new LineIcon(LineIcon.Type.BELL, MUTED, 23)) {
-            @Override
-            protected void paintComponent(Graphics g) {
-                super.paintComponent(g);
-                if (pnlTongQuan.coLichDangCho()) {
-                    g.setColor(new Color(0xDB414A));
-                    g.fillOval(getWidth() - 11, 3, 6, 6);
-                }
-            }
-        };
+        NutChuong bell = new NutChuong();
         btnThongBao = bell;
-        stylePlain(bell);
-        bell.setPreferredSize(new Dimension(32, 38));
-        bell.setToolTipText("Lịch hẹn đang chờ và sắp tới");
         bell.addActionListener(e -> hienThongBao());
         controls.add(bell);
         JSeparator separator = new JSeparator(SwingConstants.VERTICAL);
@@ -210,8 +259,40 @@ public class PnlQuanLy extends JPanel {
         return header;
     }
 
+    /**
+     * Cập nhật số việc cần xử lý trên chuông.
+     */
+    private void capNhatBadge() {
+        btnThongBao.setSoLuong(pnlTongQuan.thongBaoLich().size() + donChoDuyet.size());
+        new SwingWorker<java.util.List<com.quanlynhakhoa.entity.DonNghiPhep>, Void>() {
+            @Override
+            protected java.util.List<com.quanlynhakhoa.entity.DonNghiPhep> doInBackground() {
+                return new com.quanlynhakhoa.dao.DonNghiPhepDAO().layDonQuanLy().stream()
+                        .filter(d -> d.getTrangThai() == com.quanlynhakhoa.entity.enums.TrangThaiDonNghiPhep.CHO_DUYET).toList();
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    donChoDuyet = get();
+                    btnThongBao.setSoLuong(pnlTongQuan.thongBaoLich().size() + donChoDuyet.size());
+                } catch (Exception ignored) {
+                    // giữ số cũ nếu tải lỗi
+                }
+            }
+        }.execute();
+    }
+
+    /**
+     * Hiện danh sách lịch và đơn đang chờ.
+     */
     private void hienThongBao() {
-        var ds = pnlTongQuan.thongBaoLich().stream().map(lh -> {
+        java.util.List<PopupThongBao.Dong> ds = new java.util.ArrayList<>();
+        for (var d : donChoDuyet) {
+            ds.add(new PopupThongBao.Dong(null, "Đơn nghỉ phép chờ duyệt", d.getLyDo(), "Chờ duyệt",
+                    AMBER, AMBER_LIGHT, () -> moTrang("Lịch làm việc")));
+        }
+        ds.addAll(pnlTongQuan.thongBaoLich().stream().map(lh -> {
             boolean daDen = lh.trangThai() == TrangThaiLichHen.DA_DEN;
             String nhaSi = lh.nhaSi() == null || lh.nhaSi().isBlank()
                     ? "Chưa phân công nha sĩ" : "Nha sĩ: " + lh.nhaSi();
@@ -223,11 +304,13 @@ public class PnlQuanLy extends JPanel {
                     daDen ? GREEN : AMBER,
                     daDen ? new Color(0xE7F7EF) : AMBER_LIGHT,
                     () -> moTrang("Tổng quan"));
-        }).toList();
-        PopupThongBao.hien(btnThongBao, "Lịch hẹn đang chờ hôm nay", ds,
-                "Không có lịch hẹn đang chờ hoặc sắp tới.");
+        }).toList());
+        PopupThongBao.hien(btnThongBao, "Thông báo", ds, "Không có thông báo mới.");
     }
 
+    /**
+     * Dựng nút tài khoản ở góc phải header.
+     */
     private JButton taoTaiKhoan() {
         JButton profile = new JButton();
         stylePlain(profile);
@@ -260,6 +343,9 @@ public class PnlQuanLy extends JPanel {
         return profile;
     }
 
+    /**
+     * Dựng thanh trạng thái cuối trang.
+     */
     private JPanel taoTrangThai() {
         JPanel footer = new JPanel(new BorderLayout());
         footer.setBackground(SURFACE);
@@ -295,11 +381,17 @@ public class PnlQuanLy extends JPanel {
         super.removeNotify();
     }
 
+    /**
+     * Cập nhật đồng hồ trên thanh trạng thái.
+     */
     private void capNhatDongHo() {
         LocalDateTime now = LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh"));
         lblDongHo.setText(now.format(DateTimeFormatter.ofPattern("HH:mm · EEEE, dd/MM/yyyy", java.util.Locale.forLanguageTag("vi-VN"))));
     }
 
+    /**
+     * Hiện trạng thái tải dữ liệu tổng quan.
+     */
     private void capNhatTrangThaiTai(PnlTongQuanQuanLy.TrangThaiTai state) {
         btnLamMoi.setEnabled(!state.dangTai());
         if (state.dangTai()) {
@@ -331,11 +423,14 @@ public class PnlQuanLy extends JPanel {
                 "Ca cả ngày";
         };
         lblCaHienTai.setText(ca == null ? "Không có ca hiện tại" : name + " · " + ca.batDau().format(DateTimeFormatter.ofPattern("HH:mm")) + "–" + ca.ketThuc().format(DateTimeFormatter.ofPattern("HH:mm")));
-        btnThongBao.repaint();
+        capNhatBadge();
     }
 
+    /**
+     * Làm mới trang đang mở.
+     */
     private void lamMoiTrangHienTai() {
-        if ("Lịch của tôi".equals(lblTrang.getText()) && pnlLichCaNhan != null) {
+        if ("Lịch trực".equals(lblTrang.getText()) && pnlLichCaNhan != null) {
             pnlLichCaNhan.lamMoiDuLieu();
         } else if ("Nhân viên".equals(lblTrang.getText()) && pnlNhanVien != null) {
             pnlNhanVien.lamMoiDuLieu();
@@ -352,20 +447,28 @@ public class PnlQuanLy extends JPanel {
         }
     }
 
+    /**
+     * Chuyển sang trang theo tên và làm mới nội dung.
+     */
     public void moTrang(String name) {
         if (!"Tổng quan".equals(name) && !menu.containsKey(name)) {
             return;
         }
-        if ("Sao lưu & Khôi phục".equals(name) && java.util.Arrays.stream(pnlCards.getComponents()).noneMatch(c -> name.equals(c.getName()))) {
+        if ("Sao lưu".equals(name) && java.util.Arrays.stream(pnlCards.getComponents()).noneMatch(c -> name.equals(c.getName()))) {
             pnlCards.add(new PnlSaoLuu(() -> {
                 com.quanlynhakhoa.util.SessionManager.getInstance().logout();
                 Window owner = SwingUtilities.getWindowAncestor(this);
-                if (owner != null) owner.dispose();
+                if (owner != null) {
+                    owner.dispose();
+                }
                 new com.quanlynhakhoa.ui.frame.FrmDangNhap().setVisible(true);
             }), name);
         }
-        if ("Lịch của tôi".equals(name)) {
-            if(pnlLichCaNhan==null) { pnlLichCaNhan=new PnlLichCaNhan(); pnlCards.add(pnlLichCaNhan,name); }
+        if ("Lịch trực".equals(name)) {
+            if (pnlLichCaNhan == null) {
+                pnlLichCaNhan = new PnlLichCaNhan();
+                pnlCards.add(pnlLichCaNhan, name);
+            }
             pnlLichCaNhan.lamMoiDuLieu();
         }
         if ("Nhân viên".equals(name)) {
@@ -390,7 +493,10 @@ public class PnlQuanLy extends JPanel {
             pnlDichVu.lamMoiDuLieu();
         }
         if ("Voucher".equals(name)) {
-            if (pnlVoucher == null) { pnlVoucher = new PnlVoucher(); pnlCards.add(pnlVoucher, name); }
+            if (pnlVoucher == null) {
+                pnlVoucher = new PnlVoucher();
+                pnlCards.add(pnlVoucher, name);
+            }
             pnlVoucher.lamMoiDuLieu();
         }
         if ("Báo cáo".equals(name)) { // trang Báo cáo hoạt động (doanh thu, dịch vụ, lịch hẹn)
@@ -417,7 +523,7 @@ public class PnlQuanLy extends JPanel {
                     LineIcon.Type.PEOPLE;
                 case "Dịch vụ" ->
                     LineIcon.Type.CLIPBOARD;
-                case "Lịch làm việc", "Lịch của tôi" ->
+                case "Lịch làm việc", "Lịch trực" ->
                     LineIcon.Type.CALENDAR;
                 case "Báo cáo" ->
                     LineIcon.Type.CHART;
@@ -430,15 +536,24 @@ public class PnlQuanLy extends JPanel {
         });
     }
 
+    /**
+     * Lấy họ tên đầy đủ của người dùng.
+     */
     private String tenDayDu() {
         return taiKhoan.getNhanVien() == null ? "Quản lý" : taiKhoan.getNhanVien().getHoTenNV();
     }
 
+    /**
+     * Lấy tên ngắn của người dùng.
+     */
     private String tenNgan() {
         String[] words = tenDayDu().trim().split("\\s+");
         return words.length > 1 ? words[words.length - 2] + " " + words[words.length - 1] : words[0];
     }
 
+    /**
+     * Lấy chữ viết tắt tên cho ảnh đại diện.
+     */
     private String vietTat() {
         String[] words = tenNgan().split("\\s+");
         StringBuilder s = new StringBuilder();
@@ -450,6 +565,9 @@ public class PnlQuanLy extends JPanel {
         return s.toString().toUpperCase(java.util.Locale.ROOT);
     }
 
+    /**
+     * Tạo nút phẳng có biểu tượng.
+     */
     private static JButton plainButton(String text, LineIcon.Type icon, Color color) {
         JButton button = new JButton(text, new LineIcon(icon, color, 17)) {
             @Override
@@ -471,6 +589,9 @@ public class PnlQuanLy extends JPanel {
         return button;
     }
 
+    /**
+     * Áp kiểu nút phẳng.
+     */
     private static void stylePlain(JButton button) {
         button.setBorder(BorderFactory.createEmptyBorder(5, 0, 5, 0));
         button.setContentAreaFilled(false);
@@ -479,6 +600,9 @@ public class PnlQuanLy extends JPanel {
         button.putClientProperty("JButton.buttonType", "borderless");
     }
 
+    /**
+     * Tạo nhãn với font và màu.
+     */
     static JLabel label(String text, Font font, Color color) {
         JLabel label = new JLabel(text);
         label.setFont(font);

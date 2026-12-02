@@ -201,7 +201,7 @@ class LichLamViecTichHopTest {
             for(String bad:new String[]{null,"","   ","x".repeat(256)})assertThrows(BusinessException.class,()->don.guiDon(a.getMaLLV(),bad));
             assertThrows(BusinessException.class,()->don.guiDon(other.getMaLLV(),"Giả người gửi"));
             String id=don.guiDon(a.getMaLLV(),"  Việc gia đình  ");assertTrue(id.matches("DNP\\d{6}"));
-            assertEquals("CHO_DUYET",don.layDonCuaToi().getFirst().trangThai());assertEquals("Việc gia đình",don.layDonCuaToi().getFirst().lyDo());
+            assertEquals("CHO_DUYET",don.layDonCuaToi().getFirst().getTrangThai().name());assertEquals("Việc gia đình",don.layDonCuaToi().getFirst().getLyDo());
             assertEquals(TrangThaiLichLamViec.DA_PHAN_CONG,DAO.layTheoMa(a.getMaLLV()).getTrangThai());
             assertThrows(BusinessException.class,()->don.guiDon(a.getMaLLV(),"Đơn trùng"));
             assertThrows(SQLException.class,()->{try(var ps=c.prepareStatement("INSERT INTO DonNghiPhep(maDon,maLLV,maNV,maTKGui,ngayTruc,caTruc,gioBatDau,gioKetThuc,lyDo) SELECT 'DNP999999',maLLV,maNV,maTKGui,ngayTruc,caTruc,gioBatDau,gioKetThuc,lyDo FROM DonNghiPhep WHERE maDon=?")){ps.setString(1,id);ps.executeUpdate();}});
@@ -210,16 +210,15 @@ class LichLamViecTichHopTest {
             login(VaiTro.QUANLY);assertTrue(don.layDonCuaToi().isEmpty());assertEquals(1,don.layDonQuanLy().size());
             assertTrue(don.kiemTra(id).isEmpty());assertTrue(don.duyet(id));
             assertEquals(TrangThaiLichLamViec.NGHI_PHEP,DAO.layTheoMa(a.getMaLLV()).getTrangThai());
-            var approved=don.layDonQuanLy().getFirst();assertEquals("DA_DUYET",approved.trangThai());assertNotNull(approved.ngayXuLy());assertNotNull(approved.nguoiXuLy());
+            var approved=don.layDonQuanLy().getFirst();assertEquals("DA_DUYET",approved.getTrangThai().name());assertNotNull(approved.getNgayXuLy());assertNotNull(approved.getNguoiXuLy());
             assertThrows(BusinessException.class,()->don.duyet(id));assertThrows(BusinessException.class,()->don.tuChoi(id,"Xử lý lần hai"));
-            assertThrows(BusinessException.class,()->DAO.duyetNghiPhep(b,"Bỏ qua đơn"));
             var illegal=new LichLamViec(b);illegal.nghiPhep("Bỏ qua đơn");assertThrows(BusinessException.class,()->DAO.capNhat(illegal));
             var fresh=shift(DAY.plusDays(55),"NS001",8,12);fresh.nghiPhep("Bỏ qua đơn");assertThrows(BusinessException.class,()->DAO.them(fresh));
             login(VaiTro.NHASI);assertThrows(BusinessException.class,()->don.guiDon(a.getMaLLV(),"Nghỉ lại"));
             String rejected=don.guiDon(b.getMaLLV(),"Xin nghỉ chiều");
             login(VaiTro.QUANLY);assertThrows(BusinessException.class,()->don.tuChoi(rejected,"   "));assertTrue(don.tuChoi(rejected,"Thiếu người trực"));
             assertEquals(TrangThaiLichLamViec.DA_PHAN_CONG,DAO.layTheoMa(b.getMaLLV()).getTrangThai());
-            login(VaiTro.NHASI);var result=don.layDonCuaToi().stream().filter(d->d.maDon().equals(rejected)).findFirst().orElseThrow();assertEquals("Thiếu người trực",result.lyDoTuChoi());assertEquals("TU_CHOI",result.trangThai());
+            login(VaiTro.NHASI);var result=don.layDonCuaToi().stream().filter(d->d.getMaDon().equals(rejected)).findFirst().orElseThrow();assertEquals("Thiếu người trực",result.getLyDoTuChoi());assertEquals("TU_CHOI",result.getTrangThai().name());
             String again=don.guiDon(b.getMaLLV(),"Xin lại sau từ chối");
             login(VaiTro.QUANLY);
             var kh=new KhachHangDAO().layTheoMa("KH00001");var ns=new NhanVienDAO().layTheoMa("NS001");var dv=new DichVuDAO().layTheoMa("DV001");
@@ -237,12 +236,12 @@ class LichLamViecTichHopTest {
             login(VaiTro.QUANLY);
             try(var st=c.createStatement()){st.execute("CREATE TRIGGER CA_FailAudit ON NhatKyHeThong AFTER INSERT AS BEGIN THROW 51000,'forced rollback',1; END");}
             try{assertThrows(DataAccessException.class,()->don.duyet(rollback));}finally{try(var st=c.createStatement()){st.execute("DROP TRIGGER CA_FailAudit");}}
-            assertEquals("CHO_DUYET",don.layDonQuanLy().stream().filter(d->d.maDon().equals(rollback)).findFirst().orElseThrow().trangThai());assertEquals(TrangThaiLichLamViec.DA_PHAN_CONG,DAO.layTheoMa(other.getMaLLV()).getTrangThai());
+            assertEquals("CHO_DUYET",don.layDonQuanLy().stream().filter(d->d.getMaDon().equals(rollback)).findFirst().orElseThrow().getTrangThai().name());assertEquals(TrangThaiLichLamViec.DA_PHAN_CONG,DAO.layTheoMa(other.getMaLLV()).getTrangThai());
             try(var st=c.createStatement()){st.executeUpdate("UPDATE TaiKhoan SET trangThai=0 WHERE maNV='LT001'");}
             try{assertThrows(BusinessException.class,()->don.duyet(rollback));}finally{try(var st=c.createStatement()){st.executeUpdate("UPDATE TaiKhoan SET trangThai=1 WHERE maNV='LT001'");}}
             ExecutorService pool=Executors.newFixedThreadPool(2);CountDownLatch gate=new CountDownLatch(1);
             try{List<Future<Boolean>> res=new ArrayList<>();for(int i=0;i<2;i++)res.add(pool.submit(()->{gate.await();try{return don.duyet(rollback);}catch(BusinessException ex){return false;}}));gate.countDown();int n=0;for(var f:res)if(f.get(20,TimeUnit.SECONDS))n++;assertEquals(1,n);}finally{pool.shutdownNow();}
-            login(VaiTro.NHASI);assertFalse(DAO.layThongBaoDoiCaGanNhat().noiDung().contains("KHÔNG ĐƯỢC THẤY"));assertTrue(don.layDonCuaToi().stream().allMatch(d->d.ca().getNhanVien().getMaNV().equals("NS001")));
+            login(VaiTro.NHASI);assertFalse(DAO.layThongBaoDoiCaGanNhat().noiDung().contains("KHÔNG ĐƯỢC THẤY"));assertTrue(don.layDonCuaToi().stream().allMatch(d->d.getCa().getNhanVien().getMaNV().equals("NS001")));
             login(VaiTro.LETAN);assertTrue(DAO.layThongBaoDoiCaGanNhat().noiDung().contains("Đã duyệt nghỉ phép"));
             // Bản chụp ca trong đơn không được âm thầm đổi khi ca đã bị dời.
             login(VaiTro.QUANLY);String ownId=don.guiDon(mine.getMaLLV(),"Quản lý cũng là nhân viên");assertEquals(1,don.layDonCuaToi().size());

@@ -178,15 +178,11 @@ class LichHenTaiKhamDAOTest {
     }
 
     @Test
-    void taoTaiKham_dichVuChuaCoLoTrinh_nemLoi() throws SQLException {
+    void taoTaiKham_dichVuChuaCoLoTrinh_vanDatDuoc() throws SQLException {
         try (Connection c = ketNoi()) {
             JdbcHelper.update(c, "UPDATE DichVu SET loTrinhDichVu=NULL WHERE maDV='DV998'");
         }
-
-        BusinessException ex = assertThrows(BusinessException.class,
-                () -> dao.taoTaiKham(maPK, NGAY.atTime(9, 0), null));
-
-        assertEquals("Dịch vụ chưa có lộ trình tái khám.", ex.getMessage());
+        assertNotNull(dao.taoTaiKham(maPK, NGAY.atTime(9, 0), null).getMaLH());
     }
 
     @Test
@@ -340,6 +336,39 @@ class LichHenTaiKhamDAOTest {
             ps.setString(1, ma);
             try (var r = ps.executeQuery()) {
                 return r.next() ? r.getString(1) : null;
+            }
+        }
+    }
+
+    @Test
+    void loTrinhNhieuBuoi_datLichVaTaoDotCungMotGiaoDich() throws SQLException {
+        try (Connection c = ketNoi()) {
+            JdbcHelper.update(c, "DISABLE TRIGGER trg_KhoaDuLieuPhieuKhamHoanTat ON PhieuKham");
+            try {
+                JdbcHelper.update(c, "UPDATE PhieuKham SET maNV_NhaSiPhuTrach=? WHERE maPK=?", NV, maPK);
+            } finally {
+                JdbcHelper.update(c, "ENABLE TRIGGER trg_KhoaDuLieuPhieuKhamHoanTat ON PhieuKham");
+            }
+        }
+        DaoTestSupport.dangNhap(VaiTro.NHASI);
+        try {
+            String maDot = com.quanlynhakhoa.dao.support.JdbcHelper.transaction(c -> {
+                var b2 = dao.taoTaiKham(c, maPK, NGAY.atTime(10, 0), "Buổi 2");
+                var b3 = dao.taoLichBuoiSau(c, maPK, HOM_NAY.plusDays(14).atTime(10, 0), "Buổi 3");
+                return new DotDieuTriDAO().taoTuPhieuKham(c, maPK, "Điều trị thử", java.util.List.of(
+                        new DotDieuTriDAO.BuoiMoi(NGAY, java.time.LocalTime.of(10, 0), "28", "Buổi 2", b2.getMaLH()),
+                        new DotDieuTriDAO.BuoiMoi(HOM_NAY.plusDays(14), java.time.LocalTime.of(10, 0), "38", "Buổi 3", b3.getMaLH())));
+            });
+            try (Connection c = ketNoi()) {
+                assertEquals((int) 3, (int) JdbcHelper.one(c, "SELECT COUNT(*) FROM DotDieuTri_Buoi WHERE maDot=?", r -> r.getInt(1), maDot));
+                assertEquals((int) 2, (int) JdbcHelper.one(c, "SELECT COUNT(*) FROM DotDieuTri_Buoi WHERE maDot=? AND maLH IS NOT NULL",
+                        r -> r.getInt(1), maDot));
+                assertEquals((int) 2, (int) JdbcHelper.one(c, "SELECT COUNT(*) FROM LichHen WHERE maKH=? AND trangThai='DA_DAT'",
+                        r -> r.getInt(1), maKH));
+            }
+        } finally {
+            try (Connection c = ketNoi()) {
+                JdbcHelper.update(c, "DELETE FROM DotDieuTri WHERE maKH=?", maKH);
             }
         }
     }

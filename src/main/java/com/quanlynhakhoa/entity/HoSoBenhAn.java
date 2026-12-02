@@ -2,20 +2,33 @@ package com.quanlynhakhoa.entity;
 
 import java.util.Objects;
 
+/**
+ * Hồ sơ bệnh án của một khách hàng.
+ */
 public class HoSoBenhAn {
+
     private String maHSBA;
     private String tienSuBenh;
     private KhachHang khachHang;
 
+    /**
+     * Tạo đối tượng rỗng.
+     */
     public HoSoBenhAn() {
     }
 
+    /**
+     * Tạo đối tượng và kiểm tra dữ liệu đầu vào.
+     */
     public HoSoBenhAn(String maHSBA, String tienSuBenh, KhachHang khachHang) {
         setMaHSBA(maHSBA);
         setTienSuBenh(tienSuBenh);
         setKhachHang(khachHang);
     }
 
+    /**
+     * Tạo bản sao từ đối tượng khác.
+     */
     public HoSoBenhAn(HoSoBenhAn other) {
         this.maHSBA = other.maHSBA;
         this.tienSuBenh = other.tienSuBenh;

@@ -3,16 +3,26 @@ package com.quanlynhakhoa.entity;
 import java.time.LocalDateTime;
 import java.util.Objects;
 
+/**
+ * Một dòng nhật ký thao tác trên hệ thống.
+ */
 public class NhatKyHeThong {
+
     private String maNhatKy;
     private LocalDateTime thoiDiem = LocalDateTime.now();
     private String hanhDong;
     private String noiDungThayDoi;
     private TaiKhoan taiKhoan;
 
+    /**
+     * Tạo đối tượng rỗng.
+     */
     public NhatKyHeThong() {
     }
 
+    /**
+     * Tạo đối tượng và kiểm tra dữ liệu đầu vào.
+     */
     public NhatKyHeThong(String maNhatKy, LocalDateTime thoiDiem, String hanhDong, String noiDungThayDoi, TaiKhoan taiKhoan) {
         setMaNhatKy(maNhatKy);
         setThoiDiem(thoiDiem);
@@ -21,6 +31,9 @@ public class NhatKyHeThong {
         setTaiKhoan(taiKhoan);
     }
 
+    /**
+     * Tạo bản sao từ đối tượng khác.
+     */
     public NhatKyHeThong(NhatKyHeThong other) {
         this.maNhatKy = other.maNhatKy;
         this.thoiDiem = other.thoiDiem;

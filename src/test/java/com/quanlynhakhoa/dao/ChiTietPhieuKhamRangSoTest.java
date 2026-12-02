@@ -165,4 +165,64 @@ class ChiTietPhieuKhamRangSoTest {
         dao.luuBanNhap(maPK, "");
         assertEquals(null, ghiLoiMotChuoi("SELECT banNhap FROM PhieuKham WHERE maPK=?"));
     }
+
+    @Test
+    void tiepNhanVoiTienSu_noiVaoHoSo() throws SQLException {
+        try (Connection c = DatabaseConnection.getInstance().getConnection()) {
+            JdbcHelper.update(c, "DELETE FROM PhieuKham WHERE maPK=?", maPK);
+            JdbcHelper.update(c, "UPDATE LichHen SET trangThai='DA_DAT' WHERE maLH=?", maLH);
+            JdbcHelper.update(c, "UPDATE HoSoBenhAn SET tienSuBenh=N'Cao huyết áp' WHERE maHSBA=?", maHS);
+            DaoTestSupport.dangNhap(VaiTro.LETAN);
+            String moi = new PhieuKhamDAO().taoTuLichHen(maLH, " Dị ứng penicillin ").getMaPK();
+            DaoTestSupport.dangNhap(VaiTro.NHASI);
+            try {
+                assertEquals("Cao huyết áp\nDị ứng penicillin",
+                        JdbcHelper.one(c, "SELECT REPLACE(tienSuBenh,CHAR(10),NCHAR(10)) FROM HoSoBenhAn WHERE maHSBA=?",
+                                r -> r.getString(1), maHS));
+            } finally {
+                HoaDonMau.don(c, moi);
+            }
+        }
+    }
+
+    @Test
+    void hoanTat_loiTaiKham_khongHoanTatPhieu() throws SQLException {
+        PhieuKham pk = new PhieuKham();
+        pk.setMaPK(maPK);
+        pk.setLamSang(new PhieuKham.LamSang("Đau", "Sâu răng", null, java.time.LocalDate.now().plusDays(7), null,
+                null, null, null, null));
+        // giờ hẹn nằm trong quá khứ nên bước tái khám lỗi, cả phiếu phải quay lại như cũ
+        var taiKham = new PhieuKhamDAO.TaiKham(LocalDateTime.now().minusDays(1), null, null, null);
+        assertThrows(BusinessException.class,
+                () -> new PhieuKhamDAO().hoanTatPhieuKham(pk, java.util.List.of(dong("16", 1)), taiKham));
+
+        assertEquals("DANG_KHAM", ghiLoiMotChuoi("SELECT trangThai FROM PhieuKham WHERE maPK=?"));
+        assertEquals("0", ghiLoiMotChuoi("SELECT CAST(COUNT(*) AS VARCHAR(10)) FROM ChiTietPhieuKham WHERE maPK=?"));
+        assertEquals("0", ghiLoiMotChuoi("SELECT CAST(COUNT(*) AS VARCHAR(10)) FROM HoaDon WHERE maPK=?"));
+    }
+
+    @Test
+    void datTuPhieuChuaHoanTat_nemLoi() {
+        assertThrows(BusinessException.class, () -> new DotDieuTriDAO()
+                .taoTuPhieuKham(maPK, "Điều trị", java.time.LocalDate.now().plusDays(7), null, null));
+    }
+
+    @Test
+    void huyTiepNhan_xoaPhieuVaTraLichVeDaDat() throws SQLException {
+        try (Connection c = DatabaseConnection.getInstance().getConnection()) {
+            JdbcHelper.update(c, "UPDATE PhieuKham SET trangThai='CHO_KHAM' WHERE maPK=?", maPK);
+        }
+        DaoTestSupport.dangNhap(VaiTro.LETAN);
+        new PhieuKhamDAO().huyTiepNhan(maPK);
+        assertEquals(null, ghiLoiMotChuoi("SELECT maPK FROM PhieuKham WHERE maPK=?"));
+        try (Connection c = DatabaseConnection.getInstance().getConnection()) {
+            assertEquals("DA_DAT", JdbcHelper.one(c, "SELECT trangThai FROM LichHen WHERE maLH=?", r -> r.getString(1), maLH));
+        }
+    }
+
+    @Test
+    void huyTiepNhan_phieuDangKham_nemLoi() {
+        DaoTestSupport.dangNhap(VaiTro.LETAN);
+        assertThrows(BusinessException.class, () -> new PhieuKhamDAO().huyTiepNhan(maPK));
+    }
 }

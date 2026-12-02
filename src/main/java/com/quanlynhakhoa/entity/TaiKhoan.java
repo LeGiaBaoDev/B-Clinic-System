@@ -1,10 +1,14 @@
 package com.quanlynhakhoa.entity;
 
-import com.quanlynhakhoa.entity.enums.VaiTro;
-
 import java.util.Objects;
 
+import com.quanlynhakhoa.entity.enums.VaiTro;
+
+/**
+ * Tài khoản đăng nhập gắn với nhân viên.
+ */
 public class TaiKhoan {
+
     public static final int DO_DAI_TEN_TOI_THIEU = 4;
     public static final int DO_DAI_MAT_KHAU_TOI_THIEU = 6;
 
@@ -15,9 +19,15 @@ public class TaiKhoan {
     private boolean trangThai = true;
     private NhanVien nhanVien;
 
+    /**
+     * Tạo đối tượng rỗng.
+     */
     public TaiKhoan() {
     }
 
+    /**
+     * Tạo đối tượng và kiểm tra dữ liệu đầu vào.
+     */
     public TaiKhoan(String maTK, String tenTK, String matKhau, VaiTro vaiTro, boolean trangThai, NhanVien nhanVien) {
         setMaTK(maTK);
         setTenTK(tenTK);
@@ -27,6 +37,9 @@ public class TaiKhoan {
         setNhanVien(nhanVien);
     }
 
+    /**
+     * Tạo bản sao từ đối tượng khác.
+     */
     public TaiKhoan(TaiKhoan other) {
         this.maTK = other.maTK;
         this.tenTK = other.tenTK;
@@ -99,6 +112,9 @@ public class TaiKhoan {
         this.nhanVien = nhanVien;
     }
 
+    /**
+     * Kiểm tra độ dài mật khẩu chưa băm.
+     */
     public static void kiemTraMatKhauGoc(String matKhauGoc) {
         if (matKhauGoc == null || matKhauGoc.length() < DO_DAI_MAT_KHAU_TOI_THIEU) {
             throw new IllegalArgumentException("Mật khẩu phải có ít nhất " + DO_DAI_MAT_KHAU_TOI_THIEU + " ký tự");

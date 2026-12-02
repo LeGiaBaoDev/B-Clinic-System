@@ -1,25 +1,45 @@
 package com.quanlynhakhoa.dao;
 
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.List;
+
 import com.quanlynhakhoa.config.QuyDinhLichHen;
 import com.quanlynhakhoa.dao.support.JdbcHelper;
 import com.quanlynhakhoa.dao.support.MaSinh;
 import com.quanlynhakhoa.dao.support.NhatKy;
 import com.quanlynhakhoa.dao.support.PhanQuyen;
 import com.quanlynhakhoa.dao.support.PhanQuyen.Actor;
-import com.quanlynhakhoa.entity.*;
-import com.quanlynhakhoa.entity.enums.*;
+import com.quanlynhakhoa.entity.DichVu;
+import com.quanlynhakhoa.entity.LichHen;
+import com.quanlynhakhoa.entity.NhanVien;
+import com.quanlynhakhoa.entity.PhieuKham;
+import com.quanlynhakhoa.entity.enums.TrangThaiLichHen;
+import com.quanlynhakhoa.entity.enums.TrangThaiPhieuKham;
+import com.quanlynhakhoa.entity.enums.VaiTro;
 import com.quanlynhakhoa.exception.BusinessException;
-import java.sql.*;
-import java.time.*;
-import java.util.ArrayList;
-import java.util.List;
 
+/**
+ * Đặt, sửa, hủy lịch hẹn và gợi ý khung giờ trống theo quy định lịch hẹn.
+ */
 public class LichHenDAO {
 
+    /**
+     * Dữ liệu tóm tắt một lịch hẹn.
+     */
     public record TomTat(String maLH, LocalDateTime ngayGioHen, TrangThaiLichHen trangThai,
-            String tenKH, String tenNV, String tenDV) { }
+            String tenKH, String tenNV, String tenDV) {
 
-    /** Dữ liệu nhẹ cho tổng quan/thông báo, không nạp bệnh án hay phiếu nguồn. */
+    }
+
+    /**
+     * Lấy lịch hẹn dạng nhẹ cho tổng quan và thông báo.
+     */
     public List<TomTat> layTomTat(LocalDate tu, LocalDate den) {
         khoangNgay(tu, den);
         return JdbcHelper.doc(c -> {
@@ -33,8 +53,8 @@ public class LichHenDAO {
                     WHERE lh.ngayGioHen>=? AND lh.ngayGioHen<? AND (?=1 OR lh.maNV=?)
                     ORDER BY lh.ngayGioHen
                     """, r -> new TomTat(r.getString(1), r.getObject(2, LocalDateTime.class),
-                            TrangThaiLichHen.valueOf(r.getString(3)),r.getString(4),r.getString(5),r.getString(6)),
-                    tu.atStartOfDay(),den.plusDays(1).atStartOfDay(),actor.vaiTro()!=VaiTro.NHASI,actor.maNV());
+                    TrangThaiLichHen.valueOf(r.getString(3)), r.getString(4), r.getString(5), r.getString(6)),
+                    tu.atStartOfDay(), den.plusDays(1).atStartOfDay(), actor.vaiTro() != VaiTro.NHASI, actor.maNV());
         });
     }
 
@@ -44,33 +64,51 @@ public class LichHenDAO {
             FROM LichHen
             """;
 
-    /** R-LH-3: số ngày tính lùi từ ngày hẹn mới (gồm cả ngày đó) để đếm số lần khách hủy lịch. */
+    /**
+     * Số ngày tính lùi để đếm số lần khách hủy lịch.
+     */
     public static final int SO_NGAY_DEM_HUY = 30;
 
     private final QuyDinhLichHen quyDinh;
 
+    /**
+     * Tạo DAO với quy định lịch hẹn mặc định.
+     */
     public LichHenDAO() {
         this(QuyDinhLichHen.macDinh());
     }
 
+    /**
+     * Tạo DAO với quy định lịch hẹn chỉ định.
+     */
     public LichHenDAO(QuyDinhLichHen quyDinh) {
         this.quyDinh = java.util.Objects.requireNonNull(quyDinh);
     }
 
-    /** Quy định đang áp dụng (ngưỡng hủy, khung giờ...) để giao diện hiển thị cùng con số với DAO. */
+    /**
+     * Lấy quy định lịch hẹn đang áp dụng.
+     */
     public QuyDinhLichHen quyDinh() {
         return quyDinh;
     }
 
+    /**
+     * Lấy tất cả lịch hẹn được phép xem.
+     */
     public List<LichHen> layTatCa() {
         return timKiem(LocalDate.of(2000, 1, 1), LocalDate.of(2100, 1, 1), null);
     }
 
+    /**
+     * Tìm lịch hẹn theo khoảng ngày và trạng thái.
+     */
     public List<LichHen> timKiem(LocalDate tu, LocalDate den, TrangThaiLichHen trangThai) {
         return timKiem("", tu, den, trangThai);
     }
 
-    
+    /**
+     * Tìm lịch hẹn theo từ khóa, khoảng ngày và trạng thái.
+     */
     public List<LichHen> timKiem(String tuKhoa, LocalDate tu, LocalDate den, TrangThaiLichHen trangThai) {
         khoangNgay(tu, den);
         String mau = JdbcHelper.tuKhoa(tuKhoa);
@@ -85,25 +123,30 @@ public class LichHenDAO {
                       AND (?=1 OR lh.maNV=?)
                     ORDER BY lh.ngayGioHen
                     """,
-                    DocDanhSach::docLich,
+                    r -> mapRow(c, r, true),
                     tu.atStartOfDay(), den.plusDays(1).atStartOfDay(), trangThai, trangThai,
                     mau, mau, mau, mau, actor.vaiTro() != VaiTro.NHASI, actor.maNV());
-            return DocDanhSach.lich(c, rows).stream().map(lh -> loc(lh, actor.vaiTro())).toList();
+            return rows.stream().map(lh -> loc(lh, actor.vaiTro())).toList();
         });
     }
 
-    
+    /**
+     * Lấy lịch hẹn của một khách hàng.
+     */
     public List<LichHen> timTheoKhachHang(String maKH) {
         return JdbcHelper.doc(c -> {
             Actor actor = PhanQuyen.quyen(c);
             var rows = JdbcHelper.query(c, SQL_SELECT
                     + " WHERE maKH=? AND (?=1 OR maNV=?) ORDER BY ngayGioHen DESC",
-                    DocDanhSach::docLich,
+                    r -> mapRow(c, r, true),
                     maKH, actor.vaiTro() != VaiTro.NHASI, actor.maNV());
-            return DocDanhSach.lich(c, rows).stream().map(lh -> loc(lh, actor.vaiTro())).toList();
+            return rows.stream().map(lh -> loc(lh, actor.vaiTro())).toList();
         });
     }
 
+    /**
+     * Lấy lịch hẹn theo mã.
+     */
     public LichHen layTheoMa(String ma) {
         return JdbcHelper.doc(c -> {
             Actor actor = PhanQuyen.quyen(c);
@@ -115,21 +158,30 @@ public class LichHenDAO {
         });
     }
 
+    /**
+     * Lấy lịch hẹn theo mã trên kết nối có sẵn.
+     */
     LichHen layTheoMa(Connection c, String ma, boolean napNguon) throws SQLException {
         return JdbcHelper.one(c, SQL_SELECT + " WHERE maLH=?", r -> mapRow(c, r, napNguon), ma);
     }
 
-    
+    /**
+     * Thêm lịch hẹn mới.
+     */
     public boolean them(LichHen lh) {
         return luu(lh, true);
     }
 
-    
+    /**
+     * Cập nhật lịch hẹn, kiểm tra lại giờ và trùng lịch.
+     */
     public boolean capNhat(LichHen lh) {
         return luu(lh, false);
     }
 
-    
+    /**
+     * Cập nhật ghi chú của lịch hẹn mà không đổi giờ.
+     */
     public boolean capNhatThongTin(LichHen lh) {
         return JdbcHelper.transaction(c -> {
             PhanQuyen.quyen(c, VaiTro.LETAN, VaiTro.QUANLY);
@@ -155,18 +207,25 @@ public class LichHenDAO {
         });
     }
 
-    
+    /**
+     * Đánh dấu lịch hẹn khách đã đến.
+     */
     boolean danhDauDaDen(Connection c, String maLH) throws SQLException {
         return JdbcHelper.update(c, "UPDATE LichHen SET trangThai='DA_DEN'"
                 + " WHERE maLH=? AND trangThai='DA_DAT'", maLH) == 1;
     }
 
-    
+    /**
+     * Đánh dấu lịch hẹn đã hoàn tất.
+     */
     boolean danhDauHoanTat(Connection c, String maLH) throws SQLException {
         return JdbcHelper.update(c, "UPDATE LichHen SET trangThai='HOAN_TAT'"
                 + " WHERE maLH=? AND trangThai='DA_DEN'", maLH) == 1;
     }
 
+    /**
+     * Lưu lịch hẹn trong giao dịch có kiểm quyền.
+     */
     private boolean luu(LichHen lh, boolean themMoi) {
         return JdbcHelper.transaction(c -> {
             PhanQuyen.quyen(c, VaiTro.LETAN, VaiTro.QUANLY);
@@ -175,7 +234,9 @@ public class LichHenDAO {
         });
     }
 
-    /** Phần ghi của {@link #luu}: đã có giao dịch, đã kiểm quyền và đã khóa mã sinh. */
+    /**
+     * Ghi lịch hẹn khi đã có giao dịch, quyền và khóa mã.
+     */
     private boolean luuTrongGiaoDich(Connection c, LichHen lh, boolean themMoi) throws SQLException {
         {
             if (!themMoi) {
@@ -212,8 +273,14 @@ public class LichHenDAO {
         }
     }
 
-    /** Khoảng ngày cho phép đặt tái khám (gồm cả hai đầu). */
+    /**
+     * Khoảng ngày cho phép đặt tái khám, gồm hai đầu.
+     */
     public record KhoangNgay(LocalDate tu, LocalDate den) {
+
+        /**
+         * Kiểm tra ngày nằm trong khoảng.
+         */
 
         public boolean chua(LocalDate ngay) {
             return ngay != null && !ngay.isBefore(tu) && !ngay.isAfter(den);
@@ -221,28 +288,49 @@ public class LichHenDAO {
     }
 
     /**
-     * UC017 – đặt lịch tái khám từ phiếu khám đã hoàn tất. Khách hàng, nha sĩ và dịch vụ lấy từ
-     * phiếu nguồn (giữ cùng nha sĩ); ngày hẹn phải nằm trong khoảng tái khám cho phép.
-     *
-     * @return lịch hẹn vừa tạo (đã có mã)
+     * Đặt lịch tái khám từ phiếu đã hoàn tất, cùng nha sĩ và dịch vụ của phiếu.
      */
     public LichHen taoTaiKham(String maPK, LocalDateTime ngayGio, String ghiChu) {
         yeuCau(ngayGio != null, "Thiếu ngày giờ tái khám.");
-        return JdbcHelper.transaction(c -> {
-            var actor = PhanQuyen.quyen(c, VaiTro.LETAN, VaiTro.QUANLY, VaiTro.NHASI);
-            MaSinh.khoa(c, "BClinic:lich");
-            PhieuKham nguon = phieuNguon(c, maPK);
-            yeuCau(actor.vaiTro() != VaiTro.NHASI || actor.maNV().equals(nguon.getLichHen().getNhaSi().getMaNV()),
-                    "Chỉ nha sĩ đã khám mới đặt được lịch tái khám của phiếu này.");
-            LichHen lh = new LichHen(null, ngayGio, TrangThaiLichHen.DA_DAT, ghiChu, null,
-                    nguon.getHoSoBenhAn().getKhachHang(), nguon.getLichHen().getNhaSi(),
-                    nguon.getLichHen().getDichVu(), nguon);
-            yeuCau(luuTrongGiaoDich(c, lh, true), "Không đặt được lịch tái khám.");
-            return lh;
-        });
+        return JdbcHelper.transaction(c -> taoTaiKham(c, maPK, ngayGio, ghiChu));
     }
 
-    /** Khoảng ngày tái khám hợp lệ của một phiếu khám đã hoàn tất (để giới hạn ô chọn ngày). */
+    /**
+     * Đặt lịch tái khám trong giao dịch của người gọi.
+     */
+    LichHen taoTaiKham(Connection c, String maPK, LocalDateTime ngayGio, String ghiChu) throws SQLException {
+        var actor = PhanQuyen.quyen(c, VaiTro.LETAN, VaiTro.QUANLY, VaiTro.NHASI);
+        MaSinh.khoa(c, "BClinic:lich");
+        PhieuKham nguon = phieuNguon(c, maPK);
+        yeuCau(actor.vaiTro() != VaiTro.NHASI || actor.maNV().equals(nguon.getLichHen().getNhaSi().getMaNV()),
+                "Chỉ nha sĩ đã khám mới đặt được lịch tái khám của phiếu này.");
+        LichHen lh = new LichHen(null, ngayGio, TrangThaiLichHen.DA_DAT, ghiChu, null,
+                nguon.getHoSoBenhAn().getKhachHang(), nguon.getLichHen().getNhaSi(),
+                nguon.getLichHen().getDichVu(), nguon);
+        yeuCau(luuTrongGiaoDich(c, lh, true), "Không đặt được lịch tái khám.");
+        return lh;
+    }
+
+    /**
+     * Đặt lịch buổi 3, 4... của lộ trình trong giao dịch hoàn tất khám.
+     */
+    LichHen taoLichBuoiSau(Connection c, String maPK, LocalDateTime ngayGio, String ghiChu) throws SQLException {
+        var actor = PhanQuyen.quyen(c, VaiTro.NHASI);
+        MaSinh.khoa(c, "BClinic:lich");
+        PhieuKham nguon = phieuNguon(c, maPK);
+        yeuCau(actor.maNV().equals(nguon.getLichHen().getNhaSi().getMaNV()),
+                "Chỉ nha sĩ đã khám mới đặt được lịch cho phiếu này.");
+        yeuCau(khoangTaiKham(nguon).chua(ngayGio.toLocalDate()), "Ngày tái khám ngoài khoảng cho phép.");
+        LichHen lh = new LichHen(null, ngayGio, TrangThaiLichHen.DA_DAT, ghiChu, null,
+                nguon.getHoSoBenhAn().getKhachHang(), nguon.getLichHen().getNhaSi(),
+                nguon.getLichHen().getDichVu(), null);
+        yeuCau(luuTrongGiaoDich(c, lh, true), "Không đặt được lịch cho buổi tiếp theo.");
+        return lh;
+    }
+
+    /**
+     * Lấy khoảng ngày tái khám hợp lệ của phiếu đã hoàn tất.
+     */
     public KhoangNgay khoangNgayTaiKham(String maPK) {
         return JdbcHelper.doc(c -> {
             PhanQuyen.quyen(c, VaiTro.LETAN, VaiTro.QUANLY);
@@ -250,7 +338,9 @@ public class LichHenDAO {
         });
     }
 
-    /** Gợi ý khung giờ trống của đúng nha sĩ đã khám, cho một ngày nằm trong khoảng tái khám. */
+    /**
+     * Gợi ý khung giờ trống của nha sĩ đã khám cho ngày tái khám.
+     */
     public List<LocalDateTime> goiYKhungTrongTaiKham(String maPK, LocalDate ngay) {
         yeuCau(ngay != null, "Thiếu ngày cần tìm.");
         LichHen goc = JdbcHelper.doc(c -> {
@@ -263,6 +353,9 @@ public class LichHenDAO {
                 goc.getDichVu().getMaDV(), ngay);
     }
 
+    /**
+     * Lấy phiếu khám nguồn để đặt tái khám.
+     */
     private PhieuKham phieuNguon(Connection c, String maPK) throws SQLException {
         PhieuKham nguon = maPK == null ? null : new PhieuKhamDAO().layTheoMa(c, maPK, true);
         yeuCau(nguon != null && nguon.getTrangThai() == TrangThaiPhieuKham.HOAN_TAT
@@ -270,6 +363,9 @@ public class LichHenDAO {
         return nguon;
     }
 
+    /**
+     * Tính khoảng ngày tái khám từ phiếu nguồn.
+     */
     private KhoangNgay khoangTaiKham(PhieuKham nguon) {
         LocalDate ngayLap = nguon.getNgayLap().toLocalDate();
         return new KhoangNgay(ngayLap.plusDays(quyDinh.taiKhamMinNgay()),
@@ -277,8 +373,7 @@ public class LichHenDAO {
     }
 
     /**
-     * @param apDungGioiHanHuy false khi chỉ sửa thông tin của lịch đã có (không đổi giờ), nên không
-     *                         áp dụng hạn chế khung giờ do hủy nhiều lần
+     * Kiểm tra lịch hợp lệ: giờ, khung giờ, trùng lịch, giới hạn hủy.
      */
     private void kiemTra(Connection c, LichHen lh, String boQua, boolean apDungGioiHanHuy)
             throws SQLException {
@@ -323,7 +418,6 @@ public class LichHenDAO {
                     && src.getLichHen().getNhaSi().getMaNV().equals(lh.getNhaSi().getMaNV())
                     && src.getLichHen().getDichVu().getMaDV().equals(dv.getMaDV()),
                     "Tái khám phải giữ khách hàng, nha sĩ và dịch vụ nguồn.");
-            yeuCau(dv.getLoTrinhDichVu() != null, "Dịch vụ chưa có lộ trình tái khám.");
             yeuCau(!JdbcHelper.exists(c, "SELECT 1 FROM LichHen WHERE maPKNguon=? AND maLH<>?"
                     + " AND trangThai IN('DA_DAT','DA_DEN','HOAN_TAT')", src.getMaPK(), boQua),
                     "Phiếu khám này đã có lịch tái khám.");
@@ -332,6 +426,9 @@ public class LichHenDAO {
         }
     }
 
+    /**
+     * Kiểm tra khách hoặc nha sĩ đã có lịch trùng giờ.
+     */
     boolean trungLich(Connection c, String maKH, String maNV,
             LocalDateTime start, LocalDateTime end, String boQua) throws SQLException {
         return JdbcHelper.exists(c, "SELECT 1 FROM LichHen lh WITH(UPDLOCK,HOLDLOCK)"
@@ -346,8 +443,7 @@ public class LichHenDAO {
     }
 
     /**
-     * R-LH-3: số lịch đã hủy của khách có NGÀY HẸN trong {@value #SO_NGAY_DEM_HUY} ngày tính lùi từ
-     * {@code ngay} (gồm cả ngày đó). Ví dụ ngày 05/12 xét từ 06/11 đến hết 05/12. Muốn đổi cách đếm (vd theo ngày bấm hủy) chỉ cần sửa hàm này.
+     * Đếm số lịch đã hủy của khách trong những ngày gần ngày hẹn.
      */
     private int demHuy(Connection c, String maKH, LocalDate ngay) throws SQLException {
         return JdbcHelper.one(c, "SELECT COUNT(*) FROM LichHen WHERE maKH=?"
@@ -356,7 +452,9 @@ public class LichHenDAO {
                 ngay.plusDays(1).atStartOfDay());
     }
 
-    /** Số lần khách hủy trong {@value #SO_NGAY_DEM_HUY} ngày tính lùi từ ngày hẹn {@code ngay}. */
+    /**
+     * Đếm số lần khách hủy trong những ngày gần ngày hẹn.
+     */
     public int demSoLanHuyGanDay(String maKH, LocalDate ngay) {
         return JdbcHelper.doc(c -> {
             PhanQuyen.quyen(c, VaiTro.LETAN, VaiTro.QUANLY);
@@ -365,8 +463,7 @@ public class LichHenDAO {
     }
 
     /**
-     * Như {@link #demSoLanHuyGanDay} cho nha sĩ (chỉ bệnh nhân của mình). Giữ tên cũ vì màn Tổng quan
-     * nha sĩ đang gọi; số liệu đã tính theo {@value #SO_NGAY_DEM_HUY} ngày, không còn theo tháng.
+     * Đếm số lần khách hủy gần đây, dành cho nha sĩ xem bệnh nhân của mình.
      */
     public int demSoLanHuyTrongThangChoNhaSi(String maKH, LocalDate ngay) {
         return JdbcHelper.doc(c -> {
@@ -378,6 +475,9 @@ public class LichHenDAO {
         });
     }
 
+    /**
+     * Hủy lịch hẹn kèm lý do.
+     */
     public boolean huy(String ma, String lyDo) {
         yeuCau(lyDo != null && !lyDo.isBlank(), "Vui lòng nhập lý do hủy.");
         return JdbcHelper.transaction(c -> {
@@ -392,8 +492,7 @@ public class LichHenDAO {
     }
 
     /**
-     * Gọi khi tải danh sách hoặc từ job: lịch vẫn "đã đặt" quá số phút cho phép sau giờ hẹn
-     * (mặc định 60) thì tự chuyển sang đã hủy.
+     * Tự hủy các lịch còn đã đặt quá số phút cho phép sau giờ hẹn.
      */
     public int huyLichQuaGio() {
         return JdbcHelper.transaction(c -> {
@@ -407,15 +506,14 @@ public class LichHenDAO {
     }
 
     /**
-     * Gợi ý theo ca trực và thời lượng dịch vụ, loại trùng khách/nha sĩ.
+     * Gợi ý khung giờ trống theo ca trực và thời lượng dịch vụ.
      */
     public List<LocalDateTime> goiYKhungTrong(String maKH, String maNV, String maDV, LocalDate ngay) {
         return goiYKhungTrong(maKH, maNV, maDV, ngay, null);
     }
 
     /**
-     * Như {@link #goiYKhungTrong(String, String, String, LocalDate)}, nhưng bỏ qua lịch
-     * {@code maLHBoQua} (lịch đang được dời) để khung cũ của nó vẫn được gợi ý.
+     * Gợi ý khung giờ trống, bỏ qua lịch đang dời.
      */
     public List<LocalDateTime> goiYKhungTrong(String maKH, String maNV, String maDV, LocalDate ngay,
             String maLHBoQua) {
@@ -430,23 +528,23 @@ public class LichHenDAO {
         });
     }
 
-    /** Một nha sĩ còn trống ở một khung giờ, kèm số lịch đã có trong ngày. */
-    public record NhaSiRanh(NhanVien nhaSi, int soLichTrongNgay) { }
+    /**
+     * Một nha sĩ còn trống ở một khung giờ, kèm số lịch trong ngày.
+     */
+    public record NhaSiRanh(NhanVien nhaSi, int soLichTrongNgay) {
 
-    /** Một khung giờ trống và các nha sĩ rảnh đúng khung đó, người ít lịch nhất đứng đầu. */
-    public record KhungGoiY(LocalDateTime gio, List<NhaSiRanh> nhaSi) { }
+    }
 
     /**
-     * Gợi ý khung giờ trống của MỌI nha sĩ trong ngày, dùng cho màn đặt lịch:
-     * <ul>
-     * <li>chỉ xét nha sĩ có tài khoản hoạt động và có ca {@code DA_PHAN_CONG} ngày đó, nên nha sĩ nghỉ
-     * phép hoặc không có ca bị ẩn;</li>
-     * <li>trong mỗi khung, nha sĩ xếp theo số lịch trong ngày tăng dần (bằng nhau thì theo mã), để giao
-     * diện chọn sẵn người ít lịch nhất.</li>
-     * </ul>
-     *
-     * @param maLHBoQua lịch đang dời (không tính vào lịch bận và số lịch), {@code null} khi đặt mới
-     * @return các khung theo giờ tăng dần; rỗng nếu không có nha sĩ làm việc hoặc đã kín lịch
+     * Một khung giờ trống và các nha sĩ rảnh khung đó.
+     */
+    public record KhungGoiY(LocalDateTime gio, List<NhaSiRanh> nhaSi) {
+
+    }
+
+    /**
+     * Gợi ý khung giờ trống của mọi nha sĩ có ca trong ngày, người ít lịch đứng
+     * đầu.
      */
     public List<KhungGoiY> goiYKhungTheoNhaSi(String maKH, String maDV, LocalDate ngay, String maLHBoQua) {
         yeuCau(maKH != null && ngay != null, "Thiếu khách hàng hoặc ngày cần tìm.");
@@ -455,7 +553,9 @@ public class LichHenDAO {
             PhanQuyen.quyen(c, VaiTro.LETAN, VaiTro.QUANLY);
             DichVu dv = new DichVuDAO().layTheoMa(c, maDV);
             yeuCau(dv != null && dv.isTrangThai(), "Dịch vụ không hoạt động.");
-            record SoLich(String maNV, int soLich) { }
+            record SoLich(String maNV, int soLich) {
+
+            }
             List<SoLich> nhaSiLamViec = JdbcHelper.query(c, """
                     SELECT nv.maNV,
                            (SELECT COUNT(*) FROM LichHen lh WHERE lh.maNV=nv.maNV
@@ -484,7 +584,9 @@ public class LichHenDAO {
         });
     }
 
-    /** Khung bắt đầu trống của một nha sĩ trong ngày (theo ca, thời lượng dịch vụ, khoảng cách, R-LH-3). */
+    /**
+     * Tìm các giờ bắt đầu trống của một nha sĩ trong ngày.
+     */
     private List<LocalDateTime> khungTrong(Connection c, String maKH, String maNV, DichVu dv,
             LocalDate ngay, String boQua, boolean limited) throws SQLException {
         List<LocalTime[]> shifts = JdbcHelper.query(c,
@@ -534,6 +636,9 @@ public class LichHenDAO {
         return result;
     }
 
+    /**
+     * Chuyển một dòng kết quả thành lịch hẹn.
+     */
     private LichHen mapRow(Connection c, ResultSet r, boolean napNguon) throws SQLException {
         PhieuKham nguon = null;
         String maPKNguon = r.getString("maPKNguon");
@@ -552,6 +657,9 @@ public class LichHenDAO {
                 nguon);
     }
 
+    /**
+     * Ẩn thông tin lâm sàng của lịch hẹn theo vai trò.
+     */
     static LichHen loc(LichHen lh, VaiTro vaiTro) {
         if (lh != null && vaiTro == VaiTro.LETAN && lh.getPhieuKhamNguon() != null) {
             PhieuKham nguon = lh.getPhieuKhamNguon();
@@ -564,10 +672,16 @@ public class LichHenDAO {
         return lh;
     }
 
+    /**
+     * Kiểm tra khoảng ngày hợp lệ.
+     */
     private static void khoangNgay(LocalDate tu, LocalDate den) {
         yeuCau(tu != null && den != null && !den.isBefore(tu), "Khoảng ngày không hợp lệ.");
     }
 
+    /**
+     * Báo lỗi nghiệp vụ khi điều kiện sai.
+     */
     private static void yeuCau(boolean dieuKien, String message) {
         if (!dieuKien) {
             throw new BusinessException(message);

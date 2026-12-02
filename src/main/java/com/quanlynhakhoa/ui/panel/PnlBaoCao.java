@@ -1,9 +1,13 @@
 package com.quanlynhakhoa.ui.panel;
 
-import com.quanlynhakhoa.ui.component.LineIcon;
-import com.toedter.calendar.JDateChooser;
-import static com.quanlynhakhoa.ui.component.UiConstants.*;
-import java.awt.*;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.GridLayout;
+import java.awt.Insets;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -15,61 +19,100 @@ import java.util.Date;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.function.Supplier;
-import javax.swing.*;
+
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.ButtonGroup;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JToggleButton;
 import javax.swing.border.EmptyBorder;
+
+import com.quanlynhakhoa.ui.component.LineIcon;
+import static com.quanlynhakhoa.ui.component.UiConstants.BACKGROUND;
+import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
+import static com.quanlynhakhoa.ui.component.UiConstants.SURFACE;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEAL;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEXT;
+import static com.quanlynhakhoa.ui.component.UiConstants.bold;
+import static com.quanlynhakhoa.ui.component.UiConstants.font;
+import com.toedter.calendar.JDateChooser;
 
 /**
  * Trang "Báo cáo hoạt động" (mục Báo cáo của Quản lý).
  *
- * <p>Hàng trên là 5 nút Ngày / Tuần / Tháng / Năm / Khoảng, chọn ngày giống trang thống kê lịch hẹn của Nha sĩ:</p>
+ * <p>
+ * Hàng trên là 5 nút Ngày / Tuần / Tháng / Năm / Khoảng, chọn ngày giống trang
+ * thống kê lịch hẹn của Nha sĩ:</p>
  * <ul>
- *   <li>Ngày / Tuần / Tháng: chỉ chọn MỘT ngày; Tuần = tuần chứa ngày đó (thứ Hai → CN), Tháng = tháng chứa ngày đó.</li>
- *   <li>Năm: không có ô lịch, xem năm nay.</li>
- *   <li>Khoảng: chọn Từ ngày – Đến ngày.</li>
+ * <li>Ngày / Tuần / Tháng: chỉ chọn MỘT ngày; Tuần = tuần chứa ngày đó (thứ Hai
+ * → CN), Tháng = tháng chứa ngày đó.</li>
+ * <li>Năm: không có ô lịch, xem năm nay.</li>
+ * <li>Khoảng: chọn Từ ngày – Đến ngày.</li>
  * </ul>
- * <p>Không chọn được ngày sau hôm nay (lịch khóa, gõ tay thì báo lỗi). Tuần / tháng / năm đang dở chỉ tính tới
- * hôm nay và so với đúng các ngày tương ứng của tuần / tháng / năm trước.</p>
- * <p>Mỗi lựa chọn so với ngày trước / tuần trước / tháng trước / năm trước / khoảng cùng số ngày ngay trước đó.
- * Bên dưới là lưới thẻ:</p>
+ * <p>
+ * Không chọn được ngày sau hôm nay (lịch khóa, gõ tay thì báo lỗi). Tuần /
+ * tháng / năm đang dở chỉ tính tới hôm nay và so với đúng các ngày tương ứng
+ * của tuần / tháng / năm trước.</p>
+ * <p>
+ * Mỗi lựa chọn so với ngày trước / tuần trước / tháng trước / năm trước /
+ * khoảng cùng số ngày ngay trước đó. Bên dưới là lưới thẻ:</p>
  * <pre>
  *  [Doanh thu đã thu]      [Lịch hẹn hoàn tất]     [Đã hủy]
  *  [Biểu đồ doanh thu ..............]  [Kết quả lịch hẹn  ]
  *  [Dịch vụ được sử dụng nhiều ...........................]
- * </pre>
- * Thẻ doanh thu: {@link PnlDoanhThuKy}; thẻ dịch vụ: {@link PnlThongKeDichVu}; 3 thẻ lịch hẹn của Long:
- * {@link PnlThongKeLichHenKy}.
+ * </pre> Thẻ doanh thu: {@link PnlDoanhThuKy}; thẻ dịch vụ:
+ * {@link PnlThongKeDichVu}; 3 thẻ lịch hẹn: {@link PnlThongKeLichHenKy}.
  */
 public class PnlBaoCao extends JPanel {
 
     /**
-     * Các lựa chọn xem. {@code ten} dùng cho tiêu đề biểu đồ ("Doanh thu theo tuần"), {@link #truoc()} cho dòng
-     * tăng/giảm ("so với tuần trước").
+     * Các lựa chọn xem: ngày, tuần, tháng, năm, khoảng.
      */
     enum Ky {
         NGAY("ngày"), TUAN("tuần"), THANG("tháng"), NAM("năm"), KHOANG("khoảng");
 
         final String ten;
 
+        /**
+         * Tạo lựa chọn với tên hiển thị.
+         */
         Ky(String ten) {
             this.ten = ten;
         }
 
+        /**
+         * Lấy chữ so sánh kỳ trước, ví dụ "tuần trước".
+         */
         String truoc() {
             return ten + " trước";
         }
 
-        /** "trong tuần", "trong khoảng ngày"... dùng cho thẻ lịch hẹn ("10 lịch hẹn trong tuần"). */
+        /**
+         * Lấy chữ chỉ kỳ đang xem, ví dụ "trong tuần".
+         */
         String trong() {
             return this == KHOANG ? "trong khoảng ngày" : "trong " + ten;
         }
 
+        /**
+         * Lấy tiêu đề biểu đồ doanh thu theo kỳ.
+         */
         String tieuDeBieuDo() {
             return this == KHOANG ? "Doanh thu theo khoảng ngày" : "Doanh thu theo " + ten;
         }
     }
 
-    /** Khoảng ngày [tu, den], tính cả 2 đầu. */
+    /**
+     * Khoảng ngày từ ngày đầu đến ngày cuối, tính cả hai đầu.
+     */
     record KhoangNgay(LocalDate tu, LocalDate den) {
+
+        /**
+         * Tính số ngày của khoảng.
+         */
         long soNgay() {
             return ChronoUnit.DAYS.between(tu, den) + 1;
         }
@@ -91,31 +134,44 @@ public class PnlBaoCao extends JPanel {
     final JToggleButton btnNam = new JToggleButton("Năm");
     final JToggleButton btnKhoang = new JToggleButton("Khoảng");
     private final ButtonGroup nhomKy = new ButtonGroup();
-    /** Ô chọn một ngày (Ngày / Tuần / Tháng). */
+    /**
+     * Ô chọn một ngày (Ngày / Tuần / Tháng).
+     */
     final JDateChooser dcNgay = new JDateChooser();
-    /** Hai ô Từ – Đến (Khoảng). */
+    /**
+     * Hai ô Từ – Đến (Khoảng).
+     */
     final JDateChooser dcTu = new JDateChooser();
     final JDateChooser dcDen = new JDateChooser();
     final JPanel pnlMotNgay = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
     final JPanel pnlKhoang = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-    // Nút "Xuất báo cáo": chưa làm, bạn khác phụ trách. Khi làm thì mở lại khai báo này và phần trong taoTieuDe().
-    // final JButton btnXuatBaoCao = new JButton("Xuất báo cáo");
-    /** Lưới chứa các thẻ báo cáo. */
+    /**
+     * Lưới chứa các thẻ báo cáo.
+     */
     final JPanel pnlNoiDung = new JPanel(new GridBagLayout());
 
-    // Các ô chứa thẻ lịch hẹn của Long.
+    // Các ô chứa thẻ lịch hẹn.
     final JPanel oLichHoanTat = new JPanel(new BorderLayout());
     final JPanel oHuyKhongDen = new JPanel(new BorderLayout());
     final JPanel oKetQuaLichHen = new JPanel(new BorderLayout());
 
     private Ky ky = Ky.TUAN;
-    /** true khi code đang tự đặt ngày, để sự kiện đổi ngày không tải lại nhiều lần. */
+    /**
+     * true khi code đang tự đặt ngày, để sự kiện đổi ngày không tải lại nhiều
+     * lần.
+     */
     private boolean dangDatNgay;
 
+    /**
+     * Tạo trang báo cáo dùng các thẻ thật.
+     */
     public PnlBaoCao() {
         this(new PnlThongKeDichVu(), new PnlDoanhThuKy(), new PnlThongKeLichHenKy(), LocalDateTime::now);
     }
 
+    /**
+     * Tạo trang báo cáo với các thẻ và đồng hồ tùy ý, dùng cho test.
+     */
     PnlBaoCao(PnlThongKeDichVu theDichVu, PnlDoanhThuKy doanhThu, Supplier<LocalDateTime> bayGio) {
         this(theDichVu, doanhThu, new PnlThongKeLichHenKy(PnlThongKeLichHenKy.NGUON_RONG), bayGio);
     }
@@ -140,23 +196,19 @@ public class PnlBaoCao extends JPanel {
     }
 
     // ===================== Dựng giao diện =====================
-
-    /** Tiêu đề + dòng mô tả đang xem gì. */
+    /**
+     * Dựng tiêu đề trang và dòng mô tả.
+     */
     private JPanel taoTieuDe() {
         JPanel dong = new JPanel(new BorderLayout(12, 0));
         dong.setOpaque(false);
         dong.add(taoChuTieuDe(), BorderLayout.CENTER);
-        // Nút "Xuất báo cáo" (chưa làm):
-        // btnXuatBaoCao.setName("xuatBaoCao");
-        // btnXuatBaoCao.setFont(bold(13));
-        // btnXuatBaoCao.setPreferredSize(new Dimension(150, 38));
-        // JPanel phai = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
-        // phai.setOpaque(false);
-        // phai.add(btnXuatBaoCao);
-        // dong.add(phai, BorderLayout.EAST);
         return dong;
     }
 
+    /**
+     * Dựng khối chữ tiêu đề và mô tả.
+     */
     private JPanel taoChuTieuDe() {
         JPanel chu = new JPanel();
         chu.setOpaque(false);
@@ -173,7 +225,9 @@ public class PnlBaoCao extends JPanel {
         return chu;
     }
 
-    /** 5 nút chọn, rồi ô một ngày hoặc ô Từ – Đến tùy nút (Năm thì không có ô nào). */
+    /**
+     * Dựng hàng nút chọn kỳ và ô chọn ngày.
+     */
     private JPanel taoHangChonKy() {
         JPanel hang = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         hang.setOpaque(false);
@@ -186,7 +240,7 @@ public class PnlBaoCao extends JPanel {
             b.setName(ten[i]);
             b.setFont(bold(13));
             b.setFocusPainted(false);
-            b.setPreferredSize(new Dimension(80, 38));
+            b.setPreferredSize(new Dimension(b == btnKhoang ? 100 : 80, 38)); // "Khoảng" dài hơn nên cần rộng hơn
             // FlatLaf tự tô nút đang chọn bằng màu riêng, nên phải đặt lại về teal của nhóm.
             b.putClientProperty("FlatLaf.style", "selectedBackground: #008991; selectedForeground: #FFFFFF");
             b.addActionListener(e -> chonKy(k));
@@ -215,6 +269,9 @@ public class PnlBaoCao extends JPanel {
         return hang;
     }
 
+    /**
+     * Cấu hình ô chọn ngày.
+     */
     private void cauHinhNgay(JDateChooser dc, String ten, String goiY) {
         dc.setName(ten);
         dc.setLocale(Locale.forLanguageTag("vi-VN"));
@@ -230,8 +287,7 @@ public class PnlBaoCao extends JPanel {
     }
 
     /**
-     * Lưới thẻ: hàng 1 là 3 thẻ chỉ số chia đều; hàng 2 chia trái : phải = 2 : 1 (biểu đồ doanh thu và kết quả
-     * lịch hẹn, cao bằng nhau); hàng 3 là thẻ dịch vụ trải hết chiều ngang.
+     * Dựng lưới các thẻ báo cáo.
      */
     private JScrollPane taoNoiDung() {
         pnlNoiDung.setName("noiDungBaoCao");
@@ -279,7 +335,9 @@ public class PnlBaoCao extends JPanel {
         return cuon;
     }
 
-    /** Đặt thẻ vào ô (xóa thẻ cũ). */
+    /**
+     * Đặt thẻ vào ô, thay thẻ cũ.
+     */
     static void datO(JPanel o, JComponent the) {
         o.setOpaque(false);
         o.removeAll();
@@ -289,8 +347,7 @@ public class PnlBaoCao extends JPanel {
     }
 
     /**
-     * Thêm thẻ vào cột trái (x = 0) hoặc phải (x = 1) của hàng y, chia bề ngang theo tỷ lệ {@code tyLe}
-     * (trái 2, phải 1), không phụ thuộc nội dung thẻ.
+     * Thêm thẻ vào cột trái hoặc phải theo tỷ lệ 2:1.
      */
     private void themCot(JComponent the, int x, int y, int tyLe, GridBagConstraints g) {
         g.gridx = x;
@@ -301,7 +358,9 @@ public class PnlBaoCao extends JPanel {
         pnlNoiDung.add(boc(the), g);
     }
 
-    /** Bọc thẻ trong khung có chiều rộng ưu tiên 0 để GridBagLayout chia bề ngang theo trọng số. */
+    /**
+     * Bọc thẻ để lưới chia bề ngang theo trọng số.
+     */
     private static JPanel boc(JComponent the) {
         JPanel khung = new JPanel(new BorderLayout()) {
             @Override
@@ -320,8 +379,9 @@ public class PnlBaoCao extends JPanel {
     }
 
     // ===================== Chọn ngày / tuần / tháng / năm / khoảng =====================
-
-    /** Đặt ngày và lựa chọn (không phát sự kiện tự chọn) rồi tải một lần. */
+    /**
+     * Đặt ngày và kỳ rồi tải một lần.
+     */
     private void datNgayVaKy(LocalDate ngay, Ky kyMoi) {
         dangDatNgay = true;
         try {
@@ -334,7 +394,9 @@ public class PnlBaoCao extends JPanel {
         taiDuLieu();
     }
 
-    /** Bấm nút: sang Khoảng thì điền sẵn khoảng đang xem; từ Khoảng quay lại thì lấy ngày bắt đầu. */
+    /**
+     * Chọn kỳ xem khi bấm nút.
+     */
     void chonKy(Ky kyMoi) {
         KhoangNgay hienTai = khoangHienTai();
         dangDatNgay = true;
@@ -353,6 +415,9 @@ public class PnlBaoCao extends JPanel {
         taiDuLieu();
     }
 
+    /**
+     * Vẽ lại kiểu các nút chọn kỳ.
+     */
     private void veNutKy() {
         JToggleButton[] nut = {btnNgay, btnTuan, btnThang, btnNam, btnKhoang};
         for (int i = 0; i < nut.length; i++) {
@@ -367,8 +432,7 @@ public class PnlBaoCao extends JPanel {
     }
 
     /**
-     * Khoảng đang xem theo nút và ô lịch; {@code null} nếu chưa chọn đủ ngày. Tuần / Tháng / Năm đang dở chỉ tính
-     * tới hôm nay (xem {@link #toiHomNay}).
+     * Lấy khoảng ngày đang xem, null nếu chưa chọn đủ.
      */
     private KhoangNgay khoangHienTai() {
         if (ky == Ky.KHOANG) {
@@ -381,14 +445,15 @@ public class PnlBaoCao extends JPanel {
     }
 
     /**
-     * Cắt phần sau hôm nay: tuần / tháng / năm đang dở chỉ tính tới hôm nay, để so với đúng các ngày tương ứng
-     * của tuần / tháng / năm trước (vd thứ Hai → thứ Sáu tuần này so với thứ Hai → thứ Sáu tuần trước).
+     * Cắt phần sau hôm nay của kỳ đang dở.
      */
     static KhoangNgay toiHomNay(KhoangNgay k, LocalDate homNay) {
         return k.den().isAfter(homNay) && !k.tu().isAfter(homNay) ? new KhoangNgay(k.tu(), homNay) : k;
     }
 
-    /** Ngày được chọn (ô một ngày hoặc ô Từ / Đến) nằm sau hôm nay. */
+    /**
+     * Kiểm tra ngày đã chọn có nằm sau hôm nay.
+     */
     private boolean coNgayTuongLai() {
         LocalDate homNay = homNay();
         JDateChooser[] o = ky == Ky.KHOANG ? new JDateChooser[]{dcTu, dcDen}
@@ -402,7 +467,9 @@ public class PnlBaoCao extends JPanel {
         return false;
     }
 
-    /** Lịch chỉ cho chọn tới hôm nay; gọi mỗi lần tải vì qua nửa đêm thì "hôm nay" đổi. */
+    /**
+     * Khóa lịch không cho chọn ngày sau hôm nay.
+     */
     private void khoaNgayTuongLai() {
         Date toiDa = sangDate(homNay());
         for (JDateChooser dc : new JDateChooser[]{dcNgay, dcTu, dcDen}) {
@@ -411,59 +478,74 @@ public class PnlBaoCao extends JPanel {
     }
 
     /**
-     * Khoảng của Ngày / Tuần / Tháng / Năm chứa {@code ngay}: Ngày = đúng ngày đó; Tuần = thứ Hai → CN;
-     * Tháng = ngày 1 → cuối tháng; Năm = 01/01 → 31/12.
+     * Tính khoảng ngày của kỳ chứa ngày chỉ định.
      */
     static KhoangNgay khoangCua(Ky ky, LocalDate ngay) {
         return switch (ky) {
-            case NGAY, KHOANG -> new KhoangNgay(ngay, ngay);
-            case TUAN -> new KhoangNgay(ngay.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)),
-                    ngay.with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY)));
-            case THANG -> new KhoangNgay(ngay.withDayOfMonth(1), ngay.with(TemporalAdjusters.lastDayOfMonth()));
-            case NAM -> new KhoangNgay(ngay.withDayOfYear(1), ngay.with(TemporalAdjusters.lastDayOfYear()));
+            case NGAY, KHOANG ->
+                new KhoangNgay(ngay, ngay);
+            case TUAN ->
+                new KhoangNgay(ngay.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)),
+                ngay.with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY)));
+            case THANG ->
+                new KhoangNgay(ngay.withDayOfMonth(1), ngay.with(TemporalAdjusters.lastDayOfMonth()));
+            case NAM ->
+                new KhoangNgay(ngay.withDayOfYear(1), ngay.with(TemporalAdjusters.lastDayOfYear()));
         };
     }
 
     /**
-     * Khoảng để so sánh: Ngày -> ngày trước; Tuần -> cùng các thứ của tuần trước; Tháng -> cùng các ngày của
-     * tháng trước (đang xem tới cuối tháng thì lấy tới cuối tháng trước); Năm -> cùng khoảng năm trước;
-     * Khoảng -> khoảng cùng số ngày ngay trước đó.
+     * Tính khoảng ngày kỳ trước để so sánh.
      */
     static KhoangNgay kyTruoc(Ky ky, KhoangNgay k) {
         return switch (ky) {
-            case NGAY -> new KhoangNgay(k.tu().minusDays(1), k.den().minusDays(1));
-            case TUAN -> new KhoangNgay(k.tu().minusWeeks(1), k.den().minusWeeks(1));
+            case NGAY ->
+                new KhoangNgay(k.tu().minusDays(1), k.den().minusDays(1));
+            case TUAN ->
+                new KhoangNgay(k.tu().minusWeeks(1), k.den().minusWeeks(1));
             case THANG -> {
                 LocalDate tu = k.tu().minusMonths(1);
                 boolean cuoiThang = k.den().equals(k.den().with(TemporalAdjusters.lastDayOfMonth()));
                 yield new KhoangNgay(tu, cuoiThang ? tu.with(TemporalAdjusters.lastDayOfMonth())
-                        : k.den().minusMonths(1));
+                : k.den().minusMonths(1));
             }
-            case NAM -> new KhoangNgay(k.tu().minusYears(1), k.den().minusYears(1));
-            case KHOANG -> new KhoangNgay(k.tu().minusDays(k.soNgay()), k.tu().minusDays(1));
+            case NAM ->
+                new KhoangNgay(k.tu().minusYears(1), k.den().minusYears(1));
+            case KHOANG ->
+                new KhoangNgay(k.tu().minusDays(k.soNgay()), k.tu().minusDays(1));
         };
     }
 
-    /** Dòng dưới tiêu đề: "Báo cáo tuần 02/11 – 08/11/2026, so với tuần trước · Dữ liệu đến ...". */
+    /**
+     * Tạo dòng mô tả báo cáo đang xem.
+     */
     static String moTa(Ky ky, KhoangNgay k) {
         String dangXem = switch (ky) {
-            case NGAY -> "Báo cáo ngày " + k.tu().format(NGAY);
-            case TUAN -> "Báo cáo tuần " + PnlDoanhThuKy.nhanKhoang(k);
-            case THANG -> "Báo cáo tháng " + k.tu().format(THANG);
-            case NAM -> "Báo cáo năm " + k.tu().getYear();
-            case KHOANG -> "Báo cáo từ " + k.tu().format(NGAY) + " đến " + k.den().format(NGAY);
+            case NGAY ->
+                "Báo cáo ngày " + k.tu().format(NGAY);
+            case TUAN ->
+                "Báo cáo tuần " + PnlDoanhThuKy.nhanKhoang(k);
+            case THANG ->
+                "Báo cáo tháng " + k.tu().format(THANG);
+            case NAM ->
+                "Báo cáo năm " + k.tu().getYear();
+            case KHOANG ->
+                "Báo cáo từ " + k.tu().format(NGAY) + " đến " + k.den().format(NGAY);
         };
         return dangXem + ", so với " + ky.truoc();
     }
 
     // ===================== Tải dữ liệu =====================
-
-    /** Mục Báo cáo trên thanh nav gọi mỗi lần mở trang: tải lại đúng lựa chọn đang xem. */
+    /**
+     * Tải lại báo cáo theo lựa chọn đang xem.
+     */
     public void lamMoi() {
         taiDuLieu();
     }
 
-    /** Tính khoảng đang xem, cập nhật dòng mô tả rồi giao cho từng thẻ tải. */
+    /**
+     * Tính khoảng đang xem, cập nhật mô tả rồi giao các thẻ tải.
+     */
     private void taiDuLieu() {
         khoaNgayTuongLai();
         KhoangNgay nay = khoangHienTai();
@@ -490,14 +572,23 @@ public class PnlBaoCao extends JPanel {
         theDichVu.taiDuLieu(nay.tu(), nay.den());
     }
 
+    /**
+     * Lấy ngày hôm nay.
+     */
     private LocalDate homNay() {
         return bayGio.get().toLocalDate();
     }
 
+    /**
+     * Đổi LocalDate sang Date.
+     */
     private static Date sangDate(LocalDate ngay) {
         return Date.from(ngay.atStartOfDay(ZoneId.systemDefault()).toInstant());
     }
 
+    /**
+     * Đổi Date sang LocalDate.
+     */
     private static LocalDate sangLocalDate(Date ngay) {
         return ngay == null ? null : ngay.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
     }

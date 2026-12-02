@@ -2,6 +2,9 @@ package com.quanlynhakhoa.util;
 
 import com.quanlynhakhoa.entity.TaiKhoan;
 
+/**
+ * Giữ tài khoản đang đăng nhập của ứng dụng.
+ */
 public class SessionManager {
 
     private static final SessionManager INSTANCE = new SessionManager();
@@ -16,7 +19,7 @@ public class SessionManager {
     }
 
     /**
-     * Gán tài khoản sau khi đăng nhập thành công.
+     * Lưu tài khoản sau khi đăng nhập thành công.
      */
     public void login(TaiKhoan taiKhoan) {
         if (taiKhoan == null) {
@@ -26,21 +29,21 @@ public class SessionManager {
     }
 
     /**
-     * Xoá phiên đăng nhập hiện tại.
+     * Xóa phiên đăng nhập hiện tại.
      */
     public void logout() {
         this.currentUser = null;
     }
 
     /**
-     * Trả về tài khoản đang đăng nhập, hoặc {@code null} nếu chưa đăng nhập.
+     * Lấy tài khoản đang đăng nhập; null nếu chưa đăng nhập.
      */
     public TaiKhoan getCurrentUser() {
         return currentUser;
     }
 
     /**
-     * Kiểm tra có tài khoản đang đăng nhập không.
+     * Kiểm tra đã có tài khoản đăng nhập chưa.
      */
     public boolean isLoggedIn() {
         return currentUser != null;

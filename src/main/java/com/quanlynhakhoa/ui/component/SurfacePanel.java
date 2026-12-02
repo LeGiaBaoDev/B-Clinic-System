@@ -1,16 +1,29 @@
 package com.quanlynhakhoa.ui.component;
 
-import java.awt.*;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.LayoutManager;
+import java.awt.RenderingHints;
+
 import javax.swing.JPanel;
 
+/**
+ * Panel nền trắng bo góc có viền.
+ */
 public class SurfacePanel extends JPanel {
 
     private final int radius;
 
+    /**
+     * Tạo panel bo góc mặc định.
+     */
     public SurfacePanel(LayoutManager layout) {
         this(layout, 8);
     }
 
+    /**
+     * Tạo panel với độ bo góc chỉ định.
+     */
     public SurfacePanel(LayoutManager layout, int radius) {
         super(layout);
         this.radius = radius;

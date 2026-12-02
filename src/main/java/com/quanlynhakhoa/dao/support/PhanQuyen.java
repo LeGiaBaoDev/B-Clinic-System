@@ -1,23 +1,37 @@
 package com.quanlynhakhoa.dao.support;
 
-import com.quanlynhakhoa.entity.TaiKhoan;
-import com.quanlynhakhoa.entity.enums.VaiTro;
-import com.quanlynhakhoa.exception.BusinessException;
-import com.quanlynhakhoa.util.SessionManager;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.Arrays;
 
-/** Kiểm tra quyền bằng dữ liệu DB, không tin vai trò đã lưu trong UI. */
+import com.quanlynhakhoa.entity.TaiKhoan;
+import com.quanlynhakhoa.entity.enums.VaiTro;
+import com.quanlynhakhoa.exception.BusinessException;
+import com.quanlynhakhoa.util.SessionManager;
+
+/**
+ * Kiểm tra quyền bằng dữ liệu DB, không tin vai trò đã lưu trong UI.
+ */
 public final class PhanQuyen {
 
-    private PhanQuyen() { }
+    private PhanQuyen() {
+    }
 
-    public record Actor(String maTK, VaiTro vaiTro, String maNV) { }
+    /**
+     * Người thực hiện đã xác thực từ DB.
+     */
+    public record Actor(String maTK, VaiTro vaiTro, String maNV) {
 
+    }
+
+    /**
+     * Kiểm tra người đăng nhập còn hoạt động và đúng vai trò cho phép.
+     */
     public static Actor quyen(Connection c, VaiTro... choPhep) throws SQLException {
         TaiKhoan actor = SessionManager.getInstance().getCurrentUser();
-        if (actor == null) { throw new BusinessException("Vui lòng đăng nhập."); }
+        if (actor == null) {
+            throw new BusinessException("Vui lòng đăng nhập.");
+        }
 
         Actor current = JdbcHelper.one(c, """
                 SELECT tk.maTK, tk.vaiTro, nv.maNV

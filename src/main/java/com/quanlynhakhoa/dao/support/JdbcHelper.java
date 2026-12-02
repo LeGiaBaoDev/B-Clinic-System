@@ -1,11 +1,19 @@
 package com.quanlynhakhoa.dao.support;
 
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Types;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.List;
+
 import com.quanlynhakhoa.config.DatabaseConnection;
 import com.quanlynhakhoa.exception.BusinessException;
 import com.quanlynhakhoa.exception.DataAccessException;
-import java.sql.*;
-import java.time.*;
-import java.util.*;
 
 /**
  * Hàm JDBC dùng chung: mở connection, transaction, bind tham số, query/update,
@@ -16,16 +24,24 @@ public final class JdbcHelper {
     private JdbcHelper() {
     }
 
+    /**
+     * Việc chạy trên một kết nối.
+     */
     public interface Viec<T> {
+
         T chay(Connection c) throws SQLException;
     }
 
+    /**
+     * Chuyển một dòng kết quả thành đối tượng.
+     */
     public interface Mapper<T> {
+
         T map(ResultSet r) throws SQLException;
     }
 
     /**
-     * Chỉ đọc: tự mở và đóng connection.
+     * Chạy việc chỉ đọc trên kết nối tự mở và đóng.
      */
     public static <T> T doc(Viec<T> viec) {
         try (Connection c = DatabaseConnection.getInstance().getConnection()) {
@@ -36,7 +52,7 @@ public final class JdbcHelper {
     }
 
     /**
-     * Ghi: commit khi xong, rollback khi lỗi, luôn trả connection về pool.
+     * Chạy việc ghi trong giao dịch: commit khi xong, rollback khi lỗi.
      */
     public static <T> T transaction(Viec<T> viec) {
         try (Connection c = DatabaseConnection.getInstance().getConnection()) {
@@ -71,6 +87,9 @@ public final class JdbcHelper {
         }
     }
 
+    /**
+     * Gán tham số cho câu lệnh SQL.
+     */
     public static void bind(PreparedStatement ps, Object... args) throws SQLException {
         for (int i = 0; i < args.length; i++) {
             Object value = args[i] instanceof Enum<?> e ? e.name() : args[i];
@@ -91,6 +110,9 @@ public final class JdbcHelper {
         }
     }
 
+    /**
+     * Chạy câu lệnh ghi và trả số dòng bị ảnh hưởng.
+     */
     public static int update(Connection c, String sql, Object... args) throws SQLException {
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setQueryTimeout(60);
@@ -99,6 +121,9 @@ public final class JdbcHelper {
         }
     }
 
+    /**
+     * Chạy truy vấn và chuyển từng dòng thành đối tượng.
+     */
     public static <T> List<T> query(Connection c, String sql, Mapper<T> mapper, Object... args)
             throws SQLException {
         try (PreparedStatement ps = c.prepareStatement(sql)) {
@@ -114,19 +139,31 @@ public final class JdbcHelper {
         }
     }
 
+    /**
+     * Lấy dòng đầu tiên của truy vấn, null nếu không có.
+     */
     public static <T> T one(Connection c, String sql, Mapper<T> mapper, Object... args) throws SQLException {
         List<T> rows = query(c, sql, mapper, args);
         return rows.isEmpty() ? null : rows.getFirst();
     }
 
+    /**
+     * Kiểm tra truy vấn có trả về dòng nào không.
+     */
     public static boolean exists(Connection c, String sql, Object... args) throws SQLException {
         return one(c, sql, r -> true, args) != null;
     }
 
+    /**
+     * Tạo mẫu tìm kiếm chứa từ khóa cho LIKE.
+     */
     public static String tuKhoa(String value) {
         return "%" + (value == null ? "" : value.trim()) + "%";
     }
 
+    /**
+     * Đổi lỗi SQL thành lỗi nghiệp vụ hoặc lỗi truy cập dữ liệu.
+     */
     public static RuntimeException loiSQL(SQLException e) {
         if (e.getErrorCode() == 2601 || e.getErrorCode() == 2627) {
             return new BusinessException("Dữ liệu bị trùng mã, số điện thoại, email hoặc tên đăng nhập.", e);

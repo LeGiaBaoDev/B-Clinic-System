@@ -1,14 +1,22 @@
 package com.quanlynhakhoa.dao.support;
 
-import com.quanlynhakhoa.entity.enums.VaiTro;
-import com.quanlynhakhoa.exception.BusinessException;
 import java.sql.Connection;
 import java.util.List;
 
-/** Snapshot tổng hợp Quản lý, phối hợp cùng khóa mà các DAO ghi đang sử dụng. */
-public final class DocThongKe {
-    private DocThongKe() { }
+import com.quanlynhakhoa.entity.enums.VaiTro;
+import com.quanlynhakhoa.exception.BusinessException;
 
+/**
+ * Đọc số liệu tổng hợp của Quản lý trong một giao dịch có khóa chia sẻ.
+ */
+public final class DocThongKe {
+
+    private DocThongKe() {
+    }
+
+    /**
+     * Chạy việc đọc tổng hợp, chỉ cho vai trò Quản lý.
+     */
     public static <T> T quanLy(JdbcHelper.Viec<T> viec) {
         return JdbcHelper.transaction(c -> {
             PhanQuyen.quyen(c, VaiTro.QUANLY);

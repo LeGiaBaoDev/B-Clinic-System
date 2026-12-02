@@ -1,58 +1,84 @@
 package com.quanlynhakhoa.dao;
 
+import java.time.LocalDate;
+import java.util.List;
+
 import com.quanlynhakhoa.dao.support.JdbcHelper;
 import com.quanlynhakhoa.dao.support.PhanQuyen;
 import com.quanlynhakhoa.dao.support.PhanQuyen.Actor;
 import com.quanlynhakhoa.entity.enums.VaiTro;
 import com.quanlynhakhoa.exception.BusinessException;
-import java.time.LocalDate;
-import java.util.List;
 
+/**
+ * Thống kê lịch hẹn theo ngày và trạng thái.
+ */
 public class ThongKeLichHenDAO {
 
+    /**
+     * Số lịch hẹn của một ngày theo trạng thái.
+     */
     public record TheoNgay(LocalDate ngay, long tong, long daDat, long daDen,
             long hoanTat, long daHuy) {
 
-        public double tyLeHuy() {
-            return tong == 0 ? 0 : 100.0 * daHuy / tong;
-        }
     }
 
     /**
-     * Tổng hợp lịch hẹn trong một khoảng ngày. Mọi tỷ lệ tính theo phần trăm trên tổng số lịch;
-     * tổng bằng 0 thì mọi tỷ lệ bằng 0.
+     * Tổng hợp lịch hẹn trong khoảng ngày, tỷ lệ tính theo phần trăm.
      */
     public record TongHop(long tong, long daDat, long daDen, long hoanTat, long daHuy) {
 
+        /**
+         * Kiểm tra có lịch hẹn nào.
+         */
         public boolean coDuLieu() {
             return tong > 0;
         }
 
+        /**
+         * Tính tỷ lệ lịch đã đặt.
+         */
         public double tyLeDaDat() {
             return tyLe(daDat);
         }
 
+        /**
+         * Tính tỷ lệ lịch đã đến.
+         */
         public double tyLeDaDen() {
             return tyLe(daDen);
         }
 
+        /**
+         * Tính tỷ lệ lịch hoàn tất.
+         */
         public double tyLeHoanTat() {
             return tyLe(hoanTat);
         }
 
+        /**
+         * Tính tỷ lệ lịch đã hủy.
+         */
         public double tyLeDaHuy() {
             return tyLe(daHuy);
         }
 
-        /** Tỷ lệ chuyển đổi = số lịch hoàn tất / tổng số lịch (UC029). */
+        /**
+         * Tính tỷ lệ chuyển đổi, bằng lịch hoàn tất chia tổng lịch.
+         */
         public double tyLeChuyenDoi() {
             return tyLeHoanTat();
         }
 
+        /**
+         * Tính phần trăm của một số lượng trên tổng.
+         */
         private double tyLe(long soLuong) {
             return tong == 0 ? 0 : 100.0 * soLuong / tong;
         }
 
+        /**
+         * Cộng các ngày thành một tổng hợp.
+         */
         static TongHop cong(List<TheoNgay> ds) {
             long tong = 0;
             long daDat = 0;
@@ -70,17 +96,24 @@ public class ThongKeLichHenDAO {
         }
     }
 
-    /** UC029/UC034: tổng hợp theo khoảng ngày, có thể lọc theo nha sĩ ({@code null} = tất cả). */
+    /**
+     * Tổng hợp lịch hẹn theo khoảng ngày, có thể lọc theo nha sĩ.
+     */
     public TongHop tongHop(LocalDate tu, LocalDate den, String maNhaSi) {
         return TongHop.cong(thongKe(tu, den, maNhaSi));
     }
 
-    /** UC032: tổng hợp của một ngày (mặc định lễ tân xem hôm nay). */
+    /**
+     * Tổng hợp lịch hẹn của một ngày.
+     */
     public TongHop theoNgay(LocalDate ngay) {
         yeuCau(ngay != null, "Khoảng ngày không hợp lệ.");
         return tongHop(ngay, ngay, null);
     }
 
+    /**
+     * Thống kê lịch hẹn theo từng ngày.
+     */
     public List<TheoNgay> thongKe(LocalDate tu, LocalDate den, String maNhaSi) {
         khoangNgay(tu, den);
         return JdbcHelper.doc(c -> {
@@ -108,10 +141,16 @@ public class ThongKeLichHenDAO {
         });
     }
 
+    /**
+     * Kiểm tra khoảng ngày hợp lệ.
+     */
     private static void khoangNgay(LocalDate tu, LocalDate den) {
         yeuCau(tu != null && den != null && !den.isBefore(tu), "Khoảng ngày không hợp lệ.");
     }
 
+    /**
+     * Báo lỗi nghiệp vụ khi điều kiện sai.
+     */
     private static void yeuCau(boolean dieuKien, String message) {
         if (!dieuKien) {
             throw new BusinessException(message);

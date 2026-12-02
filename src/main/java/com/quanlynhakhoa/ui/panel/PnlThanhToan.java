@@ -1,22 +1,5 @@
 package com.quanlynhakhoa.ui.panel;
 
-import static com.quanlynhakhoa.ui.component.UiConstants.BACKGROUND;
-import static com.quanlynhakhoa.ui.component.UiConstants.BORDER;
-import static com.quanlynhakhoa.ui.component.UiConstants.GREEN;
-import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
-import static com.quanlynhakhoa.ui.component.UiConstants.TEAL;
-import static com.quanlynhakhoa.ui.component.UiConstants.TEXT;
-import static com.quanlynhakhoa.ui.component.UiConstants.bold;
-import static com.quanlynhakhoa.ui.component.UiConstants.font;
-
-import com.quanlynhakhoa.dao.HoaDonDAO;
-import com.quanlynhakhoa.entity.HoaDon;
-import com.quanlynhakhoa.entity.KhachHang;
-import com.quanlynhakhoa.entity.LichHen;
-import com.quanlynhakhoa.ui.component.LineIcon;
-import com.quanlynhakhoa.ui.component.SurfacePanel;
-import com.quanlynhakhoa.ui.dialog.DlgThanhToan;
-import com.quanlynhakhoa.ui.dialog.HopThoaiLoi;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -32,6 +15,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
+
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -48,6 +32,25 @@ import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
+import com.quanlynhakhoa.dao.HoaDonDAO;
+import com.quanlynhakhoa.entity.HoaDon;
+import com.quanlynhakhoa.entity.KhachHang;
+import com.quanlynhakhoa.entity.LichHen;
+import com.quanlynhakhoa.ui.component.LineIcon;
+import com.quanlynhakhoa.ui.component.SurfacePanel;
+import static com.quanlynhakhoa.ui.component.UiConstants.BACKGROUND;
+import static com.quanlynhakhoa.ui.component.UiConstants.BORDER;
+import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEAL;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEXT;
+import static com.quanlynhakhoa.ui.component.UiConstants.bold;
+import static com.quanlynhakhoa.ui.component.UiConstants.font;
+import com.quanlynhakhoa.ui.dialog.DlgThanhToan;
+import com.quanlynhakhoa.ui.dialog.HopThoaiLoi;
+
+/**
+ * Trang thanh toán: liệt kê hóa đơn chưa thu và mở hộp thu tiền.
+ */
 public class PnlThanhToan extends JPanel {
 
     private static final DateTimeFormatter NGAY_GIO = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
@@ -56,7 +59,11 @@ public class PnlThanhToan extends JPanel {
     private static final String[] COT = {"MÃ HÓA ĐƠN", "BỆNH NHÂN", "SỐ ĐIỆN THOẠI",
         "NGÀY LẬP", "GIỜ LẬP", "TỔNG TIỀN", "TRẠNG THÁI"};
 
+    /**
+     * Một dòng hóa đơn kèm tổng tiền.
+     */
     private record DongHoaDon(HoaDon hoaDon, BigDecimal tong) {
+
     }
 
     private final HoaDonDAO hoaDonDAO = new HoaDonDAO();
@@ -76,6 +83,9 @@ public class PnlThanhToan extends JPanel {
     private final JLabel lblTong = new JLabel(" ");
     private final JLabel lblChon = new JLabel("Chọn một hóa đơn để thanh toán");
 
+    /**
+     * Dựng trang thanh toán.
+     */
     public PnlThanhToan() {
         super(new BorderLayout(0, 14));
         setBackground(BACKGROUND);
@@ -85,10 +95,16 @@ public class PnlThanhToan extends JPanel {
         lamMoi();
     }
 
+    /**
+     * Tải lại danh sách hóa đơn.
+     */
     public void lamMoi() {
         taiDuLieu();
     }
 
+    /**
+     * Ghép thanh tìm kiếm, bảng và chân trang.
+     */
     private void initComponents() {
         JPanel dau = new JPanel(new BorderLayout(0, 12));
         dau.setOpaque(false);
@@ -149,6 +165,9 @@ public class PnlThanhToan extends JPanel {
         add(taoChan(), BorderLayout.SOUTH);
     }
 
+    /**
+     * Thiết lập cột và hiển thị cho bảng.
+     */
     private void cauHinhBang() {
         table.setRowHeight(44);
         table.setFont(font(12));
@@ -173,6 +192,9 @@ public class PnlThanhToan extends JPanel {
         table.getColumnModel().getColumn(5).setCellRenderer(right);
     }
 
+    /**
+     * Dựng chân trang gồm tổng tiền và nút thanh toán.
+     */
     private JPanel taoChan() {
         JPanel footer = new JPanel(new BorderLayout());
         footer.setOpaque(false);
@@ -193,6 +215,9 @@ public class PnlThanhToan extends JPanel {
         return footer;
     }
 
+    /**
+     * Gắn sự kiện cho các thành phần.
+     */
     private void addEvents() {
         btnTim.addActionListener(e -> taiDuLieu());
         txtTimKiem.addActionListener(e -> taiDuLieu());
@@ -216,6 +241,9 @@ public class PnlThanhToan extends JPanel {
         });
     }
 
+    /**
+     * Tải hóa đơn chưa thanh toán theo từ khóa ở luồng nền.
+     */
     private void taiDuLieu() {
         btnThanhToan.setEnabled(false);
         lblTong.setText("Đang tải...");
@@ -272,6 +300,9 @@ public class PnlThanhToan extends JPanel {
         }.execute();
     }
 
+    /**
+     * Kiểm tra hóa đơn có khớp từ khóa không.
+     */
     private boolean khop(HoaDon hd, String tuKhoa) {
         if (tuKhoa.isBlank()) {
             return true;
@@ -286,6 +317,9 @@ public class PnlThanhToan extends JPanel {
                 || sdt.toLowerCase(Locale.ROOT).contains(k);
     }
 
+    /**
+     * Bật hoặc tắt nút thanh toán theo dòng đang chọn.
+     */
     private void capNhatNut() {
         int row = table.getSelectedRow();
         boolean chon = row >= 0 && row < dsHoaDon.size();
@@ -301,6 +335,9 @@ public class PnlThanhToan extends JPanel {
         }
     }
 
+    /**
+     * Mở hộp thanh toán cho hóa đơn đang chọn.
+     */
     private void moThanhToan() {
         int row = table.getSelectedRow();
         if (row < 0 || row >= dsHoaDon.size()) {
@@ -310,6 +347,9 @@ public class PnlThanhToan extends JPanel {
         DlgThanhToan.hien(javax.swing.SwingUtilities.getWindowAncestor(this), hd, this::taiDuLieu);
     }
 
+    /**
+     * Định dạng số tiền.
+     */
     private static String money(BigDecimal v) {
         NumberFormat nf = NumberFormat.getNumberInstance(Locale.of("vi", "VN"));
         nf.setMaximumFractionDigits(0);

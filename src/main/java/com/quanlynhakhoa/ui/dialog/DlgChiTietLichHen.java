@@ -1,16 +1,5 @@
 package com.quanlynhakhoa.ui.dialog;
 
-import com.quanlynhakhoa.entity.LichHen;
-import com.quanlynhakhoa.entity.enums.TrangThaiLichHen;
-import com.quanlynhakhoa.ui.component.SurfacePanel;
-import static com.quanlynhakhoa.ui.component.UiConstants.BACKGROUND;
-import static com.quanlynhakhoa.ui.component.UiConstants.BORDER;
-import static com.quanlynhakhoa.ui.component.UiConstants.GREEN;
-import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
-import static com.quanlynhakhoa.ui.component.UiConstants.TEAL;
-import static com.quanlynhakhoa.ui.component.UiConstants.TEXT;
-import static com.quanlynhakhoa.ui.component.UiConstants.bold;
-import static com.quanlynhakhoa.ui.component.UiConstants.font;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -21,6 +10,7 @@ import java.awt.RenderingHints;
 import java.awt.Window;
 import java.awt.event.KeyEvent;
 import java.time.format.DateTimeFormatter;
+
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -33,6 +23,21 @@ import javax.swing.KeyStroke;
 import javax.swing.SwingConstants;
 import javax.swing.border.EmptyBorder;
 
+import com.quanlynhakhoa.entity.LichHen;
+import com.quanlynhakhoa.entity.enums.TrangThaiLichHen;
+import com.quanlynhakhoa.ui.component.SurfacePanel;
+import static com.quanlynhakhoa.ui.component.UiConstants.BACKGROUND;
+import static com.quanlynhakhoa.ui.component.UiConstants.BORDER;
+import static com.quanlynhakhoa.ui.component.UiConstants.GREEN;
+import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEAL;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEXT;
+import static com.quanlynhakhoa.ui.component.UiConstants.bold;
+import static com.quanlynhakhoa.ui.component.UiConstants.font;
+
+/**
+ * Hộp thoại xem chi tiết một lịch hẹn.
+ */
 public class DlgChiTietLichHen extends JDialog {
 
     private static final DateTimeFormatter NGAY_GIO = DateTimeFormatter.ofPattern("HH:mm · dd/MM/yyyy");
@@ -40,6 +45,9 @@ public class DlgChiTietLichHen extends JDialog {
     private static final Color AMBER = new Color(0xB26B00);
     private static final Color ROW_LE = new Color(0xF8FAFC);
 
+    /**
+     * Tạo hộp thoại xem chi tiết lịch hẹn.
+     */
     private DlgChiTietLichHen(Window owner, LichHen lh) {
         super(owner, "Chi tiết lịch hẹn", ModalityType.APPLICATION_MODAL);
         setContentPane(taoNoiDung(lh));
@@ -52,10 +60,16 @@ public class DlgChiTietLichHen extends JDialog {
                 KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), JComponent.WHEN_IN_FOCUSED_WINDOW);
     }
 
+    /**
+     * Mở hộp thoại xem chi tiết lịch hẹn.
+     */
     public static void hien(Window owner, LichHen lh) {
         new DlgChiTietLichHen(owner, lh).setVisible(true);
     }
 
+    /**
+     * Dựng nội dung chi tiết lịch hẹn.
+     */
     private JPanel taoNoiDung(LichHen lh) {
         JPanel root = new JPanel(new BorderLayout(0, 16));
         root.setBackground(BACKGROUND);
@@ -121,6 +135,9 @@ public class DlgChiTietLichHen extends JDialog {
         return root;
     }
 
+    /**
+     * Dựng một dòng nhãn và giá trị.
+     */
     private static JPanel taoDong(int index, String nhan, String giaTri,
             java.awt.Font fontGiaTri, Color mauGiaTri, int rongGiaTri) {
         JPanel dong = new JPanel(new BorderLayout(18, 0));
@@ -146,6 +163,9 @@ public class DlgChiTietLichHen extends JDialog {
         return dong;
     }
 
+    /**
+     * Lấy màu theo trạng thái lịch hẹn.
+     */
     private static Color mauTrangThai(TrangThaiLichHen trangThai) {
         return switch (trangThai) {
             case DA_DAT ->
@@ -157,6 +177,9 @@ public class DlgChiTietLichHen extends JDialog {
         };
     }
 
+    /**
+     * Tạo nhãn tròn hiển thị trạng thái lịch hẹn.
+     */
     private static JLabel pill(TrangThaiLichHen trangThai) {
         Color fg = mauTrangThai(trangThai);
         Color bg = switch (trangThai) {
@@ -189,6 +212,9 @@ public class DlgChiTietLichHen extends JDialog {
         return lbl;
     }
 
+    /**
+     * Lấy ghi chú của lịch hẹn để hiển thị.
+     */
     private static String ghiChu(LichHen lh) {
         if (lh.getTrangThai() == TrangThaiLichHen.DA_HUY) {
             return lh.getLyDoHuy() == null ? "Đã hủy, không ghi lý do." : "Lý do hủy: " + lh.getLyDoHuy();
@@ -196,6 +222,9 @@ public class DlgChiTietLichHen extends JDialog {
         return lh.getGhiChu() == null ? "Không có ghi chú." : lh.getGhiChu();
     }
 
+    /**
+     * Mô tả trạng thái lịch hẹn bằng một câu.
+     */
     private static String moTaTrangThai(LichHen lh) {
         return switch (lh.getTrangThai()) {
             case DA_DAT ->
@@ -209,6 +238,9 @@ public class DlgChiTietLichHen extends JDialog {
         };
     }
 
+    /**
+     * Đổi trạng thái lịch hẹn sang chữ hiển thị.
+     */
     private static String nhanTrangThai(TrangThaiLichHen trangThai) {
         return switch (trangThai) {
             case DA_DAT ->
@@ -222,6 +254,9 @@ public class DlgChiTietLichHen extends JDialog {
         };
     }
 
+    /**
+     * Thoát ký tự đặc biệt để đưa vào HTML.
+     */
     private static String escape(String value) {
         return value == null ? "" : value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }

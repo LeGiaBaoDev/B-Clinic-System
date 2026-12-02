@@ -1,23 +1,9 @@
 package com.quanlynhakhoa.ui.dialog;
 
-import java.math.BigDecimal;
-import static com.quanlynhakhoa.ui.component.UiConstants.BACKGROUND;
-import static com.quanlynhakhoa.ui.component.UiConstants.BORDER;
-import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
-import static com.quanlynhakhoa.ui.component.UiConstants.TEAL;
-import static com.quanlynhakhoa.ui.component.UiConstants.TEXT;
-import static com.quanlynhakhoa.ui.component.UiConstants.bold;
-import static com.quanlynhakhoa.ui.component.UiConstants.font;
-
-import com.quanlynhakhoa.entity.LichHen;
-import com.quanlynhakhoa.ui.component.LineIcon;
-import com.quanlynhakhoa.ui.component.SurfacePanel;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.Font;
-import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
@@ -28,10 +14,12 @@ import java.awt.event.KeyEvent;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
+
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -50,6 +38,7 @@ import javax.swing.SwingConstants;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
+
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
@@ -57,6 +46,20 @@ import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 
+import com.quanlynhakhoa.entity.LichHen;
+import com.quanlynhakhoa.ui.component.LineIcon;
+import com.quanlynhakhoa.ui.component.SurfacePanel;
+import static com.quanlynhakhoa.ui.component.UiConstants.BACKGROUND;
+import static com.quanlynhakhoa.ui.component.UiConstants.BORDER;
+import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEAL;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEXT;
+import static com.quanlynhakhoa.ui.component.UiConstants.bold;
+import static com.quanlynhakhoa.ui.component.UiConstants.font;
+
+/**
+ * Hộp thoại xem và lưu PDF phiếu tiếp nhận.
+ */
 public class DlgPhieuTiepNhan extends JDialog {
 
     private static final DateTimeFormatter NGAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
@@ -72,6 +75,9 @@ public class DlgPhieuTiepNhan extends JDialog {
     private final String nguoiTiepNhan;
     private JPanel phieuPanel;
 
+    /**
+     * Tạo hộp thoại phiếu tiếp nhận.
+     */
     private DlgPhieuTiepNhan(Window owner, LichHen lichHen, String maPK, int stt,
             LocalDateTime gioDen, String nguoiTiepNhan) {
         super(owner, "Phiếu khám bệnh", ModalityType.APPLICATION_MODAL);
@@ -90,11 +96,17 @@ public class DlgPhieuTiepNhan extends JDialog {
                 KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), JComponent.WHEN_IN_FOCUSED_WINDOW);
     }
 
+    /**
+     * Mở hộp thoại phiếu tiếp nhận.
+     */
     public static void hien(Window owner, LichHen lichHen, String maPK, int stt,
             LocalDateTime gioDen, String nguoiTiepNhan) {
         new DlgPhieuTiepNhan(owner, lichHen, maPK, stt, gioDen, nguoiTiepNhan).setVisible(true);
     }
 
+    /**
+     * Dựng nội dung cuộn chứa phiếu.
+     */
     private JPanel taoNoiDung() {
         JPanel root = new JPanel(new BorderLayout(0, 14));
         root.setBackground(BACKGROUND);
@@ -141,6 +153,9 @@ public class DlgPhieuTiepNhan extends JDialog {
         return root;
     }
 
+    /**
+     * Dựng phiếu tiếp nhận.
+     */
     private JPanel taoPhieu() {
         SurfacePanel phieu = new SurfacePanel(new BorderLayout(0, 12));
         phieu.setBackground(Color.WHITE);
@@ -155,6 +170,9 @@ public class DlgPhieuTiepNhan extends JDialog {
         return phieu;
     }
 
+    /**
+     * Dựng phần đầu phiếu: thương hiệu và thông tin bệnh nhân.
+     */
     private JPanel taoDauPhieu() {
         JPanel panel = new JPanel(new BorderLayout(16, 0));
         panel.setOpaque(false);
@@ -212,6 +230,9 @@ public class DlgPhieuTiepNhan extends JDialog {
         return panel;
     }
 
+    /**
+     * Dựng phần thân phiếu.
+     */
     private JPanel taoThanPhieu() {
         JPanel panel = new JPanel();
         panel.setOpaque(false);
@@ -280,6 +301,9 @@ public class DlgPhieuTiepNhan extends JDialog {
         return panel;
     }
 
+    /**
+     * Dựng bảng dịch vụ đăng ký.
+     */
     private JPanel taoBangDichVu() {
         DefaultTableModel model = new DefaultTableModel(COT, 0) {
             @Override
@@ -321,6 +345,9 @@ public class DlgPhieuTiepNhan extends JDialog {
         return panel;
     }
 
+    /**
+     * Dựng phần cuối phiếu: ngày lập và chữ ký.
+     */
     private JPanel taoCuoiPhieu() {
         JPanel panel = new JPanel(new BorderLayout(0, 12));
         panel.setOpaque(false);
@@ -337,6 +364,9 @@ public class DlgPhieuTiepNhan extends JDialog {
         return panel;
     }
 
+    /**
+     * Thêm một nhãn vào panel.
+     */
     private static void themNhan(JPanel panel, GridBagConstraints c, String text) {
         JLabel lbl = new JLabel(text);
         lbl.setFont(font(11));
@@ -344,6 +374,9 @@ public class DlgPhieuTiepNhan extends JDialog {
         panel.add(lbl, c);
     }
 
+    /**
+     * Tạo dòng kẻ dùng cho chữ ký.
+     */
     private static JLabel duongKe(String text) {
         JLabel lbl = new JLabel(text == null ? "" : text);
         lbl.setFont(font(11));
@@ -352,6 +385,9 @@ public class DlgPhieuTiepNhan extends JDialog {
         return lbl;
     }
 
+    /**
+     * Dựng ô chữ ký gồm vai trò và tên.
+     */
     private static JPanel oTenKy(String vaiTro, String ten) {
         JPanel p = new JPanel();
         p.setOpaque(false);
@@ -375,12 +411,18 @@ public class DlgPhieuTiepNhan extends JDialog {
         return p;
     }
 
+    /**
+     * Định dạng số tiền kèm đơn vị đ.
+     */
     private static String tien(BigDecimal value) {
         NumberFormat nf = NumberFormat.getNumberInstance(Locale.of("vi", "VN"));
         nf.setMaximumFractionDigits(0);
         return nf.format(value) + " đ";
     }
 
+    /**
+     * Lưu phiếu ra file PDF.
+     */
     private void luuPdf() {
         if (phieuPanel == null || phieuPanel.getWidth() <= 0 || phieuPanel.getHeight() <= 0) {
             JOptionPane.showMessageDialog(this, "Phiếu chưa sẵn sàng để lưu.",
