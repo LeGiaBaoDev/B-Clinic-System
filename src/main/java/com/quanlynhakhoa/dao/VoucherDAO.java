@@ -24,12 +24,15 @@ public class VoucherDAO {
         });
     }
 
-    /** Dùng để khóa chỉnh sửa nội dung trên UI; DAO vẫn kiểm tra lại khi lưu. */
+    /**
+     * Dùng để khóa chỉnh sửa nội dung trên UI; DAO vẫn kiểm tra lại khi lưu. Đọc từ dòng hóa đơn vì
+     * HoaDon.maVoucher có thể trống dù các dòng đã áp voucher.
+     */
     public Set<String> layMaDaSuDung() {
         return JdbcHelper.doc(c -> {
             PhanQuyen.quyen(c, VaiTro.QUANLY);
             return new HashSet<>(JdbcHelper.query(c,
-                    "SELECT DISTINCT maVoucher FROM HoaDon WHERE maVoucher IS NOT NULL",
+                    "SELECT DISTINCT maVoucher FROM ChiTietHoaDon WHERE maVoucher IS NOT NULL",
                     r -> r.getString(1)));
         });
     }
