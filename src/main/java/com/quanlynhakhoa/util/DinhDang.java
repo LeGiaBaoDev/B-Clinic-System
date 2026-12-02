@@ -51,6 +51,27 @@ public final class DinhDang {
         return s;
     }
 
+    /** Chữ thường, bỏ dấu (kể cả đ/Đ), gộp khoảng trắng: dùng để so khớp khi tìm kiếm. */
+    public static String khongDau(String giaTri) {
+        if (giaTri == null) {
+            return "";
+        }
+        String s = java.text.Normalizer.normalize(giaTri, java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}+", "").replace('đ', 'd').replace('Đ', 'D');
+        return chuanHoaKhoangTrang(s).toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /** Đúng khi {@code van} chứa mọi từ của {@code tuKhoa}, không phân biệt dấu, hoa thường, thứ tự. */
+    public static boolean khopTuKhoa(String van, String tuKhoa) {
+        String text = khongDau(van);
+        for (String tu : khongDau(tuKhoa).split(" ")) {
+            if (!tu.isEmpty() && !text.contains(tu)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /** Chuẩn hóa khoảng trắng Unicode (kể cả NBSP) rồi trim. */
     public static String chuanHoaKhoangTrang(String giaTri) {
         return giaTri == null ? null : giaTri.replaceAll("(?U)\\s+", " ").trim();

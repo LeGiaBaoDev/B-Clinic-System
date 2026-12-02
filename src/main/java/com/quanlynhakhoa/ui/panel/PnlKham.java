@@ -17,6 +17,7 @@ import com.quanlynhakhoa.ui.component.LineIcon;
 import com.quanlynhakhoa.ui.component.SurfacePanel;
 import com.quanlynhakhoa.ui.dialog.DlgHoSoKhachHang;
 import com.quanlynhakhoa.ui.dialog.HopThoaiLoi;
+import com.quanlynhakhoa.util.DinhDang;
 import static com.quanlynhakhoa.ui.component.UiConstants.BACKGROUND;
 import static com.quanlynhakhoa.ui.component.UiConstants.BORDER;
 import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
@@ -78,6 +79,9 @@ public class PnlKham extends JPanel {
     private static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     private static final DateTimeFormatter NGAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter NGAY_GIO = DateTimeFormatter.ofPattern("dd/MM/yyyy · HH:mm");
+    /** Gợi ý dịch vụ: tính trên 90 ngày gần nhất, hiện tối đa 10 dịch vụ. */
+    private static final int SO_NGAY_PHO_BIEN = 90;
+    private static final int SO_DICH_VU_PHO_BIEN = 10;
     private static final String THE_DANH_SACH = "danh-sach";
     private static final String THE_KHAM = "kham";
     private static final String THE1 = "buoc1";
@@ -96,6 +100,8 @@ public class PnlKham extends JPanel {
     private final List<PhieuKham> dsPhieu = new ArrayList<>();
     private final List<DichVu> dsDichVu = new ArrayList<>();
     private final List<DichVu> dsHienThi = new ArrayList<>();
+    /** Mã dịch vụ hay dùng nhất (đã sắp), hiện khi chưa gõ từ khóa. */
+    private final List<String> maPhoBien = new ArrayList<>();
     private final Set<DichVu> daChon = new LinkedHashSet<>();
     private final DefaultTableModel modelPhieu = new DefaultTableModel(new String[]{
         "STT", "Mã phiếu", "Bệnh nhân", "Ngày sinh", "Lịch hẹn", "Dịch vụ", "Trạng thái", "Thao tác"
@@ -589,7 +595,8 @@ public class PnlKham extends JPanel {
         JPanel loc = new JPanel(new BorderLayout(8, 0));
         loc.setOpaque(false);
         txtTimDichVu.setFont(font(11));
-        txtTimDichVu.putClientProperty("JTextField.placeholderText", "Tìm mã hoặc tên dịch vụ...");
+        txtTimDichVu.putClientProperty("JTextField.placeholderText",
+                "Dịch vụ hay dùng · gõ tên hoặc mã để tìm (không cần dấu)");
         txtTimDichVu.putClientProperty("JTextField.leadingIcon", new LineIcon(LineIcon.Type.SEARCH, MUTED, 15));
         txtTimDichVu.addActionListener(e -> locDichVu());
         txtTimDichVu.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
@@ -1005,17 +1012,22 @@ public class PnlKham extends JPanel {
     }
 
     private void taiDichVu() {
-        new SwingWorker<List<DichVu>, Void>() {
+        record DuLieuDichVu(List<DichVu> ds, List<String> phoBien) { }
+        new SwingWorker<DuLieuDichVu, Void>() {
             @Override
-            protected List<DichVu> doInBackground() {
-                return dichVuDAO.timKiem("", true);
+            protected DuLieuDichVu doInBackground() {
+                return new DuLieuDichVu(dichVuDAO.timKiem("", true),
+                        dichVuDAO.layMaPhoBien(SO_NGAY_PHO_BIEN, SO_DICH_VU_PHO_BIEN));
             }
 
             @Override
             protected void done() {
                 try {
+                    DuLieuDichVu dl = get();
                     dsDichVu.clear();
-                    dsDichVu.addAll(get());
+                    dsDichVu.addAll(dl.ds());
+                    maPhoBien.clear();
+                    maPhoBien.addAll(dl.phoBien());
                     napLoaiDichVu();
                     chonDichVuGoc();
                     dungBangDichVu();
@@ -1042,16 +1054,15 @@ public class PnlKham extends JPanel {
     }
 
     private void dungBangDichVu() {
-        String khoa = txtTimDichVu.getText() == null ? "" : txtTimDichVu.getText().trim().toLowerCase(Locale.ROOT);
+        String khoa = txtTimDichVu.getText() == null ? "" : txtTimDichVu.getText();
         Object loaiSel = cboLoaiDichVu.getSelectedItem();
         String loai = loaiSel == null || cboLoaiDichVu.getSelectedIndex() <= 0 ? null : loaiSel.toString();
         dangDungBang = true;
         modelDichVu.setRowCount(0);
         dsHienThi.clear();
-        for (DichVu dv : dsDichVu) {
+        for (DichVu dv : nguonDichVu(khoa.isBlank() && loai == null)) {
             boolean hopKhoa = khoa.isBlank()
-                    || dv.getTenDV().toLowerCase(Locale.ROOT).contains(khoa)
-                    || (dv.getMaDV() != null && dv.getMaDV().toLowerCase(Locale.ROOT).contains(khoa));
+                    || DinhDang.khopTuKhoa(dv.getTenDV() + " " + dv.getMaDV(), khoa);
             boolean hopLoai = loai == null || (dv.getLoaiDichVu() != null
                     && loai.equals(dv.getLoaiDichVu().getTenLoaiDV()));
             if (hopKhoa && hopLoai) {
@@ -1077,6 +1088,26 @@ public class PnlKham extends JPanel {
 
     private void locDichVu() {
         dungBangDichVu();
+    }
+
+    /**
+     * Chưa gõ từ khóa và chưa chọn danh mục: chỉ các dịch vụ hay dùng, cộng dịch vụ đã chọn để còn bỏ chọn
+     * được. Còn lại: toàn bộ danh mục để lọc.
+     */
+    private List<DichVu> nguonDichVu(boolean chiPhoBien) {
+        if (!chiPhoBien) {
+            return dsDichVu;
+        }
+        List<DichVu> kq = new ArrayList<>();
+        for (String ma : maPhoBien) {
+            dsDichVu.stream().filter(dv -> ma.equals(dv.getMaDV())).findFirst().ifPresent(kq::add);
+        }
+        for (DichVu dv : daChon) {
+            if (!kq.contains(dv)) {
+                kq.add(dv);
+            }
+        }
+        return kq;
     }
 
     private void dongBoChon() {

@@ -57,6 +57,24 @@ class DinhDangTest {
     }
 
     @Test
+    void khongDau_boDauKeCaDVaDoiHoaThuong() {
+        assertEquals("nieng rang", DinhDang.khongDau("  NIỀNG   Răng "));
+        assertEquals("dieu tri", DinhDang.khongDau("Điều trị"));
+        assertEquals("nieng", DinhDang.khongDau("niềng"), "dấu dạng tổ hợp");
+        assertEquals("", DinhDang.khongDau(null));
+    }
+
+    @Test
+    void khopTuKhoa_moiTuPhaiCoKhongCanDauHayThuTu() {
+        assertTrue(DinhDang.khopTuKhoa("Niềng răng mắc cài", "nieng rang"));
+        assertTrue(DinhDang.khopTuKhoa("Niềng răng mắc cài", "RĂNG  niềng"));
+        assertTrue(DinhDang.khopTuKhoa("DV001 Cạo vôi", "dv001"));
+        assertFalse(DinhDang.khopTuKhoa("Niềng răng", "dv001"));
+        assertTrue(DinhDang.khopTuKhoa("Cạo vôi", "   "), "chỉ có khoảng trắng coi như rỗng");
+        assertTrue(DinhDang.khopTuKhoa("Giảm 50%", "50%"), "ký tự đặc biệt là chữ thường");
+    }
+
+    @Test
     void chuanHoaKhoangTrang_gopNbspVaTab() {
         assertEquals("Nguyễn Văn An", DinhDang.chuanHoaKhoangTrang("  Nguyễn\u00a0Văn\tAn  "));
     }

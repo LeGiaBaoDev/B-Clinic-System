@@ -93,6 +93,31 @@ public class DichVuDAO {
         });
     }
 
+    /**
+     * Mã các dịch vụ đang cung cấp được dùng nhiều nhất trong {@code soNgay} ngày gần nhất, tính trên mọi
+     * phiếu khám đã hoàn tất của toàn phòng khám (mỗi phiếu tính một lượt). Khác báo cáo thống kê: không
+     * cần hóa đơn đã thanh toán và cho mọi vai trò đăng nhập gọi.
+     */
+    public List<String> layMaPhoBien(int soNgay, int gioiHan) {
+        if (soNgay < 1 || gioiHan < 1 || gioiHan > 50) {
+            throw new BusinessException("Khoảng ngày hoặc số dịch vụ gợi ý không hợp lệ.");
+        }
+        return JdbcHelper.doc(c -> {
+            PhanQuyen.quyen(c);
+            return JdbcHelper.query(c, """
+                    SELECT TOP (?) ct.maDV
+                    FROM ChiTietPhieuKham ct
+                    JOIN PhieuKham pk ON pk.maPK = ct.maPK
+                    JOIN DichVu dv ON dv.maDV = ct.maDV
+                    WHERE pk.trangThai = 'HOAN_TAT' AND dv.trangThai = 1
+                      AND COALESCE(pk.ngayHoanTat, pk.ngayLap) >= ?
+                    GROUP BY ct.maDV
+                    ORDER BY COUNT(DISTINCT ct.maPK) DESC, ct.maDV
+                    """, r -> r.getString(1), gioiHan,
+                    java.time.LocalDate.now().minusDays(soNgay).atStartOfDay());
+        });
+    }
+
     public DichVu layTheoMa(String ma) {
         return JdbcHelper.doc(c -> {
             PhanQuyen.quyen(c);
