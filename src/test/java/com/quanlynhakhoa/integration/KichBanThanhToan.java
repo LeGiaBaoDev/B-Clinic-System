@@ -58,9 +58,9 @@ final class KichBanThanhToan {
                     "Lần", switch (dv.getLoaiDichVu().getMucThueGTGT()) { case THUE_0 -> BigDecimal.valueOf(0); case THUE_5 -> BigDecimal.valueOf(5); case THUE_10 -> BigDecimal.valueOf(10); },
                     "Kết quả test", pk, dv, pk.getLichHen().getNhaSi()));
         }
-        pk.setLamSang(new PhieuKham.LamSang("Đau răng", "2 ngày", "Nặng", "Sưng nướu", "Viêm tủy", "Răng 36",
-                "Kèm sâu răng", java.time.LocalDate.now().plusDays(7), java.time.LocalTime.of(9, 30), "Kiểm tra lại tủy",
-                "NV001", null));
+        pk.setLamSang(new PhieuKham.LamSang("Đau răng", "Viêm tủy", "Răng 36",
+                java.time.LocalDate.now().plusDays(7), java.time.LocalTime.of(9, 30), "Kiểm tra lại tủy",
+                "NV001", null, null));
         PK.hoanTatPhieuKham(pk, details);
         login(VaiTro.LETAN);
         String hd = scalar(c, "SELECT maHD FROM HoaDon WHERE maPK=?", pk.getMaPK());

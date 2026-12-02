@@ -19,6 +19,8 @@ public class ChiTietPhieuKham {
     /** Răng số theo FDI ("16,17,26"); số lượng bằng số răng. Null khi thủ thuật không gắn răng. */
     private String rangSo;
     private String tinhTrangRang;
+    /** Răng của kế hoạch chưa làm hôm nay, hẹn lần sau ("26,27"); không tính vào số lượng và hóa đơn. */
+    private String rangConLai;
     private PhieuKham phieuKham;
     private DichVu dichVu;
     private NhanVien nhaSi;
@@ -52,9 +54,18 @@ public class ChiTietPhieuKham {
         this.ketQuaDieuTri = other.ketQuaDieuTri;
         this.rangSo = other.rangSo;
         this.tinhTrangRang = other.tinhTrangRang;
+        this.rangConLai = other.rangConLai;
         this.phieuKham = other.phieuKham;
         this.dichVu = other.dichVu;
         this.nhaSi = other.nhaSi;
+    }
+
+    public String getRangConLai() {
+        return rangConLai;
+    }
+
+    public void setRangConLai(String rangConLai) {
+        this.rangConLai = rangConLai == null || rangConLai.isBlank() ? null : rangConLai.trim();
     }
 
     public String getRangSo() {

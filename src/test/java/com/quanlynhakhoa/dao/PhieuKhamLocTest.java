@@ -12,8 +12,8 @@ class PhieuKhamLocTest {
     private static PhieuKham phieu() {
         PhieuKham pk = new PhieuKham();
         pk.setLoiDan("Kiêng đồ cứng");
-        pk.setLamSang(new PhieuKham.LamSang("Đau răng", null, null, null, "Viêm tủy", "Răng 36", null,
-                null, null, null, null, null));
+        pk.setLamSang(new PhieuKham.LamSang("Đau răng", "Viêm tủy", "Răng 36",
+                null, null, null, null, null, null));
         return pk;
     }
 

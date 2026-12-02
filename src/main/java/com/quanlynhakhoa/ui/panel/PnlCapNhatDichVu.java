@@ -58,6 +58,7 @@ public class PnlCapNhatDichVu extends JPanel {
     final JTextField txtTenDV = new JTextField();
     final JTextArea txaLoTrinh = new JTextArea(3, 20);
     final JTextField txtThoiLuong = new JTextField();
+    final javax.swing.JCheckBox chkTheoRang = new javax.swing.JCheckBox("Làm theo từng răng (nha sĩ chọn răng số khi khám)");
     final JTextField txtDonGia = new JTextField();
     final JTextField txtTrangThai = new JTextField("Đang cung cấp");
     final JLabel[] lblThue = {new JLabel("KCT"), new JLabel("5%"), new JLabel("10%")};
@@ -231,6 +232,10 @@ public class PnlCapNhatDichVu extends JPanel {
         dat(the, g, o(txtTrangThai), 1, 14, 1, new Insets(0, 8, 0, 0));
         dat(the, g, ghiChu("Tự động theo danh mục."), 0, 15, 1, new Insets(4, 0, 0, 8));
         dat(the, g, ghiChu("Đổi trạng thái bằng Ngừng / Mở lại cung cấp."), 1, 15, 1, new Insets(4, 8, 0, 0));
+        chkTheoRang.setName("theoRang");
+        chkTheoRang.setOpaque(false);
+        chkTheoRang.setFont(font(12));
+        dat(the, g, chkTheoRang, 0, 16, 2, new Insets(10, 0, 0, 0));
         return the;
     }
 
@@ -359,6 +364,7 @@ public class PnlCapNhatDichVu extends JPanel {
             txtTenDV.setText(banGoc.getTenDV());
             txaLoTrinh.setText(banGoc.getLoTrinhDichVu() == null ? "" : banGoc.getLoTrinhDichVu());
             txtThoiLuong.setText(String.valueOf(banGoc.getThoiLuong()));
+            chkTheoRang.setSelected(banGoc.isTheoRang());
             txtDonGia.setText(soTien(banGoc.getDonGia()));
             for (int i = 1; i < TEN_DANH_MUC.length; i++) {
                 if (TEN_DANH_MUC[i].equals(banGoc.getLoaiDichVu().getTenLoaiDV())) {
@@ -375,6 +381,11 @@ public class PnlCapNhatDichVu extends JPanel {
         nghe(txtTenDV);
         nghe(txtThoiLuong);
         nghe(txtDonGia);
+        chkTheoRang.addActionListener(e -> {
+            if (!dangDienBanDau) {
+                capNhatTatCa();
+            }
+        });
         nghe(txaLoTrinh);
         cboDanhMuc.addActionListener(e -> {
             if (!dangDienBanDau) {
@@ -541,9 +552,11 @@ public class PnlCapNhatDichVu extends JPanel {
      */
     DichVu docForm() {
         int loai = cboDanhMuc.getSelectedIndex();
-        return new DichVu(banGoc.getMaDV(), txtTenDV.getText().trim(),
+        DichVu moi = new DichVu(banGoc.getMaDV(), txtTenDV.getText().trim(),
                 docDonGia(txtDonGia.getText()), docSoNguyen(txtThoiLuong.getText()),
                 txaLoTrinh.getText(), true, new LoaiDichVu(null, TEN_DANH_MUC[loai], MUC_THUE[loai]));
+        moi.setTheoRang(chkTheoRang.isSelected());
+        return moi;
     }
 
     // ===================== Gợi ý lộ trình (dùng chung logic với form Thêm) =====================

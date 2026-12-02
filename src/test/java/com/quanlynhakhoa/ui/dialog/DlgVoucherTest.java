@@ -221,7 +221,7 @@ class DlgVoucherTest {
         SwingUtilities.invokeAndWait(() -> {
             JFrame frame = new JFrame();
             try {
-                frame.setContentPane(form); frame.pack(); frame.setSize(580, 820); frame.validate(); layout(frame);
+                frame.setContentPane(form); frame.pack(); frame.setSize(580, 820); frame.validate(); form.setSize(580, 820); layout(frame); // ép cỡ form: khi chạy cả bộ test, frame đôi khi không nhận setSize
                 assertTrue(form.txtTen.getWidth() > 350);
                 assertTrue(form.dtpBatDau.getWidth() > 180); assertTrue(form.dtpKetThuc.getWidth() > 180);
                 if (Boolean.getBoolean("bclinic.preview")) {

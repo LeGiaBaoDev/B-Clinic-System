@@ -127,4 +127,42 @@ class ChiTietPhieuKhamRangSoTest {
                     r -> r.getString(1), maHD));
         }
     }
+
+    @Test
+    void rangConLai_luuChuanHoa_vaKhongTinhVaoSoLuong() throws SQLException {
+        ChiTietPhieuKham ct = dong("16,17", 2);
+        ct.setRangConLai("27, 26");
+        new ChiTietPhieuKhamDAO().them(ct);
+
+        assertEquals("26,27", ghiLoiMotChuoi("SELECT rangConLai FROM ChiTietPhieuKham WHERE maPK=?"));
+        assertEquals("2", ghiLoiMotChuoi("SELECT CAST(soLuong AS VARCHAR(10)) FROM ChiTietPhieuKham WHERE maPK=?"));
+    }
+
+    @Test
+    void rangConLaiTrungRangHomNay_nemLoi() {
+        ChiTietPhieuKham ct = dong("16,17", 2);
+        ct.setRangConLai("17,26");
+        assertThrows(BusinessException.class, () -> new ChiTietPhieuKhamDAO().them(ct));
+    }
+
+    @Test
+    void rangConLaiKhongCoRangHomNay_nemLoi() {
+        ChiTietPhieuKham ct = dong(null, 1);
+        ct.setRangConLai("26");
+        assertThrows(BusinessException.class, () -> new ChiTietPhieuKhamDAO().them(ct));
+    }
+
+    @Test
+    void banNhap_luuDocLaiVaTraVeChoKham() throws SQLException {
+        PhieuKhamDAO dao = new PhieuKhamDAO();
+        dao.luuBanNhap(maPK, "trieuChung=Dau\\ rang\n");
+        assertEquals("trieuChung=Dau\\ rang\n", ghiLoiMotChuoi("SELECT banNhap FROM PhieuKham WHERE maPK=?"));
+
+        dao.datLaiChoKham(maPK);
+        assertEquals("CHO_KHAM", ghiLoiMotChuoi("SELECT trangThai FROM PhieuKham WHERE maPK=?"));
+        assertEquals("trieuChung=Dau\\ rang\n", ghiLoiMotChuoi("SELECT banNhap FROM PhieuKham WHERE maPK=?"));
+
+        dao.luuBanNhap(maPK, "");
+        assertEquals(null, ghiLoiMotChuoi("SELECT banNhap FROM PhieuKham WHERE maPK=?"));
+    }
 }

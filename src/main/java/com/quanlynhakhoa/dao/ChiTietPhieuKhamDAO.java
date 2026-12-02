@@ -20,7 +20,7 @@ public class ChiTietPhieuKhamDAO {
 
     private static final String SQL_SELECT = """
             SELECT maCTPK, trieuChung, chanDoan, donGia, soLuong, donViTinh,
-                   mucThueGTGT, ketQuaDieuTri, maPK, maDV, maNV_NhaSi, loaiGTGT
+                   mucThueGTGT, ketQuaDieuTri, maPK, maDV, maNV_NhaSi, loaiGTGT, rangSo, tinhTrangRang, rangConLai
             FROM ChiTietPhieuKham
             """;
 
@@ -71,6 +71,13 @@ public class ChiTietPhieuKhamDAO {
         yeuCau(rangSo == null || com.quanlynhakhoa.util.SoRang.dem(rangSo) == ct.getSoLuong(),
                 "Số lượng phải bằng số răng đã chọn (" + dv.getTenDV() + ").");
         String tinhTrang = com.quanlynhakhoa.util.DinhDang.toiDa(ct.getTinhTrangRang(), 200, "Tình trạng răng");
+        String rangConLai = com.quanlynhakhoa.util.SoRang.chuanHoa(ct.getRangConLai());
+        if (rangConLai != null) {
+            yeuCau(rangSo != null, "Chọn răng làm hôm nay trước khi ghi răng làm lần sau (" + dv.getTenDV() + ").");
+            var homNay = com.quanlynhakhoa.util.SoRang.tach(rangSo);
+            yeuCau(com.quanlynhakhoa.util.SoRang.tach(rangConLai).stream().noneMatch(homNay::contains),
+                    "Răng làm lần sau không được trùng răng làm hôm nay (" + dv.getTenDV() + ").");
+        }
 
         NhanVien nhaSi = ct.getNhaSi() == null
                 ? new NhanVienDAO().layTheoMa(c, actor.maNV())
@@ -82,11 +89,11 @@ public class ChiTietPhieuKhamDAO {
 
         try (PreparedStatement ps = c.prepareStatement(
                 "INSERT INTO ChiTietPhieuKham(maPK,maDV,maNV_NhaSi,trieuChung,chanDoan,"
-                + "ketQuaDieuTri,donViTinh,soLuong,donGia,mucThueGTGT,loaiGTGT,rangSo,tinhTrangRang)"
-                + " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)", Statement.RETURN_GENERATED_KEYS)) {
+                + "ketQuaDieuTri,donViTinh,soLuong,donGia,mucThueGTGT,loaiGTGT,rangSo,tinhTrangRang,rangConLai)"
+                + " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)", Statement.RETURN_GENERATED_KEYS)) {
             JdbcHelper.bind(ps, pk.getMaPK(), dv.getMaDV(), nhaSi.getMaNV(), ct.getTrieuChung(),
                     ct.getChanDoan(), ct.getKetQuaDieuTri(), ct.getDonViTinh(), ct.getSoLuong(),
-                    dv.getDonGia(), thue,dv.getLoaiDichVu().getLoaiGTGT().name(), rangSo, tinhTrang);
+                    dv.getDonGia(), thue,dv.getLoaiDichVu().getLoaiGTGT().name(), rangSo, tinhTrang, rangConLai);
             ps.executeUpdate();
             try (ResultSet keys = ps.getGeneratedKeys()) {
                 if (keys.next()) {
@@ -97,6 +104,7 @@ public class ChiTietPhieuKhamDAO {
         ct.setNhaSi(nhaSi);
         ct.setRangSo(rangSo);
         ct.setTinhTrangRang(tinhTrang);
+        ct.setRangConLai(rangConLai);
         ct.setDonGia(dv.getDonGia());
         ct.setMucThueGTGT(BigDecimal.valueOf(thue));
         ct.setLoaiGTGT(dv.getLoaiDichVu().getLoaiGTGT());
@@ -133,6 +141,7 @@ public class ChiTietPhieuKhamDAO {
         result.setLoaiGTGT(LoaiGTGT.valueOf(r.getString("loaiGTGT")));
         result.setRangSo(r.getString("rangSo"));
         result.setTinhTrangRang(r.getString("tinhTrangRang"));
+        result.setRangConLai(r.getString("rangConLai"));
         return result;
     }
 

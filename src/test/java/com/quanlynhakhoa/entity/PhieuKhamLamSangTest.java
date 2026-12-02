@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 class PhieuKhamLamSangTest {
 
     private static PhieuKham.LamSang voi(String trieuChung, String chanDoan) {
-        return new PhieuKham.LamSang(trieuChung, null, null, null, chanDoan, null, null, null, null, null, null, null);
+        return new PhieuKham.LamSang(trieuChung, chanDoan, null, null, null, null, null, null, null);
     }
 
     @Test
@@ -18,9 +18,9 @@ class PhieuKhamLamSangTest {
 
     @Test
     void moTa_ghepCacOCoGiaTri() {
-        PhieuKham.LamSang ls = new PhieuKham.LamSang("Đau răng", "2 ngày", "Nặng", " ", "Viêm tủy", "Răng 36", null,
-                null, null, null, null, null);
-        assertEquals("Đau răng · 2 ngày · đau nặng", ls.moTaTrieuChung());
-        assertEquals("Viêm tủy · Răng 36", ls.moTaChanDoan());
+        PhieuKham.LamSang ls = new PhieuKham.LamSang("Đau răng", "Viêm tủy", "Răng 36", null, null, null, null, null,
+                "Panorama");
+        assertEquals("Đau răng", ls.moTaTrieuChung());
+        assertEquals("Viêm tủy · Răng 36 · Chỉ định: Panorama", ls.moTaChanDoan());
     }
 }

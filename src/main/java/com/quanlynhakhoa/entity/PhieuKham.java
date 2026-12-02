@@ -11,42 +11,27 @@ import java.util.Objects;
 public class PhieuKham {
 
     /** Các ô lâm sàng của màn khám, mỗi ô một cột. Quá độ dài thì báo lỗi, không cắt. */
-    public record LamSang(String trieuChung, String thoiGian, String mucDoDau, String dauHieu, String chanDoan,
-            String viTriRang, String kemTheo, java.time.LocalDate ngayTaiKham, java.time.LocalTime gioTaiKham,
+    public record LamSang(String trieuChung, String chanDoan, String viTriRang,
+            java.time.LocalDate ngayTaiKham, java.time.LocalTime gioTaiKham,
             String noiDungTaiKham, String maNVXacNhanTienSu, LocalDateTime ngayXacNhanTienSu,
-            String dienTien, String chiDinhCanLamSang) {
-
-        /** Dạng cũ chưa có diễn tiến và chỉ định cận lâm sàng. */
-        public LamSang(String trieuChung, String thoiGian, String mucDoDau, String dauHieu, String chanDoan,
-                String viTriRang, String kemTheo, java.time.LocalDate ngayTaiKham, java.time.LocalTime gioTaiKham,
-                String noiDungTaiKham, String maNVXacNhanTienSu, LocalDateTime ngayXacNhanTienSu) {
-            this(trieuChung, thoiGian, mucDoDau, dauHieu, chanDoan, viTriRang, kemTheo, ngayTaiKham, gioTaiKham,
-                    noiDungTaiKham, maNVXacNhanTienSu, ngayXacNhanTienSu, null, null);
-        }
+            String chiDinhCanLamSang) {
 
         public LamSang {
             trieuChung = DinhDang.toiDa(trieuChung, 500, "Triệu chứng");
-            thoiGian = DinhDang.toiDa(thoiGian, 100, "Thời gian xuất hiện");
-            mucDoDau = DinhDang.toiDa(mucDoDau, 50, "Mức độ đau");
-            dauHieu = DinhDang.toiDa(dauHieu, 500, "Dấu hiệu lâm sàng");
             chanDoan = DinhDang.toiDa(chanDoan, 500, "Chẩn đoán");
             viTriRang = DinhDang.toiDa(viTriRang, 200, "Vị trí răng");
-            kemTheo = DinhDang.toiDa(kemTheo, 500, "Ghi chú kèm theo");
             noiDungTaiKham = DinhDang.toiDa(noiDungTaiKham, 500, "Nội dung tái khám");
             chiDinhCanLamSang = DinhDang.toiDa(chiDinhCanLamSang, 400, "Chỉ định cận lâm sàng");
         }
 
-        /** Triệu chứng kèm thời gian, mức độ đau và dấu hiệu, để hiển thị một dòng. */
+        /** Triệu chứng để hiển thị một dòng; phiếu cũ đã được gộp thời gian, mức đau, dấu hiệu vào đây (V14). */
         public String moTaTrieuChung() {
-            String dau = mucDoDau == null ? null
-                    : mucDoDau.equalsIgnoreCase("Không đau") ? "không đau" : "đau " + mucDoDau.toLowerCase();
-            return ghep(trieuChung, thoiGian, dau,
-                    dienTien == null ? null : "diễn tiến " + dienTien.toLowerCase(), dauHieu);
+            return trieuChung == null ? "" : trieuChung;
         }
 
-        /** Chẩn đoán kèm vị trí răng và ghi chú kèm theo, để hiển thị một dòng. */
+        /** Chẩn đoán kèm vị trí răng và chỉ định cận lâm sàng, để hiển thị một dòng. */
         public String moTaChanDoan() {
-            return ghep(chanDoan, viTriRang, kemTheo,
+            return ghep(chanDoan, viTriRang,
                     chiDinhCanLamSang == null || chiDinhCanLamSang.isBlank() ? null : "Chỉ định: " + chiDinhCanLamSang);
         }
 
@@ -54,6 +39,17 @@ public class PhieuKham {
             return java.util.Arrays.stream(phan).filter(x -> x != null && !x.isBlank())
                     .collect(java.util.stream.Collectors.joining(" · "));
         }
+    }
+
+    /** Bản nháp màn khám (java.util.Properties dạng chuỗi); null khi chưa có hoặc đã hoàn tất. */
+    private String banNhap;
+
+    public String getBanNhap() {
+        return banNhap;
+    }
+
+    public void setBanNhap(String banNhap) {
+        this.banNhap = banNhap;
     }
 
     private LamSang lamSang;
@@ -87,6 +83,7 @@ public class PhieuKham {
         this.trangThai = other.trangThai;
         this.loiDan = other.loiDan;
         this.lamSang = other.lamSang;
+        this.banNhap = other.banNhap;
         this.hoSoBenhAn = other.hoSoBenhAn;
         this.lichHen = other.lichHen;
         this.leTan = other.leTan;

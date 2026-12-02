@@ -17,7 +17,7 @@ import java.util.List;
 public class DichVuDAO {
 
     private static final String SQL_SELECT = """
-            SELECT dv.maDV, dv.tenDV, dv.donGia, dv.thoiLuong, dv.loTrinhDichVu, dv.trangThai,
+            SELECT dv.maDV, dv.tenDV, dv.donGia, dv.thoiLuong, dv.loTrinhDichVu, dv.trangThai, dv.theoRang,
                    ldv.maLoaiDV, ldv.tenLoaiDV, ldv.mucThueGTGT, ldv.loaiGTGT
             FROM DichVu dv
             LEFT JOIN LoaiDichVu ldv ON ldv.maLoaiDV = dv.maLoaiDV
@@ -141,9 +141,9 @@ public class DichVuDAO {
 
             String ma = MaSinh.maMoi(c, MaSinh.Bang.DICH_VU, null);
             int rows = JdbcHelper.update(c, "INSERT INTO DichVu(maDV,tenDV,maLoaiDV,donGia,thoiLuong,"
-                    + "loTrinhDichVu,trangThai) VALUES(?,?,?,?,?,?,1)",
+                    + "loTrinhDichVu,trangThai,theoRang) VALUES(?,?,?,?,?,?,1,?)",
                     ma, dv.getTenDV(), loai.getMaLoaiDV(), dv.getDonGia(),
-                    dv.getThoiLuong(), dv.getLoTrinhDichVu());
+                    dv.getThoiLuong(), dv.getLoTrinhDichVu(), dv.isTheoRang());
             if (rows == 1) {
                 dv.setMaDV(ma);
                 dv.setTrangThai(true);
@@ -185,9 +185,9 @@ public class DichVuDAO {
             LoaiDichVu loai = new LoaiDichVuDAO().layHoacTao(c, dv.getLoaiDichVu());
 
             int rows = JdbcHelper.update(c, "UPDATE DichVu SET tenDV=?,maLoaiDV=?,donGia=?,thoiLuong=?,"
-                    + "loTrinhDichVu=? WHERE maDV=? AND trangThai=1",
+                    + "loTrinhDichVu=?,theoRang=? WHERE maDV=? AND trangThai=1",
                     dv.getTenDV(), loai.getMaLoaiDV(), dv.getDonGia(),
-                    dv.getThoiLuong(), dv.getLoTrinhDichVu(), dv.getMaDV());
+                    dv.getThoiLuong(), dv.getLoTrinhDichVu(), dv.isTheoRang(), dv.getMaDV());
             if (rows == 1) {
                 dv.setTrangThai(true);
                 dv.setLoaiDichVu(loai);
@@ -255,6 +255,9 @@ public class DichVuDAO {
         }
         if (!java.util.Objects.equals(cu.getLoTrinhDichVu(), moi.getLoTrinhDichVu())) {
             doi.add("lộ trình");
+        }
+        if (cu.isTheoRang() != moi.isTheoRang()) {
+            doi.add(moi.isTheoRang() ? "bật làm theo từng răng" : "tắt làm theo từng răng");
         }
         return String.join("; ", doi);
     }
@@ -325,7 +328,7 @@ public class DichVuDAO {
                     mucThue(r.getInt("mucThueGTGT")));
             loai.setLoaiGTGT(com.quanlynhakhoa.entity.enums.LoaiGTGT.valueOf(r.getString("loaiGTGT")));
         }
-        return new DichVu(
+        DichVu dv = new DichVu(
                 r.getString("maDV"),
                 r.getString("tenDV"),
                 r.getBigDecimal("donGia"),
@@ -333,6 +336,8 @@ public class DichVuDAO {
                 r.getString("loTrinhDichVu"),
                 r.getBoolean("trangThai"),
                 loai);
+        dv.setTheoRang(r.getBoolean("theoRang"));
+        return dv;
     }
 
     private static com.quanlynhakhoa.entity.enums.MucThue mucThue(int value) {

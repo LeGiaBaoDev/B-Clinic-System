@@ -32,7 +32,7 @@ public class PhieuKhamDAO {
 
     private static final String SQL_SELECT = """
             SELECT maPK, ngayLap, trangThai, loiDan, maHSBA, maLH, maNV_LapPhieu, maNV_NhaSiPhuTrach, ngayBatDauKham, ngayHoanTat,
-                   trieuChung, thoiGianXuatHien, mucDoDau, dauHieuLamSang, chanDoan, viTriRang, ghiChuKemTheo, ngayTaiKham, gioTaiKham, noiDungTaiKham, maNV_XacNhanTienSu, ngayXacNhanTienSu, dienTien, chiDinhCanLamSang
+                   trieuChung, chanDoan, viTriRang, ngayTaiKham, gioTaiKham, noiDungTaiKham, maNV_XacNhanTienSu, ngayXacNhanTienSu, chiDinhCanLamSang, banNhap
             FROM PhieuKham
             """;
 
@@ -62,7 +62,7 @@ public class PhieuKhamDAO {
             var rows = JdbcHelper.query(c, """
                     SELECT pk.maPK,pk.ngayLap,pk.trangThai,pk.loiDan,pk.maHSBA,pk.maLH,
                            pk.maNV_LapPhieu,pk.maNV_NhaSiPhuTrach,pk.ngayBatDauKham,pk.ngayHoanTat,
-                           pk.trieuChung,pk.thoiGianXuatHien,pk.mucDoDau,pk.dauHieuLamSang,pk.chanDoan,pk.viTriRang,pk.ghiChuKemTheo,pk.ngayTaiKham,pk.gioTaiKham,pk.noiDungTaiKham,pk.maNV_XacNhanTienSu,pk.ngayXacNhanTienSu,pk.dienTien,pk.chiDinhCanLamSang
+                           pk.trieuChung,pk.chanDoan,pk.viTriRang,pk.ngayTaiKham,pk.gioTaiKham,pk.noiDungTaiKham,pk.maNV_XacNhanTienSu,pk.ngayXacNhanTienSu,pk.chiDinhCanLamSang,pk.banNhap
                     FROM PhieuKham pk
                     LEFT JOIN LichHen lh ON lh.maLH=pk.maLH
                     LEFT JOIN HoSoBenhAn hs ON hs.maHSBA=pk.maHSBA
@@ -162,6 +162,21 @@ public class PhieuKhamDAO {
         });
     }
 
+    /** Lưu bản nháp màn khám của phiếu chưa hoàn tất; chuỗi rỗng xóa bản nháp. */
+    public void luuBanNhap(String maPK, String noiDung) {
+        JdbcHelper.transaction(c -> {
+            Actor actor = PhanQuyen.quyen(c, VaiTro.NHASI);
+            MaSinh.khoa(c, "BClinic:kham");
+            PhieuKham pk = layTheoMa(c, maPK, true);
+            yeuCau(pk != null, "Phiếu khám không tồn tại.");
+            kiemTraQuyen(pk, actor);
+            yeuCau(noiDung == null || noiDung.length() <= 20000, "Bản nháp quá dài.");
+            JdbcHelper.update(c, "UPDATE PhieuKham SET banNhap=? WHERE maPK=? AND trangThai<>'HOAN_TAT'",
+                    noiDung == null || noiDung.isBlank() ? null : noiDung, maPK);
+            return null;
+        });
+    }
+
     public boolean batDauKham(String maPK) {
         return JdbcHelper.transaction(c -> {
             Actor actor = PhanQuyen.quyen(c, VaiTro.NHASI);
@@ -217,13 +232,13 @@ public class PhieuKhamDAO {
                             "Ngày tái khám ngoài khoảng cho phép.");
                 }
                 yeuCau(JdbcHelper.update(c, "UPDATE PhieuKham SET loiDan=?,trangThai='HOAN_TAT',ngayHoanTat=?,"
-                        + "trieuChung=?,thoiGianXuatHien=?,mucDoDau=?,dauHieuLamSang=?,chanDoan=?,viTriRang=?,"
-                        + "ghiChuKemTheo=?,ngayTaiKham=?,gioTaiKham=?,noiDungTaiKham=?,dienTien=?,chiDinhCanLamSang=?,"
+                        + "trieuChung=?,chanDoan=?,viTriRang=?,"
+                        + "ngayTaiKham=?,gioTaiKham=?,noiDungTaiKham=?,chiDinhCanLamSang=?,banNhap=NULL,"
                         + "maNV_XacNhanTienSu=?,ngayXacNhanTienSu=CASE WHEN ? IS NULL THEN NULL ELSE ? END"
                         + " WHERE maPK=? AND trangThai='DANG_KHAM'",
-                        pk.getLoiDan(), gioHienTai(), ls.trieuChung(), ls.thoiGian(), ls.mucDoDau(), ls.dauHieu(), ls.chanDoan(),
-                        ls.viTriRang(), ls.kemTheo(), ls.ngayTaiKham(), ls.gioTaiKham(), ls.noiDungTaiKham(),
-                        ls.dienTien(), ls.chiDinhCanLamSang(),
+                        pk.getLoiDan(), gioHienTai(), ls.trieuChung(), ls.chanDoan(),
+                        ls.viTriRang(), ls.ngayTaiKham(), ls.gioTaiKham(), ls.noiDungTaiKham(),
+                        ls.chiDinhCanLamSang(),
                         ls.maNVXacNhanTienSu() == null ? null : actor.maNV(),
                         ls.maNVXacNhanTienSu() == null ? null : actor.maNV(), gioHienTai(), stored.getMaPK()) == 1,
                         "Phiếu khám đã thay đổi, không thể hoàn tất.");
@@ -246,13 +261,12 @@ public class PhieuKhamDAO {
         if (r.getString("trieuChung") == null && r.getString("chanDoan") == null) {
             return null; // phiếu chưa khám xong hoặc phiếu cũ (chuỗi nối nằm ở ChiTietPhieuKham)
         }
-        return new PhieuKham.LamSang(r.getString("trieuChung"), r.getString("thoiGianXuatHien"),
-                r.getString("mucDoDau"), r.getString("dauHieuLamSang"), r.getString("chanDoan"),
-                r.getString("viTriRang"), r.getString("ghiChuKemTheo"),
+        return new PhieuKham.LamSang(r.getString("trieuChung"), r.getString("chanDoan"),
+                r.getString("viTriRang"),
                 ngayTK == null ? null : ngayTK.toLocalDate(), gioTK == null ? null : gioTK.toLocalTime(),
                 r.getString("noiDungTaiKham"), r.getString("maNV_XacNhanTienSu"),
                 r.getObject("ngayXacNhanTienSu", LocalDateTime.class),
-                r.getString("dienTien"), r.getString("chiDinhCanLamSang"));
+                r.getString("chiDinhCanLamSang"));
     }
 
     private PhieuKham mapRow(Connection c, ResultSet r, boolean napLichHen) throws SQLException {
@@ -274,12 +288,14 @@ public class PhieuKhamDAO {
         result.setNgayBatDauKham(r.getObject("ngayBatDauKham",LocalDateTime.class));
         result.setNgayHoanTat(r.getObject("ngayHoanTat",LocalDateTime.class));
         result.setLamSang(docLamSang(r));
+        result.setBanNhap(r.getString("banNhap"));
         return result;
     }
 
     static PhieuKham loc(PhieuKham pk, VaiTro vaiTro) {
         if (pk != null && vaiTro == VaiTro.LETAN) {
             pk.setLoiDan(null);
+            pk.setBanNhap(null);
             pk.setLamSang(null); // chẩn đoán, triệu chứng và tiền sử là dữ liệu lâm sàng, lễ tân không xem
             if (pk.getHoSoBenhAn() != null) {
                 pk.getHoSoBenhAn().setTienSuBenh(null);

@@ -80,6 +80,7 @@ public class DlgDichVu extends JDialog {
         final JComboBox<String> cboPhanLoaiThue = new JComboBox<>(TEN_PHAN_LOAI);
         final JLabel lblMucThue = new JLabel(" ");
         final JTextArea txaLoTrinh = new JTextArea(4, 20);
+        final javax.swing.JCheckBox chkTheoRang = new javax.swing.JCheckBox("Làm theo từng răng (trám, nhổ... nha sĩ sẽ chọn răng số khi khám)");
         final JButton btnLuu = new JButton("Thêm dịch vụ");
         final JButton btnDong = new JButton("Đóng");
         final JLabel lblThongBao = new JLabel(" ");
@@ -144,6 +145,15 @@ public class DlgDichVu extends JDialog {
             gbcGoiY.weightx = 1;
             gbcGoiY.insets = new Insets(4, -6, 0, 0); // -6: bù lề trái mặc định của WrapLayout
             fields.add(pnlGoiY, gbcGoiY);
+            chkTheoRang.setName("theoRang");
+            chkTheoRang.setOpaque(false);
+            chkTheoRang.setFont(font(12));
+            GridBagConstraints gbcRang = new GridBagConstraints();
+            gbcRang.gridx = 0;
+            gbcRang.gridy = 13;
+            gbcRang.anchor = GridBagConstraints.WEST;
+            gbcRang.insets = new Insets(6, 0, 0, 0);
+            fields.add(chkTheoRang, gbcRang);
             add(fields, BorderLayout.CENTER);
 
             JPanel south = new JPanel(new BorderLayout(0, 10));
@@ -341,8 +351,10 @@ public class DlgDichVu extends JDialog {
                 return baoLoi("Vui lòng chọn phân loại thuế.", cboPhanLoaiThue);
             }
             try {
-                return new DichVu(null, ten, donGia, thoiLuong, txaLoTrinh.getText(), true,
+                DichVu moi = new DichVu(null, ten, donGia, thoiLuong, txaLoTrinh.getText(), true,
                         new LoaiDichVu(null, TEN_LOAI[loai], MUC_THUE[loai]));
+                moi.setTheoRang(chkTheoRang.isSelected());
+                return moi;
             } catch (IllegalArgumentException ex) {
                 return baoLoi(ex.getMessage(), txtTenDV);
             }

@@ -14,6 +14,16 @@ public class DichVu {
     private String loTrinhDichVu;
     private boolean trangThai = true;
     private LoaiDichVu loaiDichVu;
+    /** Làm theo từng răng (trám, nhổ...): màn khám cho chọn răng số. */
+    private boolean theoRang;
+
+    public boolean isTheoRang() {
+        return theoRang;
+    }
+
+    public void setTheoRang(boolean theoRang) {
+        this.theoRang = theoRang;
+    }
 
     public DichVu() {
     }
@@ -26,6 +36,7 @@ public class DichVu {
         this.loTrinhDichVu = other.loTrinhDichVu;
         this.trangThai = other.trangThai;
         this.loaiDichVu = other.loaiDichVu;
+        this.theoRang = other.theoRang;
     }
 
     public DichVu(String maDV, String tenDV, BigDecimal donGia, int thoiLuong, String loTrinhDichVu, boolean trangThai, LoaiDichVu loaiDichVu) {
