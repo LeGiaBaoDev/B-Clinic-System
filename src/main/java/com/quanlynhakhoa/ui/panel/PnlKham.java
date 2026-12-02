@@ -1343,6 +1343,22 @@ public class PnlKham extends JPanel {
                 rangConLaiTheoDV.remove(dv);
             }
             phaiDong.add(gia);
+            JLabel bo = new JLabel("✕");
+            bo.setFont(bold(11));
+            bo.setForeground(MUTED);
+            bo.setToolTipText("Bỏ dịch vụ này khỏi chỉ định");
+            bo.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            bo.addMouseListener(new MouseAdapter() {
+                @Override
+                public void mouseClicked(MouseEvent e) {
+                    daChon.remove(dv);
+                    rangTheoDV.remove(dv);
+                    rangConLaiTheoDV.remove(dv);
+                    dungBangDichVu(); // bỏ tích ở bảng chọn
+                    capNhatTomTat();
+                }
+            });
+            phaiDong.add(bo);
             dong.add(ten, BorderLayout.CENTER); // tên dài thì bị cắt, giá và nút chọn răng luôn thẳng cột bên phải
             dong.add(phaiDong, BorderLayout.EAST);
             pnlDongTomTat.add(dong);

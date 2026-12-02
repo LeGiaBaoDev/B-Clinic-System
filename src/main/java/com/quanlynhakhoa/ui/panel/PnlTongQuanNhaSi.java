@@ -507,7 +507,11 @@ public class PnlTongQuanNhaSi extends JPanel {
 
     private void hienThi(DuLieu d, LocalDate homNay) {
         dsLich.clear();
-        dsLich.addAll(d.lich());
+        // danh sách chỉ giữ lịch còn cần khám; lịch đã hoàn tất hoặc đã hủy không hiện ở đây (số liệu thẻ vẫn đếm đủ)
+        List<LichHen> canKham = d.lich().stream()
+                .filter(lh -> lh.getTrangThai() == TrangThaiLichHen.DA_DAT
+                || lh.getTrangThai() == TrangThaiLichHen.DA_DEN).toList();
+        dsLich.addAll(canKham);
         phieuTheoLich.clear();
         for (PhieuKham pk : d.phieu()) {
             if (pk.getLichHen() != null) {
@@ -530,7 +534,7 @@ public class PnlTongQuanNhaSi extends JPanel {
                 .findFirst().orElse(null);
         lblLichHen.setText(String.valueOf(d.lich().size()));
         String tenBs = taiKhoan.getNhanVien() == null ? "" : taiKhoan.getNhanVien().getHoTenNV();
-        lblListSub.setText(d.lich().size() + " lịch hẹn · BS. " + tenBs);
+        lblListSub.setText(canKham.size() + " lịch cần khám · BS. " + tenBs);
         lblBadge.setText(daDen > 0 ? String.format("%02d bệnh nhân đã đến", daDen) : " ");
         lblBadge.setVisible(daDen > 0);
         lblDaDen.setText(String.valueOf(daDen));
@@ -545,7 +549,7 @@ public class PnlTongQuanNhaSi extends JPanel {
                 : hoanTat + " phiếu đã hoàn tất");
 
         model.setRowCount(0);
-        for (LichHen lh : d.lich()) {
+        for (LichHen lh : canKham) {
             String batDau = lh.getNgayGioHen().format(GIO);
             String ketThuc = lh.getDichVu() == null ? null : lh.getNgayGioHen()
                     .plusMinutes(lh.getDichVu().getThoiLuong()).format(GIO);
@@ -555,8 +559,8 @@ public class PnlTongQuanNhaSi extends JPanel {
                 lh.getDichVu() == null ? "—" : lh.getDichVu().getTenDV(),
                 trangThai(lh.getTrangThai())});
         }
-        if (d.lich().isEmpty()) {
-            lblLoi.setText("Không có lịch hẹn trong ngày.");
+        if (canKham.isEmpty()) {
+            lblLoi.setText(d.lich().isEmpty() ? "Không có lịch hẹn trong ngày." : "Đã khám xong hết lịch trong ngày.");
         } else {
             lblLoi.setText(" ");
         }

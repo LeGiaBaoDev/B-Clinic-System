@@ -90,6 +90,22 @@ class DichVuDAOTest {
         return moi;
     }
 
+    @Test
+    void theoRang_luuDocVaCapNhat_vaTinhLaThayDoi() {
+        DichVu dv = new DichVu(null, ma + " Trám theo răng", BigDecimal.valueOf(300_000), 30, null, true,
+                loai(MucThue.THUE_0));
+        dv.setTheoRang(true);
+        assertTrue(dao.them(dv));
+        daTao.add(dv.getMaDV());
+        assertTrue(dao.layTheoMa(dv.getMaDV()).isTheoRang());
+
+        DichVu sua = new DichVu(dao.layTheoMa(dv.getMaDV()));
+        sua.setTheoRang(false);
+        assertTrue(DichVuDAO.moTaThayDoi(dao.layTheoMa(dv.getMaDV()), sua).contains("tắt làm theo từng răng"));
+        assertTrue(dao.capNhat(sua));
+        assertFalse(dao.layTheoMa(dv.getMaDV()).isTheoRang());
+    }
+
     private DichVu themDichVu(String ten, MucThue mucThue) {
         DichVu dv = new DichVu(null, ten, BigDecimal.valueOf(300_000), 30, null, true, loai(mucThue));
         assertTrue(dao.them(dv));
