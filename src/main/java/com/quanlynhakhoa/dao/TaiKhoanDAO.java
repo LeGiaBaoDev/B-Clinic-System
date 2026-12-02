@@ -202,6 +202,13 @@ public class TaiKhoanDAO {
         }
     }
 
+    /**
+     * Vai trò gắn với mã nhân viên và tên đăng nhập (QL/NS/LT, từ V5) nên không đổi được sau khi tạo.
+     * Dùng chung cho DAO và màn cập nhật nhân viên.
+     */
+    public static final String KHONG_DOI_VAI_TRO = "Không được đổi vai trò của tài khoản đã tạo."
+            + " Hãy khóa tài khoản này và tạo nhân viên mới với vai trò cần dùng.";
+
     public boolean capNhat(TaiKhoan tk) {
         return JdbcHelper.transaction(c -> capNhat(c, tk));
     }
@@ -240,6 +247,9 @@ public class TaiKhoanDAO {
             yeuCau(!(actor.maTK().equals(tk.getMaTK())
                             && (!tk.isTrangThai() || tk.getVaiTro() != VaiTro.QUANLY)),
                     "Không được tự khóa hoặc hạ quyền tài khoản đang đăng nhập.");
+            String vaiTroCu = JdbcHelper.one(c, "SELECT vaiTro FROM TaiKhoan WITH(UPDLOCK,HOLDLOCK) WHERE maTK=?",
+                    r -> r.getString(1), tk.getMaTK());
+            yeuCau(vaiTroCu == null || vaiTroCu.equals(tk.getVaiTro().name()), KHONG_DOI_VAI_TRO);
             if (!tk.isTrangThai() || tk.getVaiTro() != VaiTro.NHASI) {
                 yeuCau(!JdbcHelper.exists(c, "SELECT 1 FROM LichHen WHERE maNV="
                                 + "(SELECT maNV FROM TaiKhoan WHERE maTK=?)"

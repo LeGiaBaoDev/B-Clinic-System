@@ -111,10 +111,10 @@ public class DlgThemNhanVien extends JDialog {
             themTruong(fields, 1, 1, "Giới tính *", cboGioiTinh, "gioiTinh");
             themTruong(fields, 2, 0, "Số điện thoại *", txtSdt, "sdt");
             themTruong(fields, 2, 1, "Email *", txtEmail, "email");
-            themTruong(fields, 3, 0, "Chuyên môn *", cboChuyenMon, "chuyenMon");
+            themTruong(fields, 3, 0, banDau == null ? "Chuyên môn *" : "Chuyên môn (không đổi)", cboChuyenMon, "chuyenMon");
             themMuc(fields, 4, "TÀI KHOẢN ĐĂNG NHẬP");
             themTruong(fields, 5, 0, banDau == null ? "Tên đăng nhập tự động" : "Tên đăng nhập", txtTenTaiKhoan, "tenTaiKhoan");
-            themTruong(fields, 5, 1, "Vai trò *", cboVaiTro, "vaiTro");
+            themTruong(fields, 5, 1, banDau == null ? "Vai trò *" : "Vai trò (không đổi)", cboVaiTro, "vaiTro");
             if (banDau == null) {
                 themTruong(fields, 6, 0, "Mật khẩu mặc định", txtMatKhau, "matKhau");
             } else {
@@ -131,7 +131,12 @@ public class DlgThemNhanVien extends JDialog {
             cboChuyenMon.setEditable(false);
             cboChuyenMon.addActionListener(e -> dongBoVaiTro());
             dongBoVaiTro();
-            cboVaiTro.setToolTipText("Vai trò được chọn tự động theo chuyên môn.");
+            cboVaiTro.setToolTipText(banDau == null ? "Vai trò được chọn tự động theo chuyên môn."
+                    : TaiKhoanDAO.KHONG_DOI_VAI_TRO);
+            if (banDau != null) {
+                cboChuyenMon.setEnabled(false); // vai trò suy ra từ chuyên môn
+                cboChuyenMon.setToolTipText(TaiKhoanDAO.KHONG_DOI_VAI_TRO);
+            }
             cboVaiTro.setRenderer(new DefaultListCellRenderer() {
                 @Override
                 public Component getListCellRendererComponent(JList<?> list, Object value, int index,
@@ -353,6 +358,10 @@ public class DlgThemNhanVien extends JDialog {
                     return;
                 }
             }
+            if (banDau != null && vaiTroTheoChuyenMon() != banDau.getVaiTro()) {
+                lblThongBao.setText(TaiKhoanDAO.KHONG_DOI_VAI_TRO);
+                return;
+            }
             NhanVien nv = new NhanVien(banDau == null ? null : banDau.getNhanVien().getMaNV(), txtHoTen.getText(), cboGioiTinh.getSelectedIndex() == 0,
                     txtSdt.getText(), txtEmail.getText(), (String) cboChuyenMon.getSelectedItem());
             dongBoVaiTro();
@@ -403,7 +412,7 @@ public class DlgThemNhanVien extends JDialog {
             dangLuu = value;
             for (JTextField field : cacTruong()) { field.setEnabled(!value); }
             cboGioiTinh.setEnabled(!value);
-            cboChuyenMon.setEnabled(!value);
+            cboChuyenMon.setEnabled(!value && banDau == null);
             cboTrangThai.setEnabled(!value);
             cboVaiTro.setEnabled(false);
             txtTenTaiKhoan.setEnabled(!value);
