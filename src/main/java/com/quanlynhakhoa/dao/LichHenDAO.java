@@ -44,6 +44,9 @@ public class LichHenDAO {
             FROM LichHen
             """;
 
+    /** R-LH-3: số ngày tính lùi từ ngày hẹn mới (gồm cả ngày đó) để đếm số lần khách hủy lịch. */
+    public static final int SO_NGAY_DEM_HUY = 30;
+
     private final QuyDinhLichHen quyDinh;
 
     public LichHenDAO() {
@@ -52,6 +55,11 @@ public class LichHenDAO {
 
     public LichHenDAO(QuyDinhLichHen quyDinh) {
         this.quyDinh = java.util.Objects.requireNonNull(quyDinh);
+    }
+
+    /** Quy định đang áp dụng (ngưỡng hủy, khung giờ...) để giao diện hiển thị cùng con số với DAO. */
+    public QuyDinhLichHen quyDinh() {
+        return quyDinh;
     }
 
     public List<LichHen> layTatCa() {
@@ -301,7 +309,7 @@ public class LichHenDAO {
             int huy = demHuy(c, lh.getKhachHang().getMaKH(), start.toLocalDate());
             yeuCau(huy < quyDinh.nguongHuy()
                     || quyDinh.thuocKhungGioiHan(start.toLocalTime(), end.toLocalTime()),
-                    "Khách hủy nhiều lần trong tháng; chỉ đặt khung đầu/cuối ngày.");
+                    "Khách hủy nhiều lần trong " + SO_NGAY_DEM_HUY + " ngày; chỉ đặt khung đầu/cuối ngày.");
         }
 
         if (lh.getPhieuKhamNguon() != null) {
@@ -335,20 +343,30 @@ public class LichHenDAO {
                 end.plusMinutes(quyDinh.khoangCachPhut()), quyDinh.khoangCachPhut(), start);
     }
 
+    /**
+     * R-LH-3: số lịch đã hủy của khách có NGÀY HẸN trong {@value #SO_NGAY_DEM_HUY} ngày tính lùi từ
+     * {@code ngay} (gồm cả ngày đó). Ví dụ ngày 05/12 xét từ 06/11 đến hết 05/12. Không tính lịch
+     * Không đến (R-LH-4). Muốn đổi cách đếm (vd theo ngày bấm hủy) chỉ cần sửa hàm này.
+     */
     private int demHuy(Connection c, String maKH, LocalDate ngay) throws SQLException {
         return JdbcHelper.one(c, "SELECT COUNT(*) FROM LichHen WHERE maKH=?"
                 + " AND trangThai='DA_HUY' AND ngayGioHen>=? AND ngayGioHen<?",
-                r -> r.getInt(1), maKH, ngay.withDayOfMonth(1).atStartOfDay(),
-                ngay.withDayOfMonth(1).plusMonths(1).atStartOfDay());
+                r -> r.getInt(1), maKH, ngay.minusDays(SO_NGAY_DEM_HUY - 1L).atStartOfDay(),
+                ngay.plusDays(1).atStartOfDay());
     }
 
-    public int demSoLanHuyTrongThang(String maKH, LocalDate ngay) {
+    /** Số lần khách hủy trong {@value #SO_NGAY_DEM_HUY} ngày tính lùi từ ngày hẹn {@code ngay}. */
+    public int demSoLanHuyGanDay(String maKH, LocalDate ngay) {
         return JdbcHelper.doc(c -> {
             PhanQuyen.quyen(c, VaiTro.LETAN, VaiTro.QUANLY);
             return demHuy(c, maKH, ngay);
         });
     }
 
+    /**
+     * Như {@link #demSoLanHuyGanDay} cho nha sĩ (chỉ bệnh nhân của mình). Giữ tên cũ vì màn Tổng quan
+     * nha sĩ đang gọi; số liệu đã tính theo {@value #SO_NGAY_DEM_HUY} ngày, không còn theo tháng.
+     */
     public int demSoLanHuyTrongThangChoNhaSi(String maKH, LocalDate ngay) {
         return JdbcHelper.doc(c -> {
             Actor actor = PhanQuyen.quyen(c, VaiTro.NHASI, VaiTro.QUANLY);
@@ -406,54 +424,113 @@ public class LichHenDAO {
             PhanQuyen.quyen(c, VaiTro.LETAN, VaiTro.QUANLY);
             DichVu dv = new DichVuDAO().layTheoMa(c, maDV);
             yeuCau(dv != null && dv.isTrangThai(), "Dịch vụ không hoạt động.");
+            boolean limited = demHuy(c, maKH, ngay) >= quyDinh.nguongHuy();
+            return khungTrong(c, maKH, maNV, dv, ngay, boQua, limited);
+        });
+    }
 
-            List<LocalTime[]> shifts = JdbcHelper.query(c,
-                    "SELECT gioBatDau,gioKetThuc FROM LichLamViec WHERE maNV=? AND ngayTruc=?"
-                    + " AND trangThai='DA_PHAN_CONG' ORDER BY gioBatDau",
-                    r -> new LocalTime[]{r.getObject(1, LocalTime.class),
-                        r.getObject(2, LocalTime.class)}, maNV, ngay);
-            record Khoang(String kh, String ns, LocalDateTime batDau, LocalDateTime ketThuc) {
+    /** Một nha sĩ còn trống ở một khung giờ, kèm số lịch đã có trong ngày. */
+    public record NhaSiRanh(NhanVien nhaSi, int soLichTrongNgay) { }
 
-            }
-            List<Khoang> busy = JdbcHelper.query(c,
-                    "SELECT lh.maKH,lh.maNV,lh.ngayGioHen,DATEADD(MINUTE,dv.thoiLuong,lh.ngayGioHen)"
-                    + " FROM LichHen lh JOIN DichVu dv ON dv.maDV=lh.maDV"
-                    + " WHERE (lh.maKH=? OR lh.maNV=?) AND lh.ngayGioHen>=?"
-                    + " AND lh.ngayGioHen<? AND lh.trangThai<>'DA_HUY'"
-                    + " AND lh.maLH<>?",
-                    r -> new Khoang(r.getString(1), r.getString(2),
-                            r.getObject(3, LocalDateTime.class), r.getObject(4, LocalDateTime.class)),
-                    maKH, maNV, ngay.atStartOfDay(), ngay.plusDays(1).atStartOfDay(), boQua);
+    /** Một khung giờ trống và các nha sĩ rảnh đúng khung đó, người ít lịch nhất đứng đầu. */
+    public record KhungGoiY(LocalDateTime gio, List<NhaSiRanh> nhaSi) { }
+
+    /**
+     * Gợi ý khung giờ trống của MỌI nha sĩ trong ngày, dùng cho màn đặt lịch:
+     * <ul>
+     * <li>chỉ xét nha sĩ có tài khoản hoạt động và có ca {@code DA_PHAN_CONG} ngày đó, nên nha sĩ nghỉ
+     * phép hoặc không có ca bị ẩn;</li>
+     * <li>trong mỗi khung, nha sĩ xếp theo số lịch trong ngày tăng dần (bằng nhau thì theo mã), để giao
+     * diện chọn sẵn người ít lịch nhất.</li>
+     * </ul>
+     *
+     * @param maLHBoQua lịch đang dời (không tính vào lịch bận và số lịch), {@code null} khi đặt mới
+     * @return các khung theo giờ tăng dần; rỗng nếu không có nha sĩ làm việc hoặc đã kín lịch
+     */
+    public List<KhungGoiY> goiYKhungTheoNhaSi(String maKH, String maDV, LocalDate ngay, String maLHBoQua) {
+        yeuCau(maKH != null && ngay != null, "Thiếu khách hàng hoặc ngày cần tìm.");
+        String boQua = maLHBoQua == null ? "" : maLHBoQua;
+        return JdbcHelper.doc(c -> {
+            PhanQuyen.quyen(c, VaiTro.LETAN, VaiTro.QUANLY);
+            DichVu dv = new DichVuDAO().layTheoMa(c, maDV);
+            yeuCau(dv != null && dv.isTrangThai(), "Dịch vụ không hoạt động.");
+            record SoLich(String maNV, int soLich) { }
+            List<SoLich> nhaSiLamViec = JdbcHelper.query(c, """
+                    SELECT nv.maNV,
+                           (SELECT COUNT(*) FROM LichHen lh WHERE lh.maNV=nv.maNV
+                              AND lh.ngayGioHen>=? AND lh.ngayGioHen<?
+                              AND lh.trangThai<>'DA_HUY' AND lh.maLH<>?) AS soLich
+                    FROM NhanVien nv
+                    JOIN TaiKhoan tk ON tk.maNV=nv.maNV AND tk.vaiTro='NHASI' AND tk.trangThai=1
+                    WHERE EXISTS(SELECT 1 FROM LichLamViec l WHERE l.maNV=nv.maNV
+                                   AND l.ngayTruc=? AND l.trangThai='DA_PHAN_CONG')
+                    ORDER BY soLich, nv.maNV
+                    """, r -> new SoLich(r.getString(1), r.getInt(2)),
+                    ngay.atStartOfDay(), ngay.plusDays(1).atStartOfDay(), boQua, ngay);
 
             boolean limited = demHuy(c, maKH, ngay) >= quyDinh.nguongHuy();
-            LocalDateTime bayGio = LocalDateTime.now();
-            List<LocalDateTime> result = new ArrayList<>();
-            for (LocalTime[] shift : shifts) {
-                for (LocalDateTime start = ngay.atTime(shift[0]);
-                        !start.plusMinutes(dv.getThoiLuong()).isAfter(ngay.atTime(shift[1]));
-                        start = start.plusMinutes(quyDinh.khoangCachPhut())) {
-                    LocalDateTime end = start.plusMinutes(dv.getThoiLuong());
-                    if (!start.isAfter(bayGio)
-                            || (limited && !quyDinh.thuocKhungGioiHan(start.toLocalTime(), end.toLocalTime()))) {
-                        continue;
-                    }
-                    boolean conflict = false;
-                    for (Khoang b : busy) {
-                        if ((maKH.equals(b.kh()) && start.isBefore(b.ketThuc()) && end.isAfter(b.batDau()))
-                                || (maNV.equals(b.ns())
-                                && start.isBefore(b.ketThuc().plusMinutes(quyDinh.khoangCachPhut()))
-                                && end.plusMinutes(quyDinh.khoangCachPhut()).isAfter(b.batDau()))) {
-                            conflict = true;
-                            break;
-                        }
-                    }
-                    if (!conflict) {
-                        result.add(start);
-                    }
+            java.util.TreeMap<LocalDateTime, List<NhaSiRanh>> theoGio = new java.util.TreeMap<>();
+            NhanVienDAO nhanVienDAO = new NhanVienDAO();
+            for (SoLich ns : nhaSiLamViec) { // đã xếp ít lịch trước nên danh sách mỗi khung cũng theo thứ tự đó
+                NhaSiRanh ranh = new NhaSiRanh(nhanVienDAO.layTheoMa(c, ns.maNV()), ns.soLich());
+                for (LocalDateTime gio : khungTrong(c, maKH, ns.maNV(), dv, ngay, boQua, limited)) {
+                    theoGio.computeIfAbsent(gio, k -> new ArrayList<>()).add(ranh);
                 }
             }
-            return result;
+            List<KhungGoiY> kq = new ArrayList<>();
+            theoGio.forEach((gio, ds) -> kq.add(new KhungGoiY(gio, List.copyOf(ds))));
+            return kq;
         });
+    }
+
+    /** Khung bắt đầu trống của một nha sĩ trong ngày (theo ca, thời lượng dịch vụ, khoảng cách, R-LH-3). */
+    private List<LocalDateTime> khungTrong(Connection c, String maKH, String maNV, DichVu dv,
+            LocalDate ngay, String boQua, boolean limited) throws SQLException {
+        List<LocalTime[]> shifts = JdbcHelper.query(c,
+                "SELECT gioBatDau,gioKetThuc FROM LichLamViec WHERE maNV=? AND ngayTruc=?"
+                + " AND trangThai='DA_PHAN_CONG' ORDER BY gioBatDau",
+                r -> new LocalTime[]{r.getObject(1, LocalTime.class),
+                    r.getObject(2, LocalTime.class)}, maNV, ngay);
+        record Khoang(String kh, String ns, LocalDateTime batDau, LocalDateTime ketThuc) {
+
+        }
+        List<Khoang> busy = JdbcHelper.query(c,
+                "SELECT lh.maKH,lh.maNV,lh.ngayGioHen,DATEADD(MINUTE,dv.thoiLuong,lh.ngayGioHen)"
+                + " FROM LichHen lh JOIN DichVu dv ON dv.maDV=lh.maDV"
+                + " WHERE (lh.maKH=? OR lh.maNV=?) AND lh.ngayGioHen>=?"
+                + " AND lh.ngayGioHen<? AND lh.trangThai<>'DA_HUY'"
+                + " AND lh.maLH<>?",
+                r -> new Khoang(r.getString(1), r.getString(2),
+                        r.getObject(3, LocalDateTime.class), r.getObject(4, LocalDateTime.class)),
+                maKH, maNV, ngay.atStartOfDay(), ngay.plusDays(1).atStartOfDay(), boQua);
+
+        LocalDateTime bayGio = LocalDateTime.now();
+        List<LocalDateTime> result = new ArrayList<>();
+        for (LocalTime[] shift : shifts) {
+            for (LocalDateTime start = ngay.atTime(shift[0]);
+                    !start.plusMinutes(dv.getThoiLuong()).isAfter(ngay.atTime(shift[1]));
+                    start = start.plusMinutes(quyDinh.khoangCachPhut())) {
+                LocalDateTime end = start.plusMinutes(dv.getThoiLuong());
+                if (!start.isAfter(bayGio)
+                        || (limited && !quyDinh.thuocKhungGioiHan(start.toLocalTime(), end.toLocalTime()))) {
+                    continue;
+                }
+                boolean conflict = false;
+                for (Khoang b : busy) {
+                    if ((maKH.equals(b.kh()) && start.isBefore(b.ketThuc()) && end.isAfter(b.batDau()))
+                            || (maNV.equals(b.ns())
+                            && start.isBefore(b.ketThuc().plusMinutes(quyDinh.khoangCachPhut()))
+                            && end.plusMinutes(quyDinh.khoangCachPhut()).isAfter(b.batDau()))) {
+                        conflict = true;
+                        break;
+                    }
+                }
+                if (!conflict) {
+                    result.add(start);
+                }
+            }
+        }
+        return result;
     }
 
     private LichHen mapRow(Connection c, ResultSet r, boolean napNguon) throws SQLException {

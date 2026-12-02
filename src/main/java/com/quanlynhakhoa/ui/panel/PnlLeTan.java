@@ -30,6 +30,8 @@ import java.awt.FlowLayout;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import java.awt.event.ActionEvent;
+import java.awt.event.KeyEvent;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -38,15 +40,18 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
+import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JSeparator;
+import javax.swing.KeyStroke;
 import javax.swing.SwingConstants;
 import javax.swing.SwingWorker;
 import javax.swing.border.EmptyBorder;
@@ -96,6 +101,17 @@ public class PnlLeTan extends JPanel {
         add(main, BorderLayout.CENTER);
         capNhatDongHo();
         dongHo.start();
+        
+        // Binding phím F5 để làm mới trang hiện tại
+        getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT)
+                .put(KeyStroke.getKeyStroke(KeyEvent.VK_F5, 0), "lamMoiTrangHienTai");
+        getActionMap().put("lamMoiTrangHienTai", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                lamMoiTrangHienTai();
+            }
+        });
+        
         moTrang("Tổng quan");
     }
 
@@ -223,7 +239,7 @@ public class PnlLeTan extends JPanel {
         boolean moi = false;
         switch (trang) {
             case "Tổng quan" -> { if (pnlTongQuan == null) { pnlTongQuan = new PnlTongQuanLeTan(taiKhoan, this::moTrang); pnlCards.add(pnlTongQuan,trang); moi = true; } }
-            case "Bệnh nhân" -> { if (pnlKhachHang == null) { pnlKhachHang = new PnlKhachHang(VaiTro.LETAN); pnlCards.add(pnlKhachHang,trang); moi = true; } }
+            case "Bệnh nhân" -> { if (pnlKhachHang == null) { pnlKhachHang = new PnlKhachHang(VaiTro.LETAN); pnlCards.add(pnlKhachHang,trang); } }
             case "Tiếp nhận" -> { if (pnlTiepNhan == null) { pnlTiepNhan = new PnlTiepNhan(); pnlCards.add(pnlTiepNhan,trang); moi = true; } }
             case "Lịch hẹn" -> { if (pnlLichHen == null) { pnlLichHen = new PnlLichHen(); pnlCards.add(pnlLichHen,trang); moi = true; } }
             case "Hóa đơn" -> { if (pnlHoaDon == null) { pnlHoaDon = new PnlHoaDon(); pnlCards.add(pnlHoaDon,trang); moi = true; } }
@@ -246,6 +262,9 @@ public class PnlLeTan extends JPanel {
         }
         if ("Lịch hẹn".equals(trang) && !moi) {
             pnlLichHen.lamMoi();
+        }
+        if ("Bệnh nhân".equals(trang) && pnlKhachHang != null) {
+            pnlKhachHang.lamMoiDuLieu();
         }
         menu.forEach((ten, nut) -> {
             boolean chon = ten.equals(trang);
@@ -428,6 +447,25 @@ public class PnlLeTan extends JPanel {
 
     private void capNhatDongHo() {
         lblDongHo.setText(LocalDateTime.now(ZONE).format(DONG_HO));
+    }
+
+    private void lamMoiTrangHienTai() {
+        String trang = lblTrang.getText();
+        if ("Tổng quan".equals(trang) && pnlTongQuan != null) {
+            pnlTongQuan.lamMoi();
+        } else if ("Bệnh nhân".equals(trang) && pnlKhachHang != null) {
+            pnlKhachHang.lamMoiDuLieu();
+        } else if ("Tiếp nhận".equals(trang) && pnlTiepNhan != null) {
+            pnlTiepNhan.lamMoi();
+        } else if ("Lịch của tôi".equals(trang) && pnlLichCaNhan != null) {
+            pnlLichCaNhan.lamMoiDuLieu();
+        } else if ("Lịch hẹn".equals(trang) && pnlLichHen != null) {
+            pnlLichHen.lamMoi();
+        } else if ("Hóa đơn".equals(trang) && pnlHoaDon != null) {
+            pnlHoaDon.lamMoi();
+        } else if ("Báo cáo".equals(trang) && pnlDoanhThuNgay != null) {
+            pnlDoanhThuNgay.lamMoi();
+        }
     }
 
     private String tenDayDu() {

@@ -48,6 +48,7 @@ class LichHenDAOTest {
     private String maKH2;
     private String sdt1;
     private final List<String> maLLV = new ArrayList<>();
+    private final List<String> nhaSiPhu = new ArrayList<>();
 
     @BeforeAll
     static void chuanBi() {
@@ -89,11 +90,16 @@ class LichHenDAOTest {
             for (String ma : maLLV) {
                 JdbcHelper.update(c, "DELETE FROM LichLamViec WHERE maLLV=?", ma);
             }
+            for (String ma : nhaSiPhu) {
+                JdbcHelper.update(c, "DELETE FROM TaiKhoan WHERE maNV=?", ma);
+                JdbcHelper.update(c, "DELETE FROM NhanVien WHERE maNV=?", ma);
+            }
             JdbcHelper.update(c, "DELETE FROM KhachHang WHERE maKH IN (?,?)", maKH1, maKH2);
             JdbcHelper.update(c, "DELETE FROM DichVu WHERE maDV IN ('DV998','DV997')");
             JdbcHelper.update(c, "DELETE FROM LoaiDichVu WHERE maLoaiDV='LDV98'");
         }
         maLLV.clear();
+        nhaSiPhu.clear();
         DaoTestSupport.dangXuat();
     }
 
@@ -238,24 +244,31 @@ class LichHenDAOTest {
     // ------------------------------------------------------------------ R-LH-3 hủy nhiều lần
 
     @Test
-    void them_khachDaHuy3LanTrongThang_khungGiuaNgayBiChan() throws SQLException {
+    void them_khachDaHuy3LanTrong30Ngay_khungGiuaNgayBiChan() throws SQLException {
         chenLichDaHuy(maKH1, gio(13, 0), 3);
 
         BusinessException ex = assertThrows(BusinessException.class,
                 () -> dao.them(lich(maKH1, gio(11, 0), "DV998")));
 
-        assertEquals("Khách hủy nhiều lần trong tháng; chỉ đặt khung đầu/cuối ngày.", ex.getMessage());
+        assertEquals("Khách hủy nhiều lần trong 30 ngày; chỉ đặt khung đầu/cuối ngày.", ex.getMessage());
     }
 
     @Test
-    void them_khachDaHuy3LanTrongThang_khungDauNgayVanDuocDat() throws SQLException {
+    void them_lichHuyNgoai30Ngay_khongBiGioiHan() throws SQLException {
+        chenLichDaHuy(maKH1, NGAY.minusDays(30).atTime(13, 0), 3); // ngày thứ 31 tính lùi
+
+        assertTrue(dao.them(lich(maKH1, gio(11, 0), "DV998")));
+    }
+
+    @Test
+    void them_khachDaHuy3LanTrong30Ngay_khungDauNgayVanDuocDat() throws SQLException {
         chenLichDaHuy(maKH1, gio(13, 0), 3);
 
         assertTrue(dao.them(lich(maKH1, gio(8, 0), "DV998")));
     }
 
     @Test
-    void them_khachDaHuy3LanTrongThang_khungCuoiNgayVanDuocDat() throws SQLException {
+    void them_khachDaHuy3LanTrong30Ngay_khungCuoiNgayVanDuocDat() throws SQLException {
         chenLichDaHuy(maKH1, gio(11, 0), 3);
 
         assertTrue(dao.them(lich(maKH1, gio(16, 30), "DV998")));
@@ -269,11 +282,22 @@ class LichHenDAOTest {
     }
 
     @Test
-    void demSoLanHuyTrongThang_chiDemDaHuy_khongDemLichKhac() throws SQLException {
+    void demSoLanHuyGanDay_chiDemDaHuy_khongDemLichKhac() throws SQLException {
         chenLichDaHuy(maKH1, gio(13, 0), 1);
         chenLich(maKH1, gio(15, 0), "HOAN_TAT", null);
 
-        assertEquals(1, dao.demSoLanHuyTrongThang(maKH1, NGAY));
+        assertEquals(1, dao.demSoLanHuyGanDay(maKH1, NGAY));
+    }
+
+    @Test
+    void demSoLanHuyGanDay_tinhTheoNgayHenTrong30NgayTinhLuiGomCaNgayDo() throws SQLException {
+        chenLich(maKH1, NGAY.atTime(16, 0), "DA_HUY", "Cùng ngày hẹn mới");           // tính
+        chenLich(maKH1, NGAY.minusDays(29).atTime(9, 0), "DA_HUY", "Ngày đầu khoảng"); // tính
+        chenLich(maKH1, NGAY.minusDays(30).atTime(9, 0), "DA_HUY", "Quá 30 ngày");     // không tính
+        chenLich(maKH1, NGAY.plusDays(1).atTime(9, 0), "DA_HUY", "Sau ngày hẹn mới");  // không tính
+
+        assertEquals(2, dao.demSoLanHuyGanDay(maKH1, NGAY));
+        assertEquals(30, LichHenDAO.SO_NGAY_DEM_HUY);
     }
 
     @Test
@@ -633,6 +657,84 @@ class LichHenDAOTest {
         assertThrows(BusinessException.class, () -> dao.goiYKhungTrong(maKH1, NV, "DV998", null));
     }
 
+    // ------------------------------------------------------------------ gợi ý theo nha sĩ (màn đặt lịch)
+
+    @Test
+    void goiYKhungTheoNhaSi_anNhaSiNghiPhepVaNhaSiKhongCoCa() throws SQLException {
+        String nghi = themNhaSiPhu();
+        String khongCa = themNhaSiPhu();
+        try (Connection c = ketNoi()) {
+            themCa(c, nghi, NGAY, "NGHI_PHEP", "Nghỉ phép kiểm thử");
+        }
+
+        List<LichHenDAO.KhungGoiY> kq = dao.goiYKhungTheoNhaSi(maKH1, "DV998", NGAY, null);
+
+        assertFalse(kq.isEmpty());
+        for (LichHenDAO.KhungGoiY k : kq) {
+            List<String> ma = maNhaSi(k);
+            assertTrue(ma.contains(NV), "Nha sĩ có ca phải có ở khung " + k.gio());
+            assertFalse(ma.contains(nghi), "Nha sĩ nghỉ phép không được hiện");
+            assertFalse(ma.contains(khongCa), "Nha sĩ không có ca không được hiện");
+        }
+        assertTrue(dao.goiYKhungTheoNhaSi(maKH1, "DV998", NGAY_NGHI, null).stream()
+                .noneMatch(k -> maNhaSi(k).contains(NV)), "Ngày nha sĩ nghỉ thì không có khung của nha sĩ đó");
+    }
+
+    @Test
+    void goiYKhungTheoNhaSi_nhaSiItLichDungDauVaChiHienNguoiConTrong() throws SQLException {
+        String phu = themNhaSiPhu();
+        try (Connection c = ketNoi()) {
+            themCa(c, phu, NGAY, "DA_PHAN_CONG", null);
+        }
+        assertTrue(dao.them(lich(maKH2, gio(9, 0), "DV998")));  // NV có 2 lịch, nha sĩ phụ chưa có lịch
+        assertTrue(dao.them(lich(maKH2, gio(11, 0), "DV998")));
+
+        List<LichHenDAO.KhungGoiY> kq = dao.goiYKhungTheoNhaSi(maKH1, "DV998", NGAY, null);
+
+        LichHenDAO.KhungGoiY luc15h = khung(kq, gio(15, 0));
+        List<String> thuTu = maNhaSi(luc15h).stream().filter(m -> m.equals(NV) || m.equals(phu)).toList();
+        assertEquals(List.of(phu, NV), thuTu, "Nha sĩ ít lịch hơn đứng trước");
+        assertEquals(0, soLich(luc15h, phu));
+        assertEquals(2, soLich(luc15h, NV));
+
+        LichHenDAO.KhungGoiY luc9h = khung(kq, gio(9, 0));
+        assertTrue(maNhaSi(luc9h).contains(phu));
+        assertFalse(maNhaSi(luc9h).contains(NV), "NV đã có lịch 9:00 nên không trống");
+    }
+
+    @Test
+    void goiYKhungTheoNhaSi_khiDoiLich_khongTinhLichDangDoi() {
+        LichHen a = lich(maKH1, gio(9, 0), "DV998");
+        assertTrue(dao.them(a));
+
+        List<LichHenDAO.KhungGoiY> kq = dao.goiYKhungTheoNhaSi(maKH1, "DV998", NGAY, a.getMaLH());
+
+        LichHenDAO.KhungGoiY luc9h = khung(kq, gio(9, 0));
+        assertTrue(maNhaSi(luc9h).contains(NV));
+        assertEquals(0, soLich(luc9h, NV));
+    }
+
+    @Test
+    void goiYKhungTheoNhaSi_khachHuy3Lan_chiCoKhungDauVaCuoiNgay() throws SQLException {
+        chenLichDaHuy(maKH1, gio(13, 0), 3);
+
+        List<LichHenDAO.KhungGoiY> kq = dao.goiYKhungTheoNhaSi(maKH1, "DV998", NGAY, null);
+
+        assertFalse(kq.isEmpty());
+        for (LichHenDAO.KhungGoiY k : kq) {
+            LocalTime bd = k.gio().toLocalTime();
+            assertTrue(!bd.plusMinutes(30).isAfter(LocalTime.of(9, 30)) || !bd.isBefore(LocalTime.of(16, 0)),
+                    "Khung " + bd + " nằm giữa ngày");
+        }
+    }
+
+    @Test
+    void goiYKhungTheoNhaSi_nhaSiKhongDuocDung() {
+        DaoTestSupport.dangNhap(VaiTro.NHASI);
+
+        assertThrows(BusinessException.class, () -> dao.goiYKhungTheoNhaSi(maKH1, "DV998", NGAY, null));
+    }
+
     // ------------------------------------------------------------------ T022 chuyển trạng thái dùng chung Connection
 
     @Test
@@ -720,10 +822,53 @@ class LichHenDAOTest {
     }
 
     private void themCa(Connection c, LocalDate ngay, String trangThai, String lyDo) throws SQLException {
+        themCa(c, NV, ngay, trangThai, lyDo);
+    }
+
+    private void themCa(Connection c, String maNV, LocalDate ngay, String trangThai, String lyDo)
+            throws SQLException {
         String ma = "LLV" + String.format("%05d", ThreadLocalRandom.current().nextInt(70_000, 99_000));
         maLLV.add(ma);
         JdbcHelper.update(c, "INSERT INTO LichLamViec(maLLV,maNV,ngayTruc,caTruc,gioBatDau,gioKetThuc,trangThai,ghiChuNghi)"
-                + " VALUES(?,?,?,'CA_NGAY','07:00','17:30',?,?)", ma, NV, ngay, trangThai, lyDo);
+                + " VALUES(?,?,?,'CA_NGAY','07:00','17:30',?,?)", ma, maNV, ngay, trangThai, lyDo);
+    }
+
+    /** Thêm một nha sĩ có tài khoản hoạt động (mã NS9xx, TK9xx còn trống); tự xóa sau test. */
+    private String themNhaSiPhu() throws SQLException {
+        try (Connection c = ketNoi()) {
+            for (int i = 0; i < 50; i++) {
+                int so = ThreadLocalRandom.current().nextInt(900, 1000);
+                String maNV = "NS" + so;
+                String maTK = "TK" + so;
+                if (DaoTestSupport.dem("SELECT COUNT(*) FROM NhanVien WHERE maNV=?", maNV) > 0
+                        || DaoTestSupport.dem("SELECT COUNT(*) FROM TaiKhoan WHERE maTK=?", maTK) > 0) {
+                    continue;
+                }
+                String sdt = "03" + String.format("%08d", ThreadLocalRandom.current().nextInt(100_000_000));
+                JdbcHelper.update(c, "INSERT INTO NhanVien(maNV,hoTenNV,gioiTinh,sdt,email,chuyenMon)"
+                        + " VALUES(?,N'Nha sĩ phụ kiểm thử',1,?,?,N'Nha sĩ')", maNV, sdt,
+                        maNV.toLowerCase() + "." + hauTo + "@example.com");
+                JdbcHelper.update(c, "INSERT INTO TaiKhoan(maTK,maNV,tenTK,matKhau,vaiTro,trangThai)"
+                        + " VALUES(?,?,?,'x','NHASI',1)", maTK, maNV, maNV);
+                nhaSiPhu.add(maNV);
+                return maNV;
+            }
+        }
+        throw new IllegalStateException("Không còn mã nha sĩ kiểm thử trống.");
+    }
+
+    private static List<String> maNhaSi(LichHenDAO.KhungGoiY k) {
+        return k.nhaSi().stream().map(n -> n.nhaSi().getMaNV()).toList();
+    }
+
+    private static int soLich(LichHenDAO.KhungGoiY k, String maNV) {
+        return k.nhaSi().stream().filter(n -> n.nhaSi().getMaNV().equals(maNV)).findFirst()
+                .orElseThrow().soLichTrongNgay();
+    }
+
+    private static LichHenDAO.KhungGoiY khung(List<LichHenDAO.KhungGoiY> ds, LocalDateTime gio) {
+        return ds.stream().filter(k -> k.gio().equals(gio)).findFirst()
+                .orElseThrow(() -> new AssertionError("Không có khung " + gio));
     }
 
     private String chenLich(String maKH, LocalDateTime gio, String trangThai, String lyDo) throws SQLException {

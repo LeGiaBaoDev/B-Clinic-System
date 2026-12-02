@@ -1,10 +1,14 @@
 package com.quanlynhakhoa.ui.dialog;
 
 import java.math.BigDecimal;
+import com.quanlynhakhoa.entity.DichVu;
+import com.quanlynhakhoa.entity.LoaiDichVu;
 import com.quanlynhakhoa.entity.Voucher;
 import com.quanlynhakhoa.exception.BusinessException;
 import com.quanlynhakhoa.exception.DataAccessException;
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Set;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.*;
 import java.util.function.*;
@@ -15,6 +19,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class DlgVoucherTest {
     private DlgVoucher.NoiDung form;
     private final AtomicReference<Voucher> saved = new AtomicReference<>();
+    private final AtomicReference<List<String>> dichVuLuu = new AtomicReference<>();
     private final AtomicInteger calls = new AtomicInteger();
     private final AtomicBoolean closed = new AtomicBoolean();
 
@@ -23,8 +28,22 @@ class DlgVoucherTest {
                 LocalDate.of(2026, 11, 1), LocalDate.of(2026, 12, 1), true);
     }
     private void create(Voucher value, boolean readOnly, Function<Voucher, Boolean> save) throws Exception {
-        SwingUtilities.invokeAndWait(() -> form = new DlgVoucher.NoiDung(value, readOnly, save,
-                saved::set, () -> closed.set(true)));
+        createChuaTaiDichVu(value, readOnly, save);
+        SwingUtilities.invokeAndWait(() -> form.hienDichVu(dichVu("DV001")));
+    }
+    private void createChuaTaiDichVu(Voucher value, boolean readOnly, Function<Voucher, Boolean> save) throws Exception {
+        SwingUtilities.invokeAndWait(() -> form = new DlgVoucher.NoiDung(value, readOnly, (v, ds) -> {
+            dichVuLuu.set(ds); return save.apply(v);
+        }, saved::set, () -> closed.set(true)));
+    }
+    /** DV001, DV002 đang cung cấp; DV003, DV004 đã ngừng. */
+    private static DlgVoucher.DuLieuDichVu dichVu(String... daGan) {
+        LoaiDichVu loai = new LoaiDichVu();
+        return new DlgVoucher.DuLieuDichVu(List.of(
+                new DichVu("DV001", "Cạo vôi răng", BigDecimal.valueOf(300000), 30, null, true, loai),
+                new DichVu("DV002", "Trám răng", BigDecimal.valueOf(500000), 30, null, true, loai),
+                new DichVu("DV003", "Nhổ răng", BigDecimal.valueOf(500000), 30, null, false, loai),
+                new DichVu("DV004", "Tẩy trắng", BigDecimal.valueOf(500000), 30, null, false, loai)), Set.of(daGan));
     }
     private void valid() {
         form.txtTen.setText("Ưu đãi mới"); form.cboLoai.setSelectedIndex(1); form.txtGiaGiam.setText("12,5");
@@ -158,12 +177,51 @@ class DlgVoucherTest {
         waitUntil(() -> saved.get() != null);
     }
 
+    @Test void dichVu_danhDauSan_anDichVuNgungChuaGan_vaGuiDungLuaChon() throws Exception {
+        createChuaTaiDichVu(voucher(), false, v -> true);
+        SwingUtilities.invokeAndWait(() -> {
+            form.hienDichVu(dichVu("DV001", "DV003"));
+            assertEquals(List.of("DV001", "DV002", "DV003"), List.copyOf(form.oDichVu.keySet()));
+            assertEquals(List.of("DV001", "DV003"), form.dichVuDaChon());
+            assertTrue(form.oDichVu.get("DV003").getText().contains("đã ngừng"));
+            form.oDichVu.get("DV001").doClick(); form.oDichVu.get("DV002").doClick();
+            assertTrue(form.lblDichVu.getText().contains("đã chọn 2"));
+            valid(); form.btnLuu.doClick();
+        });
+        waitUntil(() -> saved.get() != null);
+        assertEquals(List.of("DV002", "DV003"), dichVuLuu.get());
+    }
+
+    @Test void dichVu_khongChon_hoacChuaTaiDuoc_thiKhongLuu() throws Exception {
+        createChuaTaiDichVu(voucher(), false, v -> { calls.incrementAndGet(); return true; });
+        SwingUtilities.invokeAndWait(() -> {
+            valid(); form.taiDichVu(() -> { throw new DataAccessException("secret-sql-server"); });
+        });
+        waitUntil(() -> ((JLabel) form.pnlDichVu.getComponent(0)).getText().startsWith("Không thể tải"));
+        SwingUtilities.invokeAndWait(() -> {
+            form.btnLuu.doClick();
+            assertTrue(form.lblLoi.getText().contains("Chưa tải được"));
+            form.hienDichVu(dichVu()); form.btnLuu.doClick();
+            assertTrue(form.lblLoi.getText().contains("ít nhất một dịch vụ"));
+        });
+        assertEquals(0, calls.get());
+    }
+
+    @Test void dichVu_voucherDaDung_chiXemDichVuDaGan() throws Exception {
+        createChuaTaiDichVu(voucher(), true, v -> true);
+        SwingUtilities.invokeAndWait(() -> {
+            form.hienDichVu(dichVu("DV002"));
+            assertEquals(Set.of("DV002"), form.oDichVu.keySet());
+            assertFalse(form.oDichVu.get("DV002").isEnabled());
+        });
+    }
+
     @Test void boCucForm_coDuChoNhapLieu_vaAnhXemTruoc() throws Exception {
         create(voucher(), false, v -> true);
         SwingUtilities.invokeAndWait(() -> {
             JFrame frame = new JFrame();
             try {
-                frame.setContentPane(form); frame.pack(); frame.setSize(580, 670); frame.validate(); layout(frame);
+                frame.setContentPane(form); frame.pack(); frame.setSize(580, 820); frame.validate(); layout(frame);
                 assertTrue(form.txtTen.getWidth() > 350);
                 assertTrue(form.dtpBatDau.getWidth() > 180); assertTrue(form.dtpKetThuc.getWidth() > 180);
                 if (Boolean.getBoolean("bclinic.preview")) {

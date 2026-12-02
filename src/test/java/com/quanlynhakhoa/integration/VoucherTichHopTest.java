@@ -252,7 +252,11 @@ class VoucherTichHopTest {
                     dialog.set(form);
                     ((JTextField) find(form.getContentPane(), "tenVoucher")).setText("Ưu đãi từ giao diện");
                     ((JTextField) find(form.getContentPane(), "giaGiamVoucher")).setText("50000");
-                    ((JButton) find(form.getContentPane(), "luuVoucher")).doClick();
+                });
+                JCheckBox dichVu = choDichVu(dialog.get());
+                SwingUtilities.invokeAndWait(() -> {
+                    dichVu.doClick();
+                    ((JButton) find(dialog.get().getContentPane(), "luuVoucher")).doClick();
                 });
                 waitSaved(saved);
                 Voucher created = DAO.layTheoMa(saved.get().getMaVoucher());
@@ -265,7 +269,11 @@ class VoucherTichHopTest {
                     DlgVoucher form = new DlgVoucher(null, created, false, DAO::capNhat, saved::set);
                     dialog.set(form);
                     ((JTextField) find(form.getContentPane(), "tenVoucher")).setText("Cập nhật từ giao diện");
-                    ((JButton) find(form.getContentPane(), "luuVoucher")).doClick();
+                });
+                JCheckBox daGan = choDichVu(dialog.get());
+                SwingUtilities.invokeAndWait(() -> {
+                    assertTrue(daGan.isSelected(), "Mở lại phải thấy dịch vụ đã gắn");
+                    ((JButton) find(dialog.get().getContentPane(), "luuVoucher")).doClick();
                 });
                 waitSaved(saved);
                 assertEquals(created.getMaVoucher(), saved.get().getMaVoucher());
@@ -274,6 +282,18 @@ class VoucherTichHopTest {
             } finally {
                 SwingUtilities.invokeAndWait(() -> { if (dialog.get() != null) dialog.get().dispose(); });
             }
+        }
+
+        /** Danh sách dịch vụ tải nền, nên chờ tới khi ô chọn DV999 xuất hiện. */
+        private static JCheckBox choDichVu(DlgVoucher form) throws Exception {
+            AtomicReference<Component> o = new AtomicReference<>();
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(15);
+            while (o.get() == null && System.nanoTime() < deadline) {
+                SwingUtilities.invokeAndWait(() -> o.set(find(form.getContentPane(), "dichVu_DV999")));
+                if (o.get() == null) Thread.sleep(25);
+            }
+            assertNotNull(o.get(), "Form chưa tải được dịch vụ");
+            return (JCheckBox) o.get();
         }
 
         private static void waitSaved(AtomicReference<Voucher> saved) throws InterruptedException {

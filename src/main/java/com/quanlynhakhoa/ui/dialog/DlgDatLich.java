@@ -700,7 +700,7 @@ public class DlgDatLich extends JDialog {
                         theoKhung.computeIfAbsent(gio, k -> new ArrayList<>()).add(ns);
                     }
                 }
-                int huy = lichHenDAO.demSoLanHuyTrongThang(kh.getMaKH(), ngay);
+                int huy = lichHenDAO.demSoLanHuyGanDay(kh.getMaKH(), ngay);
                 Map<String, Long> dem = new HashMap<>();
                 for (LichHen l : lichHenDAO.timKiem(ngay, ngay, TrangThaiLichHen.DA_DAT)) {
                     dem.merge(l.getNhaSi().getMaNV(), 1L, Long::sum);
