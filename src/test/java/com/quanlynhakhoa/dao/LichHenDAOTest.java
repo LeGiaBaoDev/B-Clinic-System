@@ -568,6 +568,21 @@ class LichHenDAOTest {
     }
 
     @Test
+    void danhSachLich_sapTheoNgayGioHenTangDan() throws SQLException {
+        chenLich(maKH1, NGAY_NGHI.atTime(8, 0), "DA_DAT", null);
+        chenLich(maKH1, gio(15, 0), "DA_DAT", null);
+        chenLich(maKH1, gio(9, 0), "DA_HUY", "Kiểm thử thứ tự");
+        chenLich(maKH1, gio(11, 0), "DA_DEN", null);
+        List<LocalDateTime> mongDoi = List.of(gio(9, 0), gio(11, 0), gio(15, 0), NGAY_NGHI.atTime(8, 0));
+
+        assertEquals(mongDoi, dao.timKiem(maKH1, NGAY, NGAY_NGHI, null).stream()
+                .map(LichHen::getNgayGioHen).toList());
+        assertEquals(mongDoi, dao.layTomTat(NGAY, NGAY_NGHI).stream()
+                .filter(t -> t.tenKH().equals("Zxqv Lịch Hẹn Một"))
+                .map(LichHenDAO.TomTat::ngayGioHen).toList());
+    }
+
+    @Test
     void timKiem_khoangNgayNguoc_nemLoi() {
         assertThrows(BusinessException.class, () -> dao.timKiem("", NGAY, NGAY.minusDays(1), null));
     }
