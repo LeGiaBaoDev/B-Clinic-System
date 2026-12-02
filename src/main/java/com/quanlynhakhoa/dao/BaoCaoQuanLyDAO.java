@@ -62,13 +62,13 @@ public class BaoCaoQuanLyDAO {
     public record DoanhThuNgay(LocalDate ngay, long soHoaDon, BigDecimal doanhThu,
             BigDecimal tienMat, BigDecimal chuyenKhoan) { }
 
-    public record KetQuaLich(long tong, long daDat, long daDen, long hoanTat, long daHuy, long khongDen) {
-        public static final KetQuaLich TRONG = new KetQuaLich(0, 0, 0, 0, 0, 0);
-        public long daKetThuc() { return hoanTat + daHuy + khongDen; }
+    public record KetQuaLich(long tong, long daDat, long daDen, long hoanTat, long daHuy) {
+        public static final KetQuaLich TRONG = new KetQuaLich(0, 0, 0, 0, 0);
+        public long daKetThuc() { return hoanTat + daHuy; }
         public double tyLeHoanTat() { return daKetThuc() == 0 ? 0 : 100.0 * hoanTat / daKetThuc(); }
         KetQuaLich cong(KetQuaLich other) {
             return new KetQuaLich(tong + other.tong, daDat + other.daDat, daDen + other.daDen,
-                    hoanTat + other.hoanTat, daHuy + other.daHuy, khongDen + other.khongDen);
+                    hoanTat + other.hoanTat, daHuy + other.daHuy);
         }
     }
 
@@ -124,11 +124,10 @@ public class BaoCaoQuanLyDAO {
                         SUM(CASE WHEN trangThai='DA_DAT' THEN CAST(1 AS BIGINT) ELSE 0 END),
                         SUM(CASE WHEN trangThai='DA_DEN' THEN CAST(1 AS BIGINT) ELSE 0 END),
                         SUM(CASE WHEN trangThai='HOAN_TAT' THEN CAST(1 AS BIGINT) ELSE 0 END),
-                        SUM(CASE WHEN trangThai='DA_HUY' THEN CAST(1 AS BIGINT) ELSE 0 END),
-                        SUM(CASE WHEN trangThai='KHONG_DEN' THEN CAST(1 AS BIGINT) ELSE 0 END)
+                        SUM(CASE WHEN trangThai='DA_HUY' THEN CAST(1 AS BIGINT) ELSE 0 END)
                     FROM LichHen WHERE ngayGioHen>=? AND ngayGioHen<? GROUP BY CAST(ngayGioHen AS DATE)
                     """, r -> new LichNgay(r.getObject(1, LocalDate.class), new KetQuaLich(r.getLong(2),
-                            r.getLong(3), r.getLong(4), r.getLong(5), r.getLong(6), r.getLong(7))),
+                            r.getLong(3), r.getLong(4), r.getLong(5), r.getLong(6))),
                     previous.tu().atStartOfDay(), current.den().plusDays(1).atStartOfDay());
             var services = JdbcHelper.query(c, """
                     SELECT dv.maDV,dv.tenDV,SUM(CAST(ct.soLuong AS BIGINT)),

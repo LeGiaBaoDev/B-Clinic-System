@@ -38,7 +38,7 @@ class PnlBaoCaoQuanLyTest {
     }
     private static BaoCao data(KyBaoCao ky) {
         return new BaoCao(ky, DAY.atTime(10, 0), days(ky.hienTai(), false), days(ky.kyTruoc(), true),
-                new KetQuaLich(90,3,2,74,8,3), new KetQuaLich(80,0,0,66,10,4),
+                new KetQuaLich(90,3,2,74,8), new KetQuaLich(80,0,0,66,10),
                 List.of(new DichVuSuDung("DV001", "Cạo vôi răng",28,new BigDecimal("8400000")),
                         new DichVuSuDung("DV002", "Trám răng",18,new BigDecimal("9000000")),
                         new DichVuSuDung("DV003", "Khám tổng quát",16,new BigDecimal("2400000")),

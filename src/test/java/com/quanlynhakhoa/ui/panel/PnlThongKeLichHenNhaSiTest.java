@@ -32,7 +32,7 @@ class PnlThongKeLichHenNhaSiTest {
     private final List<LocalDate[]> daGoi = new ArrayList<>();
     private PnlThongKeLichHenNhaSi trang;
 
-    private static final TongHop MAU = new TongHop(4, 1, 0, 2, 1, 0);
+    private static final TongHop MAU = new TongHop(4, 1, 0, 2, 1);
     private static final List<LichHen> LICH = List.of(
             LichHenMau.lich("LH261105001", HOM_NAY.atTime(8, 0), TrangThaiLichHen.HOAN_TAT,
                     "Nguyễn An", "Cạo vôi răng", "Trần Dũng"),
@@ -120,7 +120,7 @@ class PnlThongKeLichHenNhaSiTest {
 
     @Test
     void khongCoLich_vaLoi() throws Exception {
-        tao((tu, den) -> new TongHop(0, 0, 0, 0, 0, 0));
+        tao((tu, den) -> new TongHop(0, 0, 0, 0, 0));
         PnlThongKeDichVuTest.choDen(() ->
                 trang.lblThongBao.getText().equals(PnlThongKeLichHenNhaSi.KHONG_CO_LICH));
         SwingUtilities.invokeAndWait(() -> assertEquals("0", trang.lblTong.getText()));

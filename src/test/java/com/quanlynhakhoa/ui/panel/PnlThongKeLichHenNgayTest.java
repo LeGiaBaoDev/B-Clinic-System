@@ -31,7 +31,7 @@ class PnlThongKeLichHenNgayTest {
     private final List<LocalDate> daGoi = new ArrayList<>();
     private PnlThongKeLichHenNgay trang;
 
-    private static final TongHop MAU = new TongHop(6, 1, 1, 2, 1, 1);
+    private static final TongHop MAU = new TongHop(6, 1, 1, 2, 1);
     private static final List<LichHen> LICH = List.of(
             LichHenMau.lich("LH261105001", HOM_NAY.atTime(8, 0), TrangThaiLichHen.HOAN_TAT,
                     "Nguyễn An", "Cạo vôi răng", "Trần Dũng"),
@@ -61,7 +61,6 @@ class PnlThongKeLichHenNgayTest {
             assertEquals("1", trang.lblDaDen.getText());
             assertEquals("2", trang.lblHoanTat.getText());
             assertEquals("1", trang.lblDaHuy.getText());
-            assertEquals("1", trang.lblKhongDen.getText());
             assertEquals("33,3% tổng số lịch", trang.lblTyLeHoanTat.getText());
             assertEquals("16,7% tổng số lịch", trang.lblTyLeDaHuy.getText());
             assertEquals("08:00", trang.model.getValueAt(0, PnlThongKeLichHenNgay.COT_GIO));
@@ -78,7 +77,7 @@ class PnlThongKeLichHenNgayTest {
 
     @Test
     void chonNgayKhac_vaNutHomNay() throws Exception {
-        tao(ngay -> new TongHop(0, 0, 0, 0, 0, 0), ngay -> List.of());
+        tao(ngay -> new TongHop(0, 0, 0, 0, 0), ngay -> List.of());
         PnlThongKeDichVuTest.choDen(() -> !daGoi.isEmpty());
         LocalDate homQua = HOM_NAY.minusDays(1);
         SwingUtilities.invokeAndWait(() ->
@@ -90,7 +89,7 @@ class PnlThongKeLichHenNgayTest {
 
     @Test
     void khongCoLich_baoKhongCoLichVaThePhaiBangKhong() throws Exception {
-        tao(ngay -> new TongHop(0, 0, 0, 0, 0, 0), ngay -> List.of());
+        tao(ngay -> new TongHop(0, 0, 0, 0, 0), ngay -> List.of());
         PnlThongKeDichVuTest.choDen(() ->
                 trang.lblThongBao.getText().equals(PnlThongKeLichHenNgay.KHONG_CO_LICH));
         SwingUtilities.invokeAndWait(() -> {

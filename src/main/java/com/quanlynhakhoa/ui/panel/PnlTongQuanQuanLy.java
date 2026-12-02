@@ -542,7 +542,7 @@ public class PnlTongQuanQuanLy extends JPanel {
         capNhatLoiChao(data.capNhatLuc());
         lblSoLieu[0].setText(Long.toString(data.tongLichHen()));
         lblGhiChu[0].setText(data.daDat() + " đã đặt · " + data.daDen() + " đã đến · " + data.daHuy() + " đã hủy");
-        lblGhiChu[0].setToolTipText("Hoàn tất: " + data.hoanTat() + " · Không đến: " + data.khongDen());
+        lblGhiChu[0].setToolTipText("Hoàn tất: " + data.hoanTat());
         lblSoLieu[1].setText(tien(data.doanhThuDuKien()));
         lblGhiChu[1].setText("Hóa đơn lập hôm nay");
         lblSoLieu[2].setText(Long.toString(data.hoaDonDaTra()));
@@ -665,8 +665,6 @@ public class PnlTongQuanQuanLy extends JPanel {
                 "Hoàn tất";
             case DA_HUY ->
                 "Đã hủy";
-            case KHONG_DEN ->
-                "Không đến";
         };
     }
 

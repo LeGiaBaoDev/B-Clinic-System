@@ -18,6 +18,7 @@ import com.quanlynhakhoa.ui.component.SurfacePanel;
 import com.quanlynhakhoa.ui.dialog.DlgCapNhatLichHen;
 import com.quanlynhakhoa.ui.dialog.DlgChiTietLichHen;
 import com.quanlynhakhoa.ui.dialog.DlgDatLich;
+import com.quanlynhakhoa.ui.dialog.DlgXemTruocXuat;
 import com.quanlynhakhoa.ui.dialog.HopThoaiLoi;
 import com.toedter.calendar.JDateChooser;
 import java.awt.BorderLayout;
@@ -117,8 +118,7 @@ public class PnlLichHen extends JPanel {
         new LocTrangThai("Đã đặt", TrangThaiLichHen.DA_DAT),
         new LocTrangThai("Đã đến", TrangThaiLichHen.DA_DEN),
         new LocTrangThai("Hoàn tất", TrangThaiLichHen.HOAN_TAT),
-        new LocTrangThai("Đã hủy", TrangThaiLichHen.DA_HUY),
-        new LocTrangThai("Không đến", TrangThaiLichHen.KHONG_DEN)});
+        new LocTrangThai("Đã hủy", TrangThaiLichHen.DA_HUY)});
     private final JButton btnChiTiet = PnlTongQuanQuanLy.button("Xem chi tiết", LineIcon.Type.SEARCH, false);
     private final JButton btnCapNhat = PnlTongQuanQuanLy.button("Cập nhật", LineIcon.Type.CLIPBOARD, false);
     private final JButton btnDoiLich = PnlTongQuanQuanLy.button("Dời lịch", LineIcon.Type.CALENDAR, false);
@@ -575,7 +575,7 @@ public class PnlLichHen extends JPanel {
         worker = new SwingWorker<>() {
             @Override
             protected List<LichHen> doInBackground() {
-                lichHenDAO.capNhatKhongDen();
+                lichHenDAO.huyLichQuaGio();
                 return lichHenDAO.timKiem(tuKhoa, khoang[0], khoang[1], trangThai);
             }
 
@@ -690,7 +690,25 @@ public class PnlLichHen extends JPanel {
 
     // ---------------------------------------------------------------- xuất Excel
 
+    private static final String[] TIEU_DE_XUAT = {"Mã lịch", "Ngày giờ", "Bệnh nhân", "Số điện thoại", "Dịch vụ",
+        "Nha sĩ", "Trạng thái", "Ghi chú"};
+
+    private static String[] dongXuat(LichHen lh) {
+        return new String[]{lh.getMaLH(), lh.getNgayGioHen().format(NGAY_GIO), lh.getKhachHang().getTenKH(),
+            lh.getKhachHang().getSdt(), lh.getDichVu().getTenDV(), lh.getNhaSi().getHoTenNV(),
+            nhanTrangThai(lh.getTrangThai()), lh.getGhiChu()};
+    }
+
     private void xuatExcel() {
+        if (tatCa.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Không có lịch hẹn nào để xuất.", "Xuất danh sách",
+                    JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        List<Object[]> xemTruoc = tatCa.stream().map(lh -> (Object[]) dongXuat(lh)).toList();
+        if (!DlgXemTruocXuat.xacNhan(cuaSo(), "Xem trước danh sách lịch hẹn", TIEU_DE_XUAT, xemTruoc)) {
+            return;
+        }
         JFileChooser chon = new JFileChooser();
         chon.setSelectedFile(new File("lich-hen.xlsx"));
         if (chon.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
@@ -702,8 +720,7 @@ public class PnlLichHen extends JPanel {
         }
         try (XSSFWorkbook wb = new XSSFWorkbook()) {
             Sheet sheet = wb.createSheet("Lịch hẹn");
-            String[] tieuDe = {"Mã lịch", "Ngày giờ", "Bệnh nhân", "Số điện thoại", "Dịch vụ", "Nha sĩ",
-                "Trạng thái", "Ghi chú"};
+            String[] tieuDe = TIEU_DE_XUAT;
             CellStyle header = wb.createCellStyle();
             org.apache.poi.ss.usermodel.Font fontHeader = wb.createFont();
             fontHeader.setBold(true);
@@ -725,14 +742,10 @@ public class PnlLichHen extends JPanel {
             int dong = 1;
             for (LichHen lh : tatCa) {
                 Row r = sheet.createRow(dong++);
-                datO(r, 0, lh.getMaLH(), body);
-                datO(r, 1, lh.getNgayGioHen().format(NGAY_GIO), body);
-                datO(r, 2, lh.getKhachHang().getTenKH(), body);
-                datO(r, 3, lh.getKhachHang().getSdt(), body);
-                datO(r, 4, lh.getDichVu().getTenDV(), body);
-                datO(r, 5, lh.getNhaSi().getHoTenNV(), body);
-                datO(r, 6, nhanTrangThai(lh.getTrangThai()), body);
-                datO(r, 7, lh.getGhiChu(), body);
+                String[] v = dongXuat(lh);
+                for (int c = 0; c < v.length; c++) {
+                    datO(r, c, v[c], body);
+                }
             }
             sheet.createFreezePane(0, 1);
             sheet.setAutoFilter(new CellRangeAddress(0, 0, 0, tieuDe.length - 1));
@@ -770,7 +783,6 @@ public class PnlLichHen extends JPanel {
             case DA_DEN -> "Đã đến";
             case HOAN_TAT -> "Hoàn tất";
             case DA_HUY -> "Đã hủy";
-            case KHONG_DEN -> "Không đến";
         };
     }
 

@@ -112,9 +112,9 @@ class TongQuanTichHopTest {
                 login(VaiTro.QUANLY);
                 var current = DAO.layTongQuanQuanLy(DAY);
                 assertEquals(DAY, current.ngayXem());
-                assertEquals(5, current.tongLichHen());
+                assertEquals(4, current.tongLichHen());
                 assertEquals(1, current.daDat()); assertEquals(1, current.daDen());
-                assertEquals(1, current.hoanTat()); assertEquals(1, current.daHuy()); assertEquals(1, current.khongDen());
+                assertEquals(1, current.hoanTat()); assertEquals(1, current.daHuy());
                 assertEquals(current.lichHen(), DAO.layTongQuanQuanLy(DAY).lichHen(), "Tải không đổi trạng thái lịch");
                 assertEquals(1, current.hoaDonDaTra()); assertEquals(1, current.hoaDonChuaTra());
                 money("210000", current.daThu()); money("305000", current.conPhaiThu());

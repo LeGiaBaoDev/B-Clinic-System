@@ -157,7 +157,7 @@ public class LichHen {
 
     public void capNhatTrangThai(TrangThaiLichHen moi) {
         boolean hopLe = switch (moi) {
-            case DA_DEN, DA_HUY, KHONG_DEN -> trangThai == TrangThaiLichHen.DA_DAT;
+            case DA_DEN, DA_HUY -> trangThai == TrangThaiLichHen.DA_DAT;
             case HOAN_TAT -> trangThai == TrangThaiLichHen.DA_DEN;
             case DA_DAT -> false;
         };

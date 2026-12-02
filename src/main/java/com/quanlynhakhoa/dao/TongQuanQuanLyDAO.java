@@ -74,7 +74,7 @@ public class TongQuanQuanLyDAO {
     }
 
     public record TongQuanQuanLy(LocalDate ngayXem, LocalDateTime capNhatLuc, long tongLichHen, long daDat,
-            long daDen, long hoanTat, long daHuy, long khongDen,
+            long daDen, long hoanTat, long daHuy,
             long hoaDonDaTra, BigDecimal daThu, long hoaDonChuaTra,
             BigDecimal conPhaiThu, BigDecimal thuBayNgay,
             BigDecimal thuBayNgayTruoc, List<DoanhThuNgay> bieuDo,
@@ -221,7 +221,6 @@ public class TongQuanQuanLyDAO {
                     counts[TrangThaiLichHen.DA_DEN.ordinal()],
                     counts[TrangThaiLichHen.HOAN_TAT.ordinal()],
                     counts[TrangThaiLichHen.DA_HUY.ordinal()],
-                    counts[TrangThaiLichHen.KHONG_DEN.ordinal()],
                     invoices.daTra(), invoices.daThu(), invoices.chuaTra(), invoices.conLai(),
                     total, previous, chart, appointments, doctors, shift);
         });

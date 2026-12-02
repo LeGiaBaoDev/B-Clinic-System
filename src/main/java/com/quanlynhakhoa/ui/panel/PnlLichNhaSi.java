@@ -110,11 +110,11 @@ public class PnlLichNhaSi extends JPanel {
     private static final String THE_TRONG = "trong";
     private static final String[] COT = {"THỜI GIAN", "BỆNH NHÂN", "DỊCH VỤ", "TRẠNG THÁI", "THAO TÁC"};
     private static final String[] NHAN_TRANG_THAI = {
-        "Tất cả trạng thái", "Đã đặt", "Đã đến", "Hoàn tất", "Đã hủy", "Không đến"
+        "Tất cả trạng thái", "Đã đặt", "Đã đến", "Hoàn tất", "Đã hủy"
     };
     private static final TrangThaiLichHen[] TRANG_THAI = {
         null, TrangThaiLichHen.DA_DAT, TrangThaiLichHen.DA_DEN,
-        TrangThaiLichHen.HOAN_TAT, TrangThaiLichHen.DA_HUY, TrangThaiLichHen.KHONG_DEN
+        TrangThaiLichHen.HOAN_TAT, TrangThaiLichHen.DA_HUY
     };
 
     private final TaiKhoan taiKhoan;
@@ -932,7 +932,7 @@ public class PnlLichNhaSi extends JPanel {
                     daDat++;
                 case HOAN_TAT ->
                     hoanTat++;
-                case DA_HUY, KHONG_DEN ->
+                case DA_HUY ->
                     daHuy++;
             }
         }
@@ -1014,7 +1014,7 @@ public class PnlLichNhaSi extends JPanel {
                 AMBER;
             case DA_DEN, HOAN_TAT ->
                 GREEN;
-            case DA_HUY, KHONG_DEN ->
+            case DA_HUY ->
                 RED;
         });
         btnXemBenhAn.setEnabled(true);
@@ -1030,8 +1030,6 @@ public class PnlLichNhaSi extends JPanel {
                 "Đã hoàn tất khám";
             case DA_HUY ->
                 "Đã hủy" + (lh.getLyDoHuy() == null ? "" : " · " + lh.getLyDoHuy());
-            case KHONG_DEN ->
-                "Không đến";
         };
     }
 
@@ -1378,8 +1376,7 @@ public class PnlLichNhaSi extends JPanel {
         int taiKham = 0;
         for (LichHen lh : ds) {
             LocalDate ngayHen = lh.getNgayGioHen().toLocalDate();
-            boolean huy = lh.getTrangThai() == TrangThaiLichHen.DA_HUY
-                    || lh.getTrangThai() == TrangThaiLichHen.KHONG_DEN;
+            boolean huy = lh.getTrangThai() == TrangThaiLichHen.DA_HUY;
             if (ngayHen.equals(ngay) && !huy) {
                 homNay++;
             }
@@ -1440,16 +1437,13 @@ public class PnlLichNhaSi extends JPanel {
                 "Hoàn tất";
             case DA_HUY ->
                 "Đã hủy";
-            case KHONG_DEN ->
-                "Không đến";
         };
     }
 
     static List<String> tinhKhungTrong(List<LichHen> dsNgay, List<LichLamViec> caNgay) {
         List<String> ketQua = new ArrayList<>();
         List<LichHen> hopLe = dsNgay.stream()
-                .filter(lh -> lh.getTrangThai() != TrangThaiLichHen.DA_HUY
-                        && lh.getTrangThai() != TrangThaiLichHen.KHONG_DEN)
+                .filter(lh -> lh.getTrangThai() != TrangThaiLichHen.DA_HUY)
                 .sorted(Comparator.comparing(LichHen::getNgayGioHen))
                 .toList();
         for (LichLamViec ca : caNgay) {
@@ -1527,7 +1521,7 @@ public class PnlLichNhaSi extends JPanel {
             switch (trangThai) {
                 case "Hoàn tất", "Đã đến" ->
                     pill.setPill(trangThai, GREEN, new Color(0xE7F7EF));
-                case "Đã hủy", "Không đến" ->
+                case "Đã hủy" ->
                     pill.setPill(trangThai, RED, RED_LIGHT);
                 default ->
                     pill.setPill(trangThai, AMBER, AMBER_LIGHT);

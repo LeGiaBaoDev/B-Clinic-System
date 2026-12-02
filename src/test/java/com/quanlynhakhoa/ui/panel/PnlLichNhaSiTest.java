@@ -101,7 +101,6 @@ class PnlLichNhaSiTest {
     @Test
     void nhanTrangThai_vaTaiKham() {
         assertEquals("Đã đặt", PnlLichNhaSi.nhanTrangThai(TrangThaiLichHen.DA_DAT));
-        assertEquals("Không đến", PnlLichNhaSi.nhanTrangThai(TrangThaiLichHen.KHONG_DEN));
         assertTrue(PnlLichNhaSi.laTaiKham(lich("LH000000002", HOM_NAY.atTime(9, 0),
                 TrangThaiLichHen.DA_DAT, "KH00002", "Trần Bình", "Trám răng", true)));
         assertFalse(PnlLichNhaSi.laTaiKham(lich("LH000000003", HOM_NAY.atTime(10, 0),

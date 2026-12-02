@@ -318,7 +318,6 @@ public class PnlTongQuanLeTan extends JPanel {
             case DA_DEN -> "Đã đến";
             case HOAN_TAT -> "Hoàn tất";
             case DA_HUY -> "Đã hủy";
-            case KHONG_DEN -> "Không đến";
         };
     }
 

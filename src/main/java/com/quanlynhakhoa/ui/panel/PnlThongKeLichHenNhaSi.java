@@ -113,12 +113,10 @@ public class PnlThongKeLichHenNhaSi extends JPanel {
     final JLabel lblDaDen = new JLabel("—");
     final JLabel lblHoanTat = new JLabel("—");
     final JLabel lblDaHuy = new JLabel("—");
-    final JLabel lblKhongDen = new JLabel("—");
     final JLabel lblTyLeDaDat = new JLabel(" ");
     final JLabel lblTyLeDaDen = new JLabel(" ");
     final JLabel lblTyLeHoanTat = new JLabel(" ");
     final JLabel lblTyLeDaHuy = new JLabel(" ");
-    final JLabel lblTyLeKhongDen = new JLabel(" ");
     final JLabel lblThongBao = new JLabel(" ");
     final DefaultTableModel model = new DefaultTableModel(new String[]{
         "NGÀY GIỜ", "MÃ LỊCH", "KHÁCH HÀNG", "DỊCH VỤ", "TRẠNG THÁI"}, 0) {
@@ -241,21 +239,19 @@ public class PnlThongKeLichHenNhaSi extends JPanel {
 
     /** 6 thẻ chia đều một hàng: tổng số lịch rồi từng trạng thái. */
     private JPanel taoHangThe() {
-        JPanel hang = new JPanel(new GridLayout(1, 6, 16, 0));
+        JPanel hang = new JPanel(new GridLayout(1, 5, 16, 0));
         hang.setOpaque(false);
         lblTong.setName("tongLichHenNhaSi");
         lblDaDat.setName("soDaDatNhaSi");
         lblDaDen.setName("soDaDenNhaSi");
         lblHoanTat.setName("soHoanTatNhaSi");
         lblDaHuy.setName("soDaHuyNhaSi");
-        lblKhongDen.setName("soKhongDenNhaSi");
         hang.add(theSo("Tổng số lịch", LineIcon.Type.CALENDAR, lblTong, nhan("Trong kỳ đã chọn", font(11), MUTED),
                 TEXT));
         hang.add(theSo("Đã đặt", LineIcon.Type.CLIPBOARD, lblDaDat, lblTyLeDaDat, XANH_DUONG));
         hang.add(theSo("Đã đến", LineIcon.Type.PEOPLE, lblDaDen, lblTyLeDaDen, VANG));
         hang.add(theSo("Hoàn tất", LineIcon.Type.CHECK, lblHoanTat, lblTyLeHoanTat, XANH_LA));
         hang.add(theSo("Đã hủy", LineIcon.Type.CLIPBOARD, lblDaHuy, lblTyLeDaHuy, DO));
-        hang.add(theSo("Không đến", LineIcon.Type.CLIPBOARD, lblKhongDen, lblTyLeKhongDen, XAM));
         return hang;
     }
 
@@ -487,21 +483,19 @@ public class PnlThongKeLichHenNhaSi extends JPanel {
         lblDaDen.setText(String.valueOf(t.daDen()));
         lblHoanTat.setText(String.valueOf(t.hoanTat()));
         lblDaHuy.setText(String.valueOf(t.daHuy()));
-        lblKhongDen.setText(String.valueOf(t.khongDen()));
         lblTyLeDaDat.setText(PnlThongKeLichHenNgay.tyLe(t.tyLeDaDat()));
         lblTyLeDaDen.setText(PnlThongKeLichHenNgay.tyLe(t.tyLeDaDen()));
         lblTyLeHoanTat.setText(PnlThongKeLichHenNgay.tyLe(t.tyLeHoanTat()));
         lblTyLeDaHuy.setText(PnlThongKeLichHenNgay.tyLe(t.tyLeDaHuy()));
-        lblTyLeKhongDen.setText(PnlThongKeLichHenNgay.tyLe(t.tyLeKhongDen()));
         baoTinhTrang(t.coDuLieu() ? t.tong() + " lịch hẹn trong kỳ đã chọn" : KHONG_CO_LICH, MUTED);
     }
 
     private void hienLoi(String thongBao) {
         model.setRowCount(0);
-        for (JLabel l : new JLabel[]{lblTong, lblDaDat, lblDaDen, lblHoanTat, lblDaHuy, lblKhongDen}) {
+        for (JLabel l : new JLabel[]{lblTong, lblDaDat, lblDaDen, lblHoanTat, lblDaHuy}) {
             l.setText("—");
         }
-        for (JLabel l : new JLabel[]{lblTyLeDaDat, lblTyLeDaDen, lblTyLeHoanTat, lblTyLeDaHuy, lblTyLeKhongDen}) {
+        for (JLabel l : new JLabel[]{lblTyLeDaDat, lblTyLeDaDen, lblTyLeHoanTat, lblTyLeDaHuy}) {
             l.setText(" ");
         }
         baoTinhTrang(thongBao, DO);

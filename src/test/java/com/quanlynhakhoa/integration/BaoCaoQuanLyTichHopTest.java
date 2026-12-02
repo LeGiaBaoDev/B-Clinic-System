@@ -115,10 +115,9 @@ class BaoCaoQuanLyTichHopTest {
                 var current = DAO.taiBaoCao(ky);
                 money("500000", current.doanhThu()); money("0", current.doanhThuTruoc());
                 money("500000", current.tienMat()); money("0", current.chuyenKhoan());
-                assertEquals(5, current.lichHienTai().tong());
+                assertEquals(4, current.lichHienTai().tong());
                 assertEquals(1, current.lichHienTai().hoanTat()); assertEquals(1, current.lichHienTai().daHuy());
-                assertEquals(1, current.lichHienTai().khongDen());
-                assertEquals(100.0/3, current.lichHienTai().tyLeHoanTat(), 0.001);
+                assertEquals(50.0, current.lichHienTai().tyLeHoanTat(), 0.001);
                 assertEquals(1, current.dichVu().size()); money("500000", current.dichVu().get(0).tienTruocGiam());
                 assertEquals(1, current.dichVu().get(0).soLuong());
                 var next = DAO.taiBaoCao(BaoCaoQuanLyDAO.KyBaoCao.tao(BaoCaoQuanLyDAO.CheDo.NGAY, DAY.plusDays(1), null));

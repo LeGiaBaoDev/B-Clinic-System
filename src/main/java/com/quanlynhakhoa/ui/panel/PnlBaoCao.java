@@ -32,7 +32,7 @@ import javax.swing.border.EmptyBorder;
  * <p>Mỗi lựa chọn so với ngày trước / tuần trước / tháng trước / năm trước / khoảng cùng số ngày ngay trước đó.
  * Bên dưới là lưới thẻ:</p>
  * <pre>
- *  [Doanh thu đã thu]      [Lịch hẹn hoàn tất]     [Đã hủy / Không đến]
+ *  [Doanh thu đã thu]      [Lịch hẹn hoàn tất]     [Đã hủy]
  *  [Biểu đồ doanh thu ..............]  [Kết quả lịch hẹn  ]
  *  [Dịch vụ được sử dụng nhiều ...........................]
  * </pre>
