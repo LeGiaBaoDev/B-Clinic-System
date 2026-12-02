@@ -299,7 +299,7 @@ public class PnlBaoCaoQuanLy extends JPanel {
         if (duLieu == null || exportWorker != null) return;
         BaoCao snapshot = duLieu;
         JFileChooser chooser = new JFileChooser(); chooser.setFileFilter(new FileNameExtensionFilter("Excel (*.xlsx)", "xlsx"));
-        chooser.setSelectedFile(new java.io.File("BaoCao_" + snapshot.ky().hienTai().tu() + "_" + snapshot.ky().hienTai().den() + ".xlsx"));
+        chooser.setSelectedFile(new java.io.File(com.quanlynhakhoa.util.DinhDang.tenFileXuat("bao-cao_" + snapshot.ky().hienTai().tu() + "_" + snapshot.ky().hienTai().den(), "xlsx", java.time.LocalDateTime.now())));
         if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) return;
         Path file = chooser.getSelectedFile().toPath().toAbsolutePath();
         if (!file.toString().toLowerCase(Locale.ROOT).endsWith(".xlsx")) file = Path.of(file + ".xlsx");

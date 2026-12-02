@@ -52,6 +52,11 @@ public final class DinhDang {
     }
 
     /** Chữ thường, bỏ dấu (kể cả đ/Đ), gộp khoảng trắng: dùng để so khớp khi tìm kiếm. */
+    /** Tên file xuất theo thời điểm, ví dụ {@code benh-nhan_02-12-2026_12-55.xlsx}. */
+    public static String tenFileXuat(String goc, String duoi, java.time.LocalDateTime luc) {
+        return goc + "_" + luc.format(java.time.format.DateTimeFormatter.ofPattern("dd-MM-yyyy_HH-mm")) + "." + duoi;
+    }
+
     public static String khongDau(String giaTri) {
         if (giaTri == null) {
             return "";

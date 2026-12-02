@@ -78,4 +78,10 @@ class DinhDangTest {
     void chuanHoaKhoangTrang_gopNbspVaTab() {
         assertEquals("Nguyễn Văn An", DinhDang.chuanHoaKhoangTrang("  Nguyễn\u00a0Văn\tAn  "));
     }
+
+    @Test
+    void tenFileXuat_theoNgayThangNamGio() {
+        assertEquals("benh-nhan_02-12-2026_12-55.xlsx",
+                DinhDang.tenFileXuat("benh-nhan", "xlsx", java.time.LocalDateTime.of(2026, 12, 2, 12, 55)));
+    }
 }

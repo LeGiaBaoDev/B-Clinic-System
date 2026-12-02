@@ -326,6 +326,11 @@ public class PnlKhachHang extends JPanel {
         if (worker != null) {
             worker.cancel(true);
         }
+        if (tuKhoa == null || tuKhoa.isBlank()) { // chưa tra cứu thì không tải cả danh sách
+            tatCa = new ArrayList<>();
+            apDungLoc();
+            return;
+        }
         lblHienThi.setText("Đang tải dữ liệu...");
         worker = new SwingWorker<>() {
             @Override
@@ -389,15 +394,18 @@ public class PnlKhachHang extends JPanel {
                 t.trangThaiHoSo(),
                 "Xem · Đặt lịch"});
         }
+        boolean chuaTraCuu = txtTimKiem.getText().isBlank();
         if (tong == 0) {
-            lblKhongCoKetQua.setText("Không tìm thấy bệnh nhân");
+            lblKhongCoKetQua.setText(chuaTraCuu ? "Nhập tên, số điện thoại hoặc mã bệnh nhân để tra cứu"
+                    : "Không tìm thấy bệnh nhân");
             theNoiDung.show(pnlNoiDung, THE_TRONG);
         } else {
             theNoiDung.show(pnlNoiDung, THE_BANG);
         }
-        lblHienThi.setText(tong == 0 ? "Không có bệnh nhân"
+        lblHienThi.setText(tong == 0 ? (chuaTraCuu ? " " : "Không có bệnh nhân")
                 : "Hiển thị " + (tu + 1) + "–" + den + " trong tổng số " + tong + " bệnh nhân");
-        lblTong.setText(tong + " hồ sơ bệnh nhân · Thông tin được bảo mật theo phân quyền nhân viên");
+        lblTong.setText((chuaTraCuu ? "Nhập từ khóa để tra cứu hồ sơ" : tong + " hồ sơ bệnh nhân")
+                + " · Thông tin được bảo mật theo phân quyền nhân viên");
         lblSapXep.setText(chkGanNhat.isSelected()
                 ? "Sắp xếp: Lần khám gần nhất ↓" : "Sắp xếp: Mã bệnh nhân ↑");
         dungSoTrang(soTrang);
@@ -578,8 +586,25 @@ public class PnlKhachHang extends JPanel {
     }
 
     private void xuatExcel() {
+        if (daLoc.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Không có bệnh nhân nào để xuất.", "Xuất Excel",
+                    JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        List<Object[]> xemTruoc = new ArrayList<>();
+        for (TomTat t : daLoc) {
+            KhachHang kh = t.khachHang();
+            xemTruoc.add(new Object[]{kh.getMaKH(), kh.getTenKH(),
+                kh.getNgaySinh() == null ? "" : kh.getNgaySinh().format(NGAY), kh.isGioiTinh() ? "Nam" : "Nữ",
+                kh.getSdt(), t.lichGanNhat() == null ? "" : t.lichGanNhat().format(NGAY_GIO), t.trangThaiHoSo()});
+        }
+        if (!com.quanlynhakhoa.ui.dialog.DlgXemTruocXuat.xacNhan(SwingUtilities.getWindowAncestor(this),
+                "Xem trước danh sách bệnh nhân", new String[]{"Mã bệnh nhân", "Họ và tên", "Ngày sinh",
+                    "Giới tính", "Số điện thoại", "Lịch gần nhất", "Hồ sơ"}, xemTruoc)) {
+            return;
+        }
         JFileChooser chon = new JFileChooser();
-        chon.setSelectedFile(new File("benh-nhan.xlsx"));
+        chon.setSelectedFile(new File(com.quanlynhakhoa.util.DinhDang.tenFileXuat("benh-nhan", "xlsx", java.time.LocalDateTime.now())));
         if (chon.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
             return;
         }

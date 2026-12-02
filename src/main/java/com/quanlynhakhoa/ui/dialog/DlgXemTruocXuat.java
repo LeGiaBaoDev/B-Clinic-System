@@ -38,7 +38,7 @@ public final class DlgXemTruocXuat extends JDialog {
         JLabel lblTieuDe = new JLabel("Xem trước · " + dong.size() + " dòng");
         lblTieuDe.setFont(bold(18));
         lblTieuDe.setForeground(TEXT);
-        JLabel lblPhu = new JLabel("Kiểm tra dữ liệu rồi bấm \"Chọn nơi lưu\" để xuất file Excel.");
+        JLabel lblPhu = new JLabel("Kiểm tra dữ liệu rồi bấm \"Lưu\" để xuất file Excel.");
         lblPhu.setFont(font(12));
         lblPhu.setForeground(MUTED);
         JPanel dau = new JPanel(new BorderLayout(0, 4));
@@ -70,7 +70,7 @@ public final class DlgXemTruocXuat extends JDialog {
         JButton btnHuy = new JButton("Hủy");
         btnHuy.setPreferredSize(new Dimension(86, 36));
         btnHuy.addActionListener(e -> dispose());
-        JButton btnXuat = new JButton("Chọn nơi lưu...");
+        JButton btnXuat = new JButton("Lưu");
         btnXuat.setBackground(TEAL);
         btnXuat.setForeground(Color.WHITE);
         btnXuat.setFont(bold(13));

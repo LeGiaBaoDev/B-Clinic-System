@@ -372,7 +372,7 @@ public class PnlVoucher extends JPanel {
     private void xuat() {
         if (!sanSang() || dangXuat || daLoc.isEmpty()) return;
         JFileChooser chooser = new JFileChooser(); chooser.setDialogTitle("Xuất danh sách voucher đang lọc");
-        chooser.setFileFilter(new FileNameExtensionFilter("Excel (*.xlsx)", "xlsx")); chooser.setSelectedFile(new java.io.File("voucher.xlsx"));
+        chooser.setFileFilter(new FileNameExtensionFilter("Excel (*.xlsx)", "xlsx")); chooser.setSelectedFile(new java.io.File(com.quanlynhakhoa.util.DinhDang.tenFileXuat("voucher", "xlsx", LocalDateTime.now(clock))));
         if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) return;
         Path selected = chooser.getSelectedFile().toPath();
         Path file = selected.toString().toLowerCase(Locale.ROOT).endsWith(".xlsx") ? selected : Path.of(selected + ".xlsx");

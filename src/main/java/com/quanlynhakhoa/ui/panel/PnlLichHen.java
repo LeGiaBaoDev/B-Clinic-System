@@ -710,7 +710,7 @@ public class PnlLichHen extends JPanel {
             return;
         }
         JFileChooser chon = new JFileChooser();
-        chon.setSelectedFile(new File("lich-hen.xlsx"));
+        chon.setSelectedFile(new File(com.quanlynhakhoa.util.DinhDang.tenFileXuat("lich-hen", "xlsx", java.time.LocalDateTime.now())));
         if (chon.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
             return;
         }
