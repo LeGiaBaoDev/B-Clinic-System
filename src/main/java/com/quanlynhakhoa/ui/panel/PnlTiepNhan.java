@@ -94,6 +94,7 @@ public class PnlTiepNhan extends JPanel {
     private final JLabel lblBanner = new JLabel();
     private final JLabel lblBannerPhu = new JLabel();
     private final JPanel pnlBanner = new JPanel(new BorderLayout(10, 0));
+    private final javax.swing.JTextField txtTim = new javax.swing.JTextField();
     private final JLabel lblBadge = pill("Chờ tiếp nhận", MUTED, new Color(0xF0F2F5));
     private final JLabel lblTen = new JLabel("Chưa chọn lịch hẹn");
     private final JLabel lblMaHoSo = new JLabel(" ");
@@ -106,11 +107,6 @@ public class PnlTiepNhan extends JPanel {
     private final JLabel lblGioDen = new JLabel(" ");
     private final JLabel lblNguoiTiepNhan = new JLabel(" ");
     private final JLabel lblSomTre = new JLabel(" ");
-    private final JLabel lblSoCho = pill("0 bệnh nhân", new Color(0x9A6B00), new Color(0xFFF4DE));
-    private final JPanel pnlCho = new JPanel();
-    private final JPanel pnlMoi = new JPanel(new BorderLayout(10, 0));
-    private final JLabel lblMoi = new JLabel(" ");
-    private final JLabel lblMoiPhu = new JLabel(" ");
 
     private final DefaultTableModel modelLich = new DefaultTableModel(
             new String[]{"GIỜ", "BỆNH NHÂN", "NHA SĨ"}, 0) {
@@ -224,7 +220,26 @@ public class PnlTiepNhan extends JPanel {
         JPanel benPhai = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         benPhai.setOpaque(false);
         benPhai.add(btnLamMoi);
+        txtTim.setFont(font(12));
+        txtTim.putClientProperty("JTextField.placeholderText", "Tìm theo tên, số điện thoại, mã lịch hoặc nha sĩ...");
+        txtTim.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+            @Override
+            public void insertUpdate(javax.swing.event.DocumentEvent e) {
+                locLich();
+            }
+
+            @Override
+            public void removeUpdate(javax.swing.event.DocumentEvent e) {
+                locLich();
+            }
+
+            @Override
+            public void changedUpdate(javax.swing.event.DocumentEvent e) {
+                locLich();
+            }
+        });
         card.add(nhan, BorderLayout.WEST);
+        card.add(txtTim, BorderLayout.CENTER);
         card.add(benPhai, BorderLayout.EAST);
         return card;
     }
@@ -393,16 +408,6 @@ public class PnlTiepNhan extends JPanel {
         c.gridwidth = 1;
     }
 
-    private static JLabel nhanBang(String text, int rong) {
-        JLabel lbl = new JLabel(text);
-        lbl.setFont(bold(9));
-        lbl.setForeground(MUTED);
-        if (rong > 0) {
-            lbl.setPreferredSize(new Dimension(rong, 18));
-        }
-        return lbl;
-    }
-
     // ---------------------------------------------------------------- sự kiện
     private void addEvents() {
         chkXacNhan.addActionListener(e -> capNhatNutXacNhan());
@@ -455,7 +460,7 @@ public class PnlTiepNhan extends JPanel {
                             .sorted(Comparator.comparing(PhieuKham::getNgayLap))
                             .toList();
                     locLich();
-                    capNhatPhongCho();
+                    capNhatSoThuTu();
                 } catch (CancellationException ignored) {
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
@@ -469,6 +474,7 @@ public class PnlTiepNhan extends JPanel {
 
     private void locLich() {
         dsLoc = dsLich.stream()
+                .filter(lh -> khop(lh, txtTim.getText()))
                 .sorted(Comparator.comparing(LichHen::getNgayGioHen))
                 .toList();
         hienDanhSachLich();
@@ -564,19 +570,6 @@ public class PnlTiepNhan extends JPanel {
         capNhatNutXacNhan();
     }
 
-    private void chonPhieu(PhieuKham pk) {
-        dangChon = pk.getLichHen();
-        maPKMoi = pk.getMaPK();
-        gioDen = pk.getNgayLap();
-        chkXacNhan.setSelected(false);
-        chkXacNhan.setEnabled(false);
-        btnInPhieu.setEnabled(true);
-        dienThongTin(dangChon);
-        datBadge("Đã tiếp nhận", GREEN, new Color(0xE7F7EF));
-        capNhatNutXacNhan();
-        capNhatPhongCho();
-    }
-
     private void dienThongTin(LichHen lh) {
         lblTen.setText(lh.getKhachHang().getTenKH() + "  -  " + lh.getKhachHang().getMaKH());
         lblMaHoSo.setText(" ");
@@ -655,73 +648,14 @@ public class PnlTiepNhan extends JPanel {
         datBadge("Đã tiếp nhận", GREEN, new Color(0xE7F7EF));
     }
 
-    private void capNhatPhongCho() {
-        pnlCho.removeAll();
-        lblSoCho.setText(dsCho.size() + " bệnh nhân");
-        if (dsCho.isEmpty()) {
-            JLabel trong = new JLabel("Phòng chờ đang trống.", SwingConstants.CENTER);
-            trong.setFont(font(11));
-            trong.setForeground(MUTED);
-            trong.setBorder(new EmptyBorder(20, 0, 20, 0));
-            trong.setAlignmentX(CENTER_ALIGNMENT);
-            pnlCho.add(trong);
-            pnlMoi.setVisible(false);
-        } else {
-            for (int i = 0; i < dsCho.size(); i++) {
-                PhieuKham pk = dsCho.get(i);
-                pnlCho.add(dongCho(i + 1, pk));
-            }
-            PhieuKham moi = dsCho.stream()
-                    .filter(pk -> pk.getMaPK().equals(maPKMoi))
-                    .findFirst().orElse(null);
-            if (moi != null) {
-                int stt = dsCho.indexOf(moi) + 1;
-                lblMoi.setText(String.format("%02d", stt) + "   "
-                        + moi.getLichHen().getKhachHang().getTenKH() + " · Đã đến");
-                lblMoiPhu.setText("Phòng khám B-Clinic · BS. "
-                        + moi.getLichHen().getNhaSi().getHoTenNV());
-                pnlMoi.setVisible(true);
-                lblBanner.setText("Tiếp nhận thành công · Số thứ tự " + String.format("%02d", stt));
-            } else {
-                pnlMoi.setVisible(false);
+    /** Số thứ tự của phiếu vừa tiếp nhận trong hàng chờ hôm nay (in lên phiếu tiếp nhận). */
+    private void capNhatSoThuTu() {
+        for (int i = 0; i < dsCho.size(); i++) {
+            if (dsCho.get(i).getMaPK().equals(maPKMoi)) {
+                lblBanner.setText("Tiếp nhận thành công · Số thứ tự " + String.format("%02d", i + 1));
+                return;
             }
         }
-        pnlCho.revalidate();
-        pnlCho.repaint();
-    }
-
-    private JPanel dongCho(int stt, PhieuKham pk) {
-        boolean chon = pk.getMaPK().equals(maPKMoi);
-        JPanel dong = new JPanel(new BorderLayout(8, 0));
-        dong.setBackground(chon ? new Color(0xEFF6F5) : Color.WHITE);
-        dong.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(0xEDF1F5)),
-                new EmptyBorder(8, 8, 8, 8)));
-        JLabel so = new JLabel(String.format("%02d", stt));
-        so.setFont(bold(11));
-        so.setForeground(chon ? TEAL : TEXT);
-        so.setPreferredSize(new Dimension(42, 20));
-        JLabel ten = new JLabel(pk.getLichHen().getKhachHang().getTenKH());
-        ten.setFont(chon ? bold(11) : font(11));
-        ten.setForeground(TEXT);
-        JLabel gio = new JLabel(pk.getNgayLap().format(GIO));
-        gio.setFont(font(10));
-        gio.setForeground(MUTED);
-        gio.setPreferredSize(new Dimension(70, 20));
-        gio.setHorizontalAlignment(SwingConstants.RIGHT);
-        dong.add(so, BorderLayout.WEST);
-        dong.add(ten, BorderLayout.CENTER);
-        dong.add(gio, BorderLayout.EAST);
-        dong.setAlignmentX(LEFT_ALIGNMENT);
-        dong.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
-        dong.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        dong.addMouseListener(new java.awt.event.MouseAdapter() {
-            @Override
-            public void mouseClicked(java.awt.event.MouseEvent e) {
-                chonPhieu(pk);
-            }
-        });
-        return dong;
     }
 
     private void inPhieuTiepNhan() {
