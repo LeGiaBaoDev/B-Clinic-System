@@ -72,11 +72,23 @@ public class VoucherDAO {
         });
     }
 
-    public boolean them(Voucher v) { return luu(v, true); }
+    public boolean them(Voucher v) { return luu(v, true, null); }
 
-    public boolean capNhat(Voucher v) { return luu(v, false); }
+    /** Chỉ sửa thông tin voucher, giữ nguyên dịch vụ đã gắn (dùng khi mở khóa từ danh sách). */
+    public boolean capNhat(Voucher v) { return luu(v, false, null); }
 
-    private boolean luu(Voucher v, boolean themMoi) {
+    /** Thêm voucher và gắn dịch vụ trong cùng transaction: một phần lỗi thì không lưu phần nào. */
+    public boolean them(Voucher v, List<String> maDichVu) {
+        return luu(v, true, VoucherDichVuDAO.chuanHoa(maDichVu));
+    }
+
+    /** Sửa voucher và thay danh sách dịch vụ trong cùng transaction. */
+    public boolean capNhat(Voucher v, List<String> maDichVu) {
+        return luu(v, false, VoucherDichVuDAO.chuanHoa(maDichVu));
+    }
+
+    /** {@code maDichVu} null: không đụng tới dịch vụ đã gắn. */
+    private boolean luu(Voucher v, boolean themMoi, Set<String> maDichVu) {
         String maDaLuu = JdbcHelper.transaction(c -> {
             PhanQuyen.quyen(c, VaiTro.QUANLY);
             MaSinh.khoa(c, "BClinic:thanh-toan");
@@ -104,6 +116,7 @@ public class VoucherDAO {
                             + "ngayBatDau=?,ngayKetThuc=?,trangThai=? WHERE maVoucher=?",
                     args);
             if (rows == 1) {
+                if (maDichVu != null) { VoucherDichVuDAO.thayDichVu(c, ma, maDichVu); }
                 NhatKy.ghi(c, themMoi ? "THEM_VOUCHER" : "CAP_NHAT_VOUCHER", ma);
             }
             return rows == 1 ? ma : null;

@@ -39,7 +39,8 @@ public class PnlVoucher extends JPanel {
         DuLieu { vouchers = vouchers.stream().map(Voucher::new).toList(); daSuDung = Set.copyOf(daSuDung); }
     }
     private final Supplier<DuLieu> tai;
-    private final Function<Voucher, Boolean> them, sua;
+    /** Chỉ dùng để mở khóa từ danh sách; form tự lưu kèm dịch vụ áp dụng. */
+    private final Function<Voucher, Boolean> sua;
     private final Function<String, Boolean> khoa;
     private final Clock clock;
     final JTextField txtTim = new JTextField();
@@ -70,13 +71,13 @@ public class PnlVoucher extends JPanel {
         this(() -> {
             VoucherDAO dao = new VoucherDAO();
             return new DuLieu(dao.layTatCa(), dao.layMaDaSuDung());
-        }, new VoucherDAO()::them, new VoucherDAO()::capNhat, new VoucherDAO()::xoa, Clock.systemDefaultZone());
+        }, new VoucherDAO()::capNhat, new VoucherDAO()::xoa, Clock.systemDefaultZone());
     }
 
-    PnlVoucher(Supplier<DuLieu> tai, Function<Voucher, Boolean> them,
-            Function<Voucher, Boolean> sua, Function<String, Boolean> khoa, Clock clock) {
+    PnlVoucher(Supplier<DuLieu> tai, Function<Voucher, Boolean> sua,
+            Function<String, Boolean> khoa, Clock clock) {
         super(new BorderLayout(0, 14));
-        this.tai = tai; this.them = them; this.sua = sua; this.khoa = khoa; this.clock = clock;
+        this.tai = tai; this.sua = sua; this.khoa = khoa; this.clock = clock;
         setName("Voucher"); setBackground(BACKGROUND); setBorder(new EmptyBorder(20, 22, 18, 22));
         JPanel header = new JPanel(new BorderLayout(12, 0)); header.setOpaque(false);
         JPanel titles = new JPanel(); titles.setLayout(new BoxLayout(titles, BoxLayout.Y_AXIS)); titles.setOpaque(false);
@@ -332,8 +333,9 @@ public class PnlVoucher extends JPanel {
 
     void moForm(Voucher value) {
         if (!sanSang()) return;
+        VoucherDAO dao = new VoucherDAO();
         new DlgVoucher(SwingUtilities.getWindowAncestor(this), value,
-                value != null && daSuDung.contains(value.getMaVoucher()), value == null ? them : sua,
+                value != null && daSuDung.contains(value.getMaVoucher()), value == null ? dao::them : dao::capNhat,
                 v -> { txtTim.setText(""); cboLoai.setSelectedIndex(0); trangThaiDangChon = 0; trang = 0; lamMoiDuLieu(); }).setVisible(true);
     }
 

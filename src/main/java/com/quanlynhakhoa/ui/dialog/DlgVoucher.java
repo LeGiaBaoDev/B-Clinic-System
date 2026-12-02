@@ -1,7 +1,10 @@
 package com.quanlynhakhoa.ui.dialog;
 
+import com.quanlynhakhoa.entity.DichVu;
 import com.quanlynhakhoa.entity.Voucher;
+import com.quanlynhakhoa.dao.DichVuDAO;
 import com.quanlynhakhoa.dao.VoucherDAO;
+import com.quanlynhakhoa.dao.VoucherDichVuDAO;
 import com.quanlynhakhoa.exception.BusinessException;
 import static com.quanlynhakhoa.ui.component.UiConstants.*;
 import com.toedter.calendar.JDateChooser;
@@ -11,10 +14,14 @@ import java.math.BigDecimal;
 import java.time.*;
 import java.time.format.*;
 import java.util.Date;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ExecutionException;
+import java.util.function.BiFunction;
 import java.util.function.Consumer;
-import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.logging.*;
 import javax.swing.*;
@@ -22,8 +29,11 @@ import javax.swing.border.EmptyBorder;
 
 /** UC036/037: chỉnh trên bản sao, chỉ trả kết quả sau khi DAO lưu thành công. */
 public class DlgVoucher extends JDialog {
+    /** Danh mục dịch vụ và mã các dịch vụ voucher đang gắn. */
+    record DuLieuDichVu(List<DichVu> tatCa, Set<String> daGan) { }
+
     public DlgVoucher(Window owner, Voucher voucher, boolean daSuDung,
-            Function<Voucher, Boolean> luu, Consumer<Voucher> daLuu) {
+            BiFunction<Voucher, List<String>, Boolean> luu, Consumer<Voucher> daLuu) {
         super(owner, voucher == null ? "Thêm voucher" : "Chi tiết voucher", ModalityType.APPLICATION_MODAL);
         NoiDung form = new NoiDung(voucher, daSuDung, luu, v -> { dispose(); daLuu.accept(v); }, this::dispose);
         setContentPane(form);
@@ -34,10 +44,14 @@ public class DlgVoucher extends JDialog {
         getRootPane().setDefaultButton(form.btnLuu);
         getRootPane().registerKeyboardAction(e -> form.yeuCauDong(),
                 KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), JComponent.WHEN_IN_FOCUSED_WINDOW);
-        setSize(580, 670);
+        setSize(580, Math.min(820,
+                GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds().height - 24));
         setMinimumSize(new Dimension(500, 530));
         setLocationRelativeTo(owner);
         if (voucher == null) form.taiMaDuKien(new VoucherDAO()::layMaDuKien);
+        String ma = voucher == null ? null : voucher.getMaVoucher();
+        form.taiDichVu(() -> new DuLieuDichVu(new DichVuDAO().layTatCa(),
+                ma == null ? Set.of() : new VoucherDichVuDAO().layMaDichVu(ma)));
     }
 
     static final class NoiDung extends JPanel {
@@ -51,15 +65,20 @@ public class DlgVoucher extends JDialog {
         final JCheckBox chkHoatDong = new JCheckBox("Cho phép sử dụng trong thời hạn áp dụng", true);
         final JButton btnLuu = new JButton("Lưu voucher"), btnDong = new JButton("Hủy");
         final JLabel lblLoi = new JLabel(" ");
+        final JLabel lblDichVu = new JLabel("Dịch vụ áp dụng *");
+        final JPanel pnlDichVu = new JPanel();
+        /** Ô chọn theo mã dịch vụ, giữ thứ tự hiển thị. */
+        final Map<String, JCheckBox> oDichVu = new LinkedHashMap<>();
+        private boolean daTaiDichVu;
         private final Voucher banDau;
         private final boolean chiDoc;
-        private final Function<Voucher, Boolean> luu;
+        private final BiFunction<Voucher, List<String>, Boolean> luu;
         private final Consumer<Voucher> daLuu;
         private final Runnable dong;
         private boolean dangLuu;
         private JComponent truongLoi;
 
-        NoiDung(Voucher voucher, boolean chiDoc, Function<Voucher, Boolean> luu,
+        NoiDung(Voucher voucher, boolean chiDoc, BiFunction<Voucher, List<String>, Boolean> luu,
                 Consumer<Voucher> daLuu, Runnable dong) {
             super(new BorderLayout(0, 16));
             this.banDau = voucher == null ? null : new Voucher(voucher);
@@ -100,6 +119,7 @@ public class DlgVoucher extends JDialog {
             dates.setPreferredSize(new Dimension(0, 34)); fields.add(dates, dateLayout);
             themTruong(fields, 6, "Trạng thái", chkHoatDong);
             chkHoatDong.setOpaque(false);
+            themDanhSachDichVu(fields);
             JScrollPane scroll = new JScrollPane(fields); scroll.setBorder(null);
             scroll.getVerticalScrollBar().setUnitIncrement(16);
             add(scroll, BorderLayout.CENTER);
@@ -152,6 +172,79 @@ public class DlgVoucher extends JDialog {
                     }
                 }
             }.execute();
+        }
+
+        /** Danh sách dịch vụ đặt cuối form, có thanh cuộn riêng để form không dài theo số dịch vụ. */
+        private void themDanhSachDichVu(JPanel form) {
+            pnlDichVu.setName("dichVuVoucher");
+            pnlDichVu.setLayout(new BoxLayout(pnlDichVu, BoxLayout.Y_AXIS));
+            pnlDichVu.setBackground(SURFACE);
+            pnlDichVu.setBorder(new EmptyBorder(4, 8, 4, 8));
+            hienChuDichVu("Đang tải danh sách dịch vụ...");
+            JScrollPane cuon = new JScrollPane(pnlDichVu);
+            cuon.setBorder(BorderFactory.createLineBorder(BORDER));
+            cuon.getVerticalScrollBar().setUnitIncrement(16);
+            cuon.setPreferredSize(new Dimension(0, 150));
+            cuon.setMinimumSize(new Dimension(0, 150));
+            lblDichVu.setFont(font(12)); lblDichVu.setForeground(TEXT);
+            GridBagConstraints g = new GridBagConstraints();
+            g.gridx = 0; g.gridy = 14; g.weightx = 1; g.fill = GridBagConstraints.HORIZONTAL;
+            g.insets = new Insets(0, 0, 5, 0); form.add(lblDichVu, g);
+            g.gridy = 15; g.insets = new Insets(0, 0, 13, 0); form.add(cuon, g);
+        }
+
+        private void hienChuDichVu(String chu) {
+            pnlDichVu.removeAll();
+            JLabel nhan = new JLabel(chu); nhan.setFont(font(12)); nhan.setForeground(MUTED);
+            pnlDichVu.add(nhan); pnlDichVu.revalidate(); pnlDichVu.repaint();
+        }
+
+        void taiDichVu(Supplier<DuLieuDichVu> nguon) {
+            new SwingWorker<DuLieuDichVu, Void>() {
+                @Override protected DuLieuDichVu doInBackground() { return nguon.get(); }
+                @Override protected void done() {
+                    try { hienDichVu(get()); }
+                    catch (InterruptedException e) {
+                        Thread.currentThread().interrupt(); hienChuDichVu("Chưa tải được danh sách dịch vụ.");
+                    } catch (ExecutionException e) {
+                        LOG.log(Level.WARNING, "Không thể tải dịch vụ của voucher", e.getCause());
+                        hienChuDichVu("Không thể tải dịch vụ. Vui lòng đóng và mở lại form.");
+                    }
+                }
+            }.execute();
+        }
+
+        /**
+         * Hiện dịch vụ đang cung cấp và các dịch vụ đã gắn từ trước (kể cả đã ngừng). Voucher đã dùng chỉ hiện
+         * những dịch vụ đã gắn để xem.
+         */
+        void hienDichVu(DuLieuDichVu duLieu) {
+            oDichVu.clear(); pnlDichVu.removeAll();
+            for (DichVu dv : duLieu.tatCa()) {
+                boolean daGan = duLieu.daGan().contains(dv.getMaDV());
+                if (!daGan && (chiDoc || !dv.isTrangThai())) continue;
+                JCheckBox o = new JCheckBox(dv.getMaDV() + " · " + dv.getTenDV()
+                        + (dv.isTrangThai() ? "" : " (đã ngừng)"), daGan);
+                o.setName("dichVu_" + dv.getMaDV()); o.setFont(font(13)); o.setOpaque(false);
+                o.setToolTipText(dv.getTenDV());
+                o.addItemListener(e -> demDichVu());
+                oDichVu.put(dv.getMaDV(), o); pnlDichVu.add(o);
+            }
+            daTaiDichVu = true;
+            if (oDichVu.isEmpty()) {
+                hienChuDichVu(chiDoc ? "Voucher chưa gắn dịch vụ nào." : "Chưa có dịch vụ đang cung cấp.");
+            }
+            demDichVu(); batNhap(!dangLuu);
+            pnlDichVu.revalidate(); pnlDichVu.repaint();
+        }
+
+        private void demDichVu() {
+            lblDichVu.setText("Dịch vụ áp dụng * (đã chọn " + dichVuDaChon().size() + ")");
+        }
+
+        List<String> dichVuDaChon() {
+            return oDichVu.entrySet().stream().filter(e -> e.getValue().isSelected())
+                    .map(Map.Entry::getKey).toList();
         }
 
         private static void themTruong(JPanel form, int row, String label, JComponent input) {
@@ -218,6 +311,7 @@ public class DlgVoucher extends JDialog {
             boolean edit = enabled && !chiDoc;
             for (JComponent field : new JComponent[]{txtTen, txtGiaGiam, cboLoai, dtpBatDau, dtpKetThuc, chkHoatDong}) field.setEnabled(edit);
             txtToiDa.setEnabled(edit && cboLoai.getSelectedIndex() == 1);
+            oDichVu.values().forEach(o -> o.setEnabled(edit));
             btnLuu.setEnabled(edit); btnDong.setEnabled(enabled);
         }
 
@@ -226,10 +320,14 @@ public class DlgVoucher extends JDialog {
         private void luu() {
             if (chiDoc || dangLuu) return;
             if (!kiemTra()) { if (truongLoi != null) truongLoi.requestFocusInWindow(); return; }
+            // Chưa tải được danh sách thì không biết voucher đang gắn dịch vụ nào, lưu sẽ làm mất dữ liệu cũ.
+            if (!daTaiDichVu) { lblLoi.setText("Chưa tải được danh sách dịch vụ nên chưa thể lưu."); return; }
+            List<String> dichVu = dichVuDaChon();
+            if (dichVu.isEmpty()) { lblLoi.setText("Vui lòng chọn ít nhất một dịch vụ áp dụng."); return; }
             Voucher value = docDuLieu();
             dangLuu = true; batNhap(false); lblLoi.setText("Đang lưu voucher...");
             new SwingWorker<Boolean, Void>() {
-                @Override protected Boolean doInBackground() { return luu.apply(value); }
+                @Override protected Boolean doInBackground() { return luu.apply(value, dichVu); }
                 @Override protected void done() {
                     boolean success = false;
                     try {
