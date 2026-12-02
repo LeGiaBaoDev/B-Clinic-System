@@ -104,7 +104,16 @@ final class KichBanToanLuong {
             int tax = switch (service.getLoaiDichVu().getMucThueGTGT()) { case THUE_0 -> 0; case THUE_5 -> 5; case THUE_10 -> 10; };
             details.add(new ChiTietPhieuKham(0, "Triệu chứng", "Chẩn đoán", service.getDonGia(), 1, "Lần", BigDecimal.valueOf(tax), "Kết quả", pk, service, pk.getLichHen().getNhaSi()));
         }
+        pk.setLamSang(new PhieuKham.LamSang("Đau răng", "2 ngày", "Nặng", "Sưng nướu", "Viêm tủy", "Răng 36",
+                "Kèm sâu răng", java.time.LocalDate.now().plusDays(7), java.time.LocalTime.of(9, 30), "Kiểm tra lại tủy",
+                "NV001", null));
         PK.hoanTatPhieuKham(pk, details);
+        PhieuKham daLuu = PK.layTheoMa(pk.getMaPK());
+        assertEquals("Viêm tủy", daLuu.getLamSang().chanDoan());
+        assertEquals("Nặng", daLuu.getLamSang().mucDoDau());
+        assertEquals("Răng 36", daLuu.getLamSang().viTriRang());
+        assertEquals(java.time.LocalTime.of(9, 30), daLuu.getLamSang().gioTaiKham());
+        assertNotNull(daLuu.getLamSang().ngayXacNhanTienSu());
         String invoice = scalar(c, "SELECT maHD FROM HoaDon WHERE maPK=?", pk.getMaPK());
         login(VaiTro.LETAN); money("640000", HD.tinhTongTien(invoice));
         assertEquals("HOAN_TAT", scalar(c, "SELECT trangThai FROM PhieuKham WHERE maPK=?", pk.getMaPK()));

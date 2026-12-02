@@ -12,7 +12,7 @@ import java.util.function.Function;
 final class DocDanhSach {
     record Lich(String ma, LocalDateTime ngay, String tt, String ghiChu, String lyDo,
                 String kh, String nv, String dv, String nguon) { }
-    record Phieu(String ma, LocalDateTime ngay, String tt, String loiDan, String hs, String lh, String nv, String nhaSi, LocalDateTime batDau, LocalDateTime hoanTat) { }
+    record Phieu(String ma, LocalDateTime ngay, String tt, String loiDan, String hs, String lh, String nv, String nhaSi, LocalDateTime batDau, LocalDateTime hoanTat, PhieuKham.LamSang ls) { }
     private final Connection c;
     private final Map<String, KhachHang> kh = new HashMap<>();
     private final Map<String, NhanVien> nv = new HashMap<>();
@@ -29,7 +29,7 @@ final class DocDanhSach {
     static Phieu docPhieu(ResultSet r) throws SQLException {
         return new Phieu(r.getString("maPK"),r.getObject("ngayLap",LocalDateTime.class),
                 r.getString("trangThai"),r.getString("loiDan"),r.getString("maHSBA"),
-                r.getString("maLH"),r.getString("maNV_LapPhieu"),r.getString("maNV_NhaSiPhuTrach"),r.getObject("ngayBatDauKham",LocalDateTime.class),r.getObject("ngayHoanTat",LocalDateTime.class));
+                r.getString("maLH"),r.getString("maNV_LapPhieu"),r.getString("maNV_NhaSiPhuTrach"),r.getObject("ngayBatDauKham",LocalDateTime.class),r.getObject("ngayHoanTat",LocalDateTime.class),PhieuKhamDAO.docLamSang(r));
     }
     static List<LichHen> lich(Connection c, List<Lich> rows) throws SQLException {
         DocDanhSach d = new DocDanhSach(c);
@@ -76,7 +76,7 @@ final class DocDanhSach {
     private PhieuKham taoPhieu(Phieu p,LichHen lich) {
         PhieuKham result=new PhieuKham(p.ma(),p.ngay(),TrangThaiPhieuKham.valueOf(p.tt()),p.loiDan(),hs.get(p.hs()),lich,nv.get(p.nv()));
         if(p.nhaSi()!=null)result.setNhaSiPhuTrach(nv.get(p.nhaSi()));
-        result.setNgayBatDauKham(p.batDau());result.setNgayHoanTat(p.hoanTat());return result;
+        result.setNgayBatDauKham(p.batDau());result.setNgayHoanTat(p.hoanTat());result.setLamSang(p.ls());return result;
     }
     private static <T> Set<String> ma(List<T> rows,Function<T,String> key) {
         Set<String> ids=new LinkedHashSet<>();for(T row:rows){String id=key.apply(row);if(id!=null)ids.add(id);}return ids;

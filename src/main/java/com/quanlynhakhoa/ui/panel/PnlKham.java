@@ -1218,24 +1218,23 @@ public class PnlKham extends JPanel {
                 return;
             }
         }
-        String trieuChung = cat(500, "Triệu chứng: " + tcTrieuChung.giaTri()
-                + "\nThời gian: " + txtThoiGian.getText()
-                + "\nMức độ: " + cboMucDo.getSelectedItem()
-                + "\nDấu hiệu: " + tcDauHieu.giaTri());
-        String chanDoan = cat(500, "Chẩn đoán: " + tcChanDoan.giaTri()
-                + "\nVị trí: " + giaTriViTri()
-                + "\nKèm theo: " + txtKemTheo.getText());
-        String ketQua = null;
-        String ngayTK = ngayTaiKham();
-        String loiDan = cat(500, txtLoiDan.getText()
-                + (ngayTK.isBlank() ? "" : "\nTái khám: " + ngayTK + gioTaiKham())
-                + (txtNoiDungTaiKham.getText().isBlank() ? "" : "\nNội dung: " + txtNoiDungTaiKham.getText()));
+        Object muc = cboMucDo.getSelectedItem();
+        Object gio = cboGioTaiKham.getSelectedItem();
+        LocalDate ngayTK = dpTaiKham.getDate() == null ? null
+                : dpTaiKham.getDate().toInstant().atZone(ZONE).toLocalDate();
         List<ChiTietPhieuKham> chiTiet = new ArrayList<>();
         try {
-            dangKham.setLoiDan(loiDan);
+            dangKham.setLoiDan(txtLoiDan.getText());
+            dangKham.setLamSang(new PhieuKham.LamSang(tcTrieuChung.giaTri(), txtThoiGian.getText(),
+                    muc == null ? null : muc.toString(), tcDauHieu.giaTri(), tcChanDoan.giaTri(), giaTriViTri(),
+                    txtKemTheo.getText(), ngayTK,
+                    ngayTK == null || gio == null || "—".equals(gio.toString()) ? null
+                            : java.time.LocalTime.parse(gio.toString()),
+                    txtNoiDungTaiKham.getText(),
+                    chkXacNhan.isSelected() ? taiKhoan.getNhanVien().getMaNV() : null, null));
             for (DichVu dv : daChon) {
-                chiTiet.add(new ChiTietPhieuKham(0, trieuChung, chanDoan, dv.getDonGia(), 1, "Lần", BigDecimal.ZERO,
-                        ketQua, dangKham, dv, taiKhoan.getNhanVien()));
+                chiTiet.add(new ChiTietPhieuKham(0, null, null, dv.getDonGia(), 1, "Lần", BigDecimal.ZERO,
+                        null, dangKham, dv, taiKhoan.getNhanVien()));
             }
         } catch (IllegalArgumentException ex) {
             JOptionPane.showMessageDialog(this, ex.getMessage(), "Cảnh báo", JOptionPane.WARNING_MESSAGE);
@@ -1283,14 +1282,6 @@ public class PnlKham extends JPanel {
 
     private static String escapeHtml(String s) {
         return s == null ? "" : s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
-    }
-
-    private static String cat(int max, String text) {
-        if (text == null) {
-            return "";
-        }
-        String s = text.trim();
-        return s.length() <= max ? s : s.substring(0, max);
     }
 
     private static String initials(String name) {
@@ -1388,16 +1379,6 @@ public class PnlKham extends JPanel {
         oNgay.add(dpTaiKham, BorderLayout.CENTER);
         oNgay.add(icon, BorderLayout.EAST);
         return oNgay;
-    }
-
-    private String ngayTaiKham() {
-        Date d = dpTaiKham.getDate();
-        return d == null ? "" : d.toInstant().atZone(ZONE).toLocalDate().format(NGAY);
-    }
-
-    private String gioTaiKham() {
-        Object gio = cboGioTaiKham.getSelectedItem();
-        return gio == null || "—".equals(gio) ? "" : " " + gio;
     }
 
     /**

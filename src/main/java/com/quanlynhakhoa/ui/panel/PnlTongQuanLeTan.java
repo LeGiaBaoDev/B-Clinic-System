@@ -274,7 +274,14 @@ public class PnlTongQuanLeTan extends JPanel {
         lblLichHen.setText(String.valueOf(d.lich().size()));
         lblLichHenSub.setText(daKham + " đã đến/hoàn tất");
         lblChoKham.setText(String.valueOf(d.choKham()));
-        lblChoKhamSub.setText(d.choKham() == 0 ? "Phòng chờ đang trống" : "Đang chờ trong phòng khám");
+        // lịch "Đã đến" = đã tiếp nhận nhưng chưa khám xong, tức đang ở phòng chờ hoặc trong phòng khám
+        List<String> dangCho = d.lich().stream().filter(lh -> lh.trangThai() == TrangThaiLichHen.DA_DEN)
+                .sorted((a, b) -> a.ngayGioHen().compareTo(b.ngayGioHen())).map(LichHenDAO.TomTat::tenKH).toList();
+        lblChoKhamSub.setText(d.choKham() == 0 ? "Phòng chờ đang trống"
+                : dangCho.isEmpty() ? "Đang chờ trong phòng khám"
+                : String.join(", ", dangCho.subList(0, Math.min(2, dangCho.size())))
+                + (dangCho.size() > 2 ? " +" + (dangCho.size() - 2) : ""));
+        lblChoKhamSub.setToolTipText(dangCho.isEmpty() ? null : String.join(", ", dangCho));
         lblChuaThanhToan.setText(String.valueOf(d.chuaThanhToan().size()));
         lblChuaThanhToanSub.setText(d.chuaThanhToan().isEmpty() ? "Không còn công nợ"
                 : tien(d.chuaThanhToan().stream().map(hd -> d.tong().getOrDefault(hd.getMaHD(),

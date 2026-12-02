@@ -16,7 +16,7 @@ public record QuyDinhLichHen(int khoangCachPhut,int nguongHuy,int treToiDaPhut,
     }
     public static QuyDinhLichHen macDinh() {
         return new QuyDinhLichHen(15,3,60,LocalTime.of(7,0),LocalTime.of(9,30),
-                LocalTime.of(16,0),LocalTime.of(17,30),7,14);
+                LocalTime.of(16,0),LocalTime.of(17,30),5,30);
     }
     public boolean thuocKhungGioiHan(LocalTime batDau,LocalTime ketThuc) {
         return (!batDau.isBefore(dauNgay) && !ketThuc.isAfter(hetKhungDau))

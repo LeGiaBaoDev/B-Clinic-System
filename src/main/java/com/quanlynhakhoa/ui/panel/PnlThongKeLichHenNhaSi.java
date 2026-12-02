@@ -485,10 +485,10 @@ public class PnlThongKeLichHenNhaSi extends JPanel {
         lblDaDen.setText(String.valueOf(t.daDen()));
         lblHoanTat.setText(String.valueOf(t.hoanTat()));
         lblDaHuy.setText(String.valueOf(t.daHuy()));
-        lblTyLeDaDat.setText(PnlThongKeLichHenNgay.tyLe(t.tyLeDaDat()));
-        lblTyLeDaDen.setText(PnlThongKeLichHenNgay.tyLe(t.tyLeDaDen()));
-        lblTyLeHoanTat.setText(PnlThongKeLichHenNgay.tyLe(t.tyLeHoanTat()));
-        lblTyLeDaHuy.setText(PnlThongKeLichHenNgay.tyLe(t.tyLeDaHuy()));
+        lblTyLeDaDat.setText(tyLe(t.tyLeDaDat()));
+        lblTyLeDaDen.setText(tyLe(t.tyLeDaDen()));
+        lblTyLeHoanTat.setText(tyLe(t.tyLeHoanTat()));
+        lblTyLeDaHuy.setText(tyLe(t.tyLeDaHuy()));
         baoTinhTrang(t.coDuLieu() ? t.tong() + " lịch hẹn trong kỳ đã chọn" : KHONG_CO_LICH, MUTED);
     }
 
@@ -548,5 +548,9 @@ public class PnlThongKeLichHenNhaSi extends JPanel {
         l.setFont(f);
         l.setForeground(mau);
         return l;
+    }
+
+    static String tyLe(double phanTram) {
+        return String.format(java.util.Locale.forLanguageTag("vi-VN"), "%.1f%% tổng số lịch", phanTram);
     }
 }

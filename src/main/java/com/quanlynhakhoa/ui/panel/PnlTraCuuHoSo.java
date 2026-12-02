@@ -529,7 +529,8 @@ public class PnlTraCuuHoSo extends JPanel {
         dong.setFont(bold(12));
         dong.setForeground(TEXT);
         dong.setAlignmentX(LEFT_ALIGNMENT);
-        String chanDoan = ct == null ? "—" : chanDoanNgan(ct.getChanDoan());
+        String chanDoan = pk.getLamSang() != null ? pk.getLamSang().chanDoan()
+                : ct == null ? "—" : chanDoanNgan(ct.getChanDoan());
         JLabel benh = new JLabel("Bệnh: " + chanDoan);
         benh.setFont(font(11));
         benh.setForeground(MUTED);
