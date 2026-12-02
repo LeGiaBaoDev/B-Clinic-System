@@ -84,8 +84,6 @@ public class PnlKham extends JPanel {
     private static final int SO_DICH_VU_PHO_BIEN = 10;
     private static final String THE_DANH_SACH = "danh-sach";
     private static final String THE_KHAM = "kham";
-    private static final String THE1 = "buoc1";
-    private static final String THE2 = "buoc2";
     private static final Color AMBER = new Color(0x9A5A00);
     private static final Color AMBER_BG = new Color(0xFFF2DB);
     private static final String[] GIO_SLOT = taoGioSlot();
@@ -93,10 +91,9 @@ public class PnlKham extends JPanel {
     private final TaiKhoan taiKhoan;
     private final PhieuKhamDAO phieuKhamDAO = new PhieuKhamDAO();
     private final DichVuDAO dichVuDAO = new DichVuDAO();
+    private final com.quanlynhakhoa.dao.LichHenDAO lichHenDAO = new com.quanlynhakhoa.dao.LichHenDAO();
     private final CardLayout theTrang = new CardLayout();
     private final JPanel pnlTrang = new JPanel(theTrang);
-    private final CardLayout theBuoc = new CardLayout();
-    private final JPanel pnlBuoc = new JPanel(theBuoc);
     private final List<PhieuKham> dsPhieu = new ArrayList<>();
     private final List<DichVu> dsDichVu = new ArrayList<>();
     private final List<DichVu> dsHienThi = new ArrayList<>();
@@ -123,12 +120,6 @@ public class PnlKham extends JPanel {
     private final JButton btnHeaderBack = PnlTongQuanQuanLy.button("Quay lại", null, false);
 
     // --- step indicator ---
-    private final StepDot dot1 = new StepDot(1);
-    private final StepDot dot2 = new StepDot(2);
-    private final StepDot dot3 = new StepDot(3);
-    private final JLabel lblStep1 = new JLabel("Thực hiện khám");
-    private final JLabel lblStep2 = new JLabel("Chỉ định dịch vụ điều trị");
-    private final JLabel lblStep3 = new JLabel("Lời dặn & hẹn tái khám");
 
     // --- patient card ---
     private final JLabel lblAvatar = new JLabel("BN", SwingConstants.CENTER);
@@ -136,24 +127,26 @@ public class PnlKham extends JPanel {
     private final JLabel lblMeta = new JLabel(" ");
     private final JLabel lblDichVuTop = new JLabel(" ");
     private final JLabel lblLichHen = new JLabel(" ");
-    private final PillLabel lblTrangThai = new PillLabel();
+    private final JLabel lblThoiLuong = new JLabel(" ");
+    private final JLabel lblCanhBaoThoiLuong = new JLabel(" ");
+    private String rangChanDoan;
+    private final JButton btnRangChanDoan = new JButton("Chọn răng");
+    private final JCheckBox[] chkCls = {new JCheckBox("Panorama"), new JCheckBox("Cephalometric"),
+        new JCheckBox("Phim quanh chóp"), new JCheckBox("CBCT"), new JCheckBox("Bitewing")};
+    private final JTextField txtClsKhac = new JTextField();
+    /** Giờ tái khám còn trống của ngày đang chọn; giờ ngoài tập này bị làm mờ và không chọn được. */
+    private final java.util.Set<String> gioTrong = new java.util.HashSet<>();
+    private boolean gioDaTai;
+    private boolean dangDatGio;
 
     // --- bước 1 ---
     private final JTextArea txtTrieuChung = area(3);
-    private final JTextArea txtDauHieu = area(3);
-    private final JTextField txtThoiGian = new JTextField();
-    private final JComboBox<String> cboMucDo = new JComboBox<>(new String[]{
-        "Bình thường", "Nhẹ", "Trung bình", "Nặng", "Rất nặng"
-    });
+    /** Răng số theo FDI của từng thủ thuật đã chọn ("16,17"); thiếu nghĩa là không gắn răng, số lượng 1. */
+    private final java.util.Map<DichVu, String> rangTheoDV = new java.util.LinkedHashMap<>();
     private final JCheckBox chkXacNhan = new JCheckBox(
             "Xác minh tiền sử, dị ứng và thuốc đang dùng trước khi điều trị.");
     private final JTextField txtChanDoan = new JTextField();
-    private final JComboBox<String> cboViTri = new JComboBox<>(new String[]{
-        "Không xác định", "Toàn hàm", "Cung hàm trên", "Cung hàm dưới",
-        "Răng cửa", "Răng nanh", "Răng tiền hàm", "Răng hàm", "Răng khôn"});
-    private final JTextField txtKemTheo = new JTextField();
     private final TruongChon tcTrieuChung = new TruongChon("Triệu chứng *", txtTrieuChung, null);
-    private final TruongChon tcDauHieu = new TruongChon("Dấu hiệu lâm sàng *", txtDauHieu, null);
     private final TruongChon tcChanDoan = new TruongChon("Chẩn đoán *", txtChanDoan, null);
 
     // --- bước 2 ---
@@ -394,15 +387,11 @@ public class PnlKham extends JPanel {
         tren.add(taoWizardHeader(), BorderLayout.NORTH);
         JPanel giua = new JPanel(new BorderLayout(0, 12));
         giua.setOpaque(false);
-        giua.add(taoStepIndicator(), BorderLayout.NORTH);
         giua.add(taoBenhNhan(), BorderLayout.CENTER);
         tren.add(giua, BorderLayout.CENTER);
         p.add(tren, BorderLayout.NORTH);
 
-        pnlBuoc.setOpaque(false);
-        pnlBuoc.add(taoBuoc1(), THE1);
-        pnlBuoc.add(taoBuoc2(), THE2);
-        p.add(pnlBuoc, BorderLayout.CENTER);
+        p.add(taoMotMan(), BorderLayout.CENTER);
         return p;
     }
 
@@ -428,36 +417,6 @@ public class PnlKham extends JPanel {
         nut.add(btnHeaderBack);
         p.add(nut, BorderLayout.EAST);
         return p;
-    }
-
-    private JPanel taoStepIndicator() {
-        JPanel p = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-        p.setOpaque(false);
-        p.add(buocItem(dot1, lblStep1));
-        p.add(duongNoi());
-        p.add(buocItem(dot2, lblStep2));
-        p.add(duongNoi());
-        p.add(buocItem(dot3, lblStep3));
-        return p;
-    }
-
-    private static JPanel buocItem(StepDot dot, JLabel text) {
-        JPanel p = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-        p.setOpaque(false);
-        text.setFont(font(11));
-        text.setForeground(MUTED);
-        p.add(dot);
-        p.add(text);
-        return p;
-    }
-
-    private static JPanel duongNoi() {
-        JPanel line = new JPanel();
-        line.setOpaque(false);
-        line.setPreferredSize(new Dimension(34, 2));
-        line.setBackground(BORDER);
-        line.setOpaque(true);
-        return line;
     }
 
     private JPanel taoBenhNhan() {
@@ -498,7 +457,6 @@ public class PnlKham extends JPanel {
 
         JPanel phai = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 0));
         phai.setOpaque(false);
-        lblTrangThai.setFont(bold(10));
         JLabel link = linkLabel("Xem hồ sơ →");
         link.addMouseListener(new MouseAdapter() {
             @Override
@@ -506,29 +464,49 @@ public class PnlKham extends JPanel {
                 moHoSoBenhNhan();
             }
         });
-        phai.add(lblTrangThai);
         phai.add(link);
         card.add(phai, BorderLayout.EAST);
         return card;
     }
 
-    private JPanel taoBuoc1() {
-        JPanel cards = new JPanel(new GridLayout(1, 2, 14, 0));
-        cards.setOpaque(false);
-
-        SurfacePanel trai = new SurfacePanel(new BorderLayout(0, 10));
-        trai.setBorder(new EmptyBorder(14, 16, 14, 16));
-        trai.add(tieuDeThe("Triệu chứng & khám lâm sàng", null), BorderLayout.NORTH);
-        JPanel form = new JPanel();
-        form.setOpaque(false);
-        form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
-        form.add(tcTrieuChung);
-        JPanel hang = new JPanel(new GridLayout(1, 2, 12, 0));
-        hang.setOpaque(false);
-        hang.add(oNhap("Thời gian xuất hiện", txtThoiGian));
-        hang.add(oNhap("Mức độ đau", cboMucDo));
-        form.add(hang);
-        form.add(tcDauHieu);
+    /** Một màn: khám và chẩn đoán, dịch vụ điều trị, lời dặn và tái khám; cột tổng hợp bên phải đứng yên. */
+    private JPanel taoMotMan() {
+        SurfacePanel kham = new SurfacePanel(new BorderLayout(0, 10));
+        kham.setBorder(new EmptyBorder(14, 16, 14, 16));
+        kham.add(tieuDeThe("Khám và chẩn đoán", null), BorderLayout.NORTH);
+        JPanel formKham = new JPanel();
+        formKham.setOpaque(false);
+        formKham.setLayout(new BoxLayout(formKham, BoxLayout.Y_AXIS));
+        formKham.add(tcTrieuChung);
+        JPanel hangCd = new JPanel(new GridLayout(1, 2, 12, 0));
+        hangCd.setOpaque(false);
+        hangCd.add(tcChanDoan);
+        btnRangChanDoan.setFont(font(11));
+        btnRangChanDoan.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        btnRangChanDoan.setPreferredSize(new Dimension(0, 34));
+        btnRangChanDoan.addActionListener(e -> {
+            String moi = com.quanlynhakhoa.ui.dialog.DlgChonRang.chon(
+                    javax.swing.SwingUtilities.getWindowAncestor(this), "Răng liên quan chẩn đoán", rangChanDoan);
+            if (moi != null) {
+                rangChanDoan = moi.isEmpty() ? null : moi;
+                btnRangChanDoan.setText(rangChanDoan == null ? "Chọn răng"
+                        : com.quanlynhakhoa.util.SoRang.hienThi(rangChanDoan));
+                capNhatTomTat();
+            }
+        });
+        hangCd.add(oNhap("Răng liên quan", btnRangChanDoan));
+        formKham.add(hangCd);
+        JPanel hangCls = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
+        hangCls.setOpaque(false);
+        for (JCheckBox c : chkCls) {
+            c.setOpaque(false);
+            c.setFont(font(11));
+            hangCls.add(c);
+        }
+        txtClsKhac.setColumns(12);
+        txtClsKhac.putClientProperty("JTextField.placeholderText", "Khác...");
+        hangCls.add(txtClsKhac);
+        formKham.add(oNhap("Chỉ định cận lâm sàng", hangCls));
         chkXacNhan.setOpaque(false);
         chkXacNhan.setFont(font(10));
         chkXacNhan.setForeground(MUTED);
@@ -536,55 +514,8 @@ public class PnlKham extends JPanel {
         oChk.setBackground(new Color(0xF7F9FB));
         oChk.setBorder(new EmptyBorder(8, 10, 8, 10));
         oChk.add(chkXacNhan, BorderLayout.CENTER);
-        form.add(oChk);
-        JPanel holderTrai = new JPanel(new BorderLayout());
-        holderTrai.setOpaque(false);
-        holderTrai.add(form, BorderLayout.NORTH);
-        trai.add(holderTrai, BorderLayout.CENTER);
-        cards.add(trai);
-
-        SurfacePanel phai = new SurfacePanel(new BorderLayout(0, 10));
-        phai.setBorder(new EmptyBorder(14, 16, 14, 16));
-        phai.add(tieuDeThe("Chẩn đoán",
-                pill("Dự kiến", AMBER, AMBER_BG)), BorderLayout.NORTH);
-        JPanel form2 = new JPanel();
-        form2.setOpaque(false);
-        form2.setLayout(new BoxLayout(form2, BoxLayout.Y_AXIS));
-        form2.add(tcChanDoan);
-        cboViTri.setEditable(true);
-        cboViTri.setFont(font(11));
-        form2.add(oNhap("Vị trí / Răng liên quan", cboViTri));
-        form2.add(oNhap("Chẩn đoán kèm theo", txtKemTheo));
-        JPanel holderPhai = new JPanel(new BorderLayout());
-        holderPhai.setOpaque(false);
-        holderPhai.add(form2, BorderLayout.NORTH);
-        phai.add(holderPhai, BorderLayout.CENTER);
-        cards.add(phai);
-
-        JButton huy = PnlTongQuanQuanLy.button("Hủy thay đổi", null, false);
-        huy.addActionListener(e -> {
-            int chon = JOptionPane.showConfirmDialog(this,
-                    "Hủy các thay đổi chưa lưu của phiếu khám?", "Xác nhận hủy",
-                    JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
-            if (chon == JOptionPane.YES_OPTION) {
-                xoaForm();
-            }
-        });
-        JButton tiep = PnlTongQuanQuanLy.button("Tiếp tục: Chỉ định dịch vụ", LineIcon.Type.ARROW, true);
-        tiep.addActionListener(e -> {
-            if (kiemTraBuoc1()) {
-                chonBuoc(THE2);
-            }
-        });
-        return bocBuoc(cards,
-                "* Thông tin bắt buộc · Phiếu khám đang ở trạng thái nháp, chưa ghi vào bệnh án.",
-                huy, tiep);
-    }
-
-    private JPanel taoBuoc2() {
-        JPanel tren = new JPanel(new BorderLayout(14, 0));
-        tren.setOpaque(false);
-
+        formKham.add(oChk);
+        kham.add(formKham, BorderLayout.CENTER);
         SurfacePanel trai = new SurfacePanel(new BorderLayout(0, 10));
         trai.setBorder(new EmptyBorder(14, 16, 14, 16));
         lblDaChon.setFont(font(11));
@@ -642,27 +573,57 @@ public class PnlKham extends JPanel {
         chanTrai.add(them, BorderLayout.EAST);
         giua.add(chanTrai, BorderLayout.SOUTH);
         trai.add(giua, BorderLayout.CENTER);
-        tren.add(trai, BorderLayout.CENTER);
-
+        
         SurfacePanel phai = new SurfacePanel(new BorderLayout(0, 10));
         phai.setBorder(new EmptyBorder(14, 16, 14, 16));
         phai.setPreferredSize(new Dimension(360, 0));
-        phai.add(tieuDeThe("Tóm tắt chỉ định", null), BorderLayout.NORTH);
+        phai.add(tieuDeThe("Tổng hợp lượt khám", null), BorderLayout.NORTH);
         JPanel tomTat = new JPanel();
         tomTat.setOpaque(false);
         tomTat.setLayout(new BoxLayout(tomTat, BoxLayout.Y_AXIS));
-        JPanel dongIcd = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-        dongIcd.setOpaque(false);
-        dongIcd.setAlignmentX(LEFT_ALIGNMENT);
-        lblChanDoanTomTat.setFont(font(11));
+        JLabel nhanCd = new JLabel("Chẩn đoán");
+        nhanCd.setFont(font(10));
+        nhanCd.setForeground(MUTED);
+        nhanCd.setAlignmentX(LEFT_ALIGNMENT);
+        tomTat.add(nhanCd);
+        lblChanDoanTomTat.setFont(bold(11));
         lblChanDoanTomTat.setForeground(TEXT);
-        dongIcd.add(lblChanDoanTomTat);
-        tomTat.add(dongIcd);
-        tomTat.add(Box.createVerticalStrut(10));
+        lblChanDoanTomTat.setAlignmentX(LEFT_ALIGNMENT);
+        tomTat.add(lblChanDoanTomTat);
+        tomTat.add(Box.createVerticalStrut(12));
         pnlDongTomTat.setOpaque(false);
         pnlDongTomTat.setLayout(new BoxLayout(pnlDongTomTat, BoxLayout.Y_AXIS));
         pnlDongTomTat.setAlignmentX(LEFT_ALIGNMENT);
-        tomTat.add(pnlDongTomTat);
+        // Danh sách dịch vụ đã chọn hiện tối đa 5 dòng rồi cuộn, để phần tổng tiền bên dưới không bị đẩy xuống.
+        JScrollPane cuonTomTat = new JScrollPane(pnlDongTomTat, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER) {
+            @Override
+            public Dimension getPreferredSize() {
+                Dimension d = super.getPreferredSize();
+                d.height = Math.min(d.height, 5 * 44); // tối đa 5 dịch vụ rồi cuộn
+                return d;
+            }
+
+            @Override
+            public Dimension getMaximumSize() {
+                return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
+            }
+        };
+        cuonTomTat.setBorder(null);
+        cuonTomTat.setOpaque(false);
+        cuonTomTat.getViewport().setOpaque(false);
+        cuonTomTat.getVerticalScrollBar().setUnitIncrement(16);
+        cuonTomTat.setAlignmentX(LEFT_ALIGNMENT);
+        tomTat.add(cuonTomTat);
+        tomTat.add(Box.createVerticalStrut(6));
+        lblThoiLuong.setFont(font(11));
+        lblThoiLuong.setForeground(MUTED);
+        lblThoiLuong.setAlignmentX(LEFT_ALIGNMENT);
+        tomTat.add(lblThoiLuong);
+        lblCanhBaoThoiLuong.setFont(bold(11));
+        lblCanhBaoThoiLuong.setForeground(new Color(0xB26B00));
+        lblCanhBaoThoiLuong.setAlignmentX(LEFT_ALIGNMENT);
+        tomTat.add(lblCanhBaoThoiLuong);
         tomTat.add(Box.createVerticalStrut(10));
         JPanel ngan = new JPanel();
         ngan.setMaximumSize(new Dimension(Integer.MAX_VALUE, 1));
@@ -683,19 +644,17 @@ public class PnlKham extends JPanel {
         dongTong.add(lblTong, BorderLayout.EAST);
         tomTat.add(dongTong);
         tomTat.add(Box.createVerticalStrut(8));
-        JLabel note = new JLabel("<html><div style='width:300px'>Chỉ định sẽ chuyển đến bộ phận "
+        JLabel note = new JLabel("<html><div style='width:250px'>Chỉ định sẽ chuyển đến bộ phận "
                 + "lễ tân để lập hóa đơn sau khi hoàn tất. Chưa ghi nhận thanh toán.</div></html>");
         note.setFont(font(10));
         note.setForeground(MUTED);
         note.setAlignmentX(LEFT_ALIGNMENT);
         tomTat.add(note);
         phai.add(tomTat, BorderLayout.NORTH);
-        tren.add(phai, BorderLayout.EAST);
 
         SurfacePanel cuoi = new SurfacePanel(new BorderLayout(0, 10));
         cuoi.setBorder(new EmptyBorder(14, 16, 14, 16));
-        cuoi.add(tieuDeThe("Lời dặn & hẹn tái khám",
-                pill("Bước cuối", AMBER, AMBER_BG)), BorderLayout.NORTH);
+        cuoi.add(tieuDeThe("Lời dặn & hẹn tái khám", null), BorderLayout.NORTH);
         JPanel formCuoi = new JPanel(new GridLayout(1, 2, 16, 0));
         formCuoi.setOpaque(false);
         JPanel coTrai = new JPanel(new BorderLayout(0, 6));
@@ -709,6 +668,29 @@ public class PnlKham extends JPanel {
         hangNgay.setOpaque(false);
         hangNgay.setMaximumSize(new Dimension(Integer.MAX_VALUE, 56));
         hangNgay.add(oNhap("Ngày tái khám (nếu cần)", taoONgay()));
+        cboGioTaiKham.setRenderer(new javax.swing.DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(javax.swing.JList<?> list, Object value, int index,
+                    boolean isSelected, boolean cellHasFocus) {
+                boolean kin = index >= 0 && gioDaTai && value != null && !"—".equals(value.toString())
+                        && !gioTrong.contains(value.toString());
+                Component c = super.getListCellRendererComponent(list, kin ? value + "  · đã có lịch" : value,
+                        index, isSelected && !kin, cellHasFocus);
+                if (kin) {
+                    c.setForeground(new Color(0xA8B3BF));
+                }
+                return c;
+            }
+        });
+        cboGioTaiKham.addActionListener(e -> {
+            Object chon = cboGioTaiKham.getSelectedItem();
+            if (!dangDatGio && gioDaTai && chon != null && !"—".equals(chon.toString())
+                    && !gioTrong.contains(chon.toString())) {
+                dangDatGio = true;
+                cboGioTaiKham.setSelectedIndex(0); // khung đã có lịch: không cho chọn để tránh trùng
+                dangDatGio = false;
+            }
+        });
         hangNgay.add(oNhap("Giờ hẹn", cboGioTaiKham));
         coPhai.add(hangNgay);
         coPhai.add(oNhap("Nội dung tái khám", txtNoiDungTaiKham));
@@ -718,17 +700,61 @@ public class PnlKham extends JPanel {
         JPanel noiDung = new JPanel();
         noiDung.setOpaque(false);
         noiDung.setLayout(new BoxLayout(noiDung, BoxLayout.Y_AXIS));
-        tren.setAlignmentX(LEFT_ALIGNMENT);
-        cuoi.setAlignmentX(LEFT_ALIGNMENT);
-        noiDung.add(tren);
+        for (JComponent c : new JComponent[]{kham, trai, cuoi}) {
+            c.setAlignmentX(LEFT_ALIGNMENT);
+        }
+        noiDung.add(kham);
+        noiDung.add(Box.createVerticalStrut(12));
+        noiDung.add(trai);
         noiDung.add(Box.createVerticalStrut(12));
         noiDung.add(cuoi);
+        JScrollPane cuonTrai = new JScrollPane(noiDung, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        cuonTrai.setBorder(null);
+        cuonTrai.setOpaque(false);
+        cuonTrai.getViewport().setOpaque(false);
+        cuonTrai.getVerticalScrollBar().setUnitIncrement(16);
 
+        JButton huy = PnlTongQuanQuanLy.button("Hủy thay đổi", null, false);
+        huy.addActionListener(e -> {
+            int chon = JOptionPane.showConfirmDialog(this,
+                    "Hủy các thay đổi chưa lưu của phiếu khám?", "Xác nhận hủy",
+                    JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
+            if (chon == JOptionPane.YES_OPTION) {
+                xoaForm();
+            }
+        });
         JButton luu = PnlTongQuanQuanLy.button("Lưu & hoàn tất khám", LineIcon.Type.CHECK, true);
         luu.addActionListener(e -> hoanTat());
-        return bocBuoc(noiDung,
-                "* Thông tin bắt buộc · Kiểm tra nội dung trước khi lưu vào bệnh án.",
-                null, luu);
+        JPanel thanTrang = bocBuoc(cuonTrai,
+                "* Thông tin bắt buộc · Kiểm tra nội dung trước khi lưu vào bệnh án.", huy, luu);
+        JPanel out = new JPanel(new BorderLayout(14, 0));
+        out.setOpaque(false);
+        out.add(thanTrang, BorderLayout.CENTER);
+        out.add(phai, BorderLayout.EAST);
+        return out;
+    }
+
+    /** Tiêu đề và nút quay lại của màn khám; gọi mỗi lần mở một phiếu. */
+    private void datManKham() {
+        lblTieuDe.setText("Thực hiện khám");
+        lblPhuDe.setText("BS. " + taiKhoan.getNhanVien().getHoTenNV() + " · Phòng khám B-Clinic");
+        btnHeaderBack.setText("Quay lại");
+        setAction(btnHeaderBack, this::thoatKham);
+        capNhatTomTat();
+    }
+
+    private String chiDinhCls() {
+        List<String> ds = new ArrayList<>();
+        for (JCheckBox c : chkCls) {
+            if (c.isSelected()) {
+                ds.add(c.getText());
+            }
+        }
+        if (!txtClsKhac.getText().isBlank()) {
+            ds.add(txtClsKhac.getText().trim());
+        }
+        return ds.isEmpty() ? null : String.join(", ", ds);
     }
 
     private void cauHinhBangDichVu() {
@@ -868,10 +894,14 @@ public class PnlKham extends JPanel {
                 + (kh.getNgaySinh() == null ? "—" : kh.getNgaySinh().format(NGAY)) + tuoi);
         lblDichVuTop.setText(pk.getLichHen().getDichVu().getTenDV());
         lblLichHen.setText(pk.getLichHen().getNgayGioHen().format(NGAY_GIO) + " · Phòng khám B-Clinic");
-        lblTrangThai.set("Bản nháp", AMBER, AMBER_BG);
         xoaForm();
         theTrang.show(pnlTrang, THE_KHAM);
-        chonBuoc(THE1);
+        datManKham();
+        // triệu chứng khách khai lúc đặt lịch / tiếp nhận: điền sẵn để nha sĩ không nhập lại
+        String khaiLucDat = pk.getLichHen().getGhiChu();
+        if (khaiLucDat != null && !khaiLucDat.isBlank()) {
+            txtTrieuChung.setText(khaiLucDat.trim());
+        }
         if (dsDichVu.isEmpty()) {
             taiDichVu();
         } else {
@@ -933,6 +963,35 @@ public class PnlKham extends JPanel {
         }.execute();
     }
 
+    /** Thoát khỏi phiếu đang mở: nếu phiếu đã ở trạng thái đang khám (lần lưu trước lỗi) thì trả về chờ khám. */
+    private void thoatKham() {
+        PhieuKham pk = dangKham;
+        if (pk == null) {
+            quayLaiDanhSach();
+            return;
+        }
+        new SwingWorker<Void, Void>() {
+            @Override
+            protected Void doInBackground() {
+                phieuKhamDAO.datLaiChoKham(pk.getMaPK());
+                return null;
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    get();
+                } catch (CancellationException ignored) {
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                } catch (ExecutionException e) {
+                    baoLoi(e.getCause());
+                }
+                quayLaiDanhSach();
+            }
+        }.execute();
+    }
+
     private void quayLaiDanhSach() {
         if (khiQuayLai != null) {
             Runnable callback = khiQuayLai;
@@ -946,63 +1005,37 @@ public class PnlKham extends JPanel {
 
     private void xoaForm() {
         tcTrieuChung.reset();
-        tcDauHieu.reset();
         tcChanDoan.reset();
         txtLoiDan.setText("");
-        for (JTextField f : new JTextField[]{txtThoiGian, txtKemTheo, txtNoiDungTaiKham}) {
+        for (JTextField f : new JTextField[]{txtNoiDungTaiKham}) {
             f.setText("");
         }
-        cboViTri.setSelectedIndex(0);
+        rangChanDoan = null;
+        btnRangChanDoan.setText("Chọn răng");
+        txtClsKhac.setText("");
+        for (JCheckBox c : chkCls) {
+            c.setSelected(false);
+        }
         dpTaiKham.setDate(null);
-        cboMucDo.setSelectedIndex(0);
         cboGioTaiKham.setSelectedIndex(0);
         chkXacNhan.setSelected(false);
         daChon.clear();
+        rangTheoDV.clear();
         dungBangDichVu();
         capNhatTomTat();
     }
 
     private String giaTriViTri() {
-        Object item = cboViTri.isEditable() ? cboViTri.getEditor().getItem() : cboViTri.getSelectedItem();
-        String s = item == null ? "" : item.toString().trim();
-        return "Không xác định".equals(s) ? "" : s;
+        return rangChanDoan == null ? "" : com.quanlynhakhoa.util.SoRang.hienThi(rangChanDoan);
     }
 
     private boolean kiemTraBuoc1() {
-        if (tcTrieuChung.giaTri().isBlank()
-                || tcDauHieu.giaTri().isBlank() || tcChanDoan.giaTri().isBlank()) {
+        if (tcTrieuChung.giaTri().isBlank() || tcChanDoan.giaTri().isBlank()) {
             JOptionPane.showMessageDialog(this, "Vui lòng nhập đủ các trường bắt buộc (*).",
                     "Cảnh báo", JOptionPane.WARNING_MESSAGE);
             return false;
         }
         return true;
-    }
-
-    private void chonBuoc(String buoc) {
-        theBuoc.show(pnlBuoc, buoc);
-        boolean b1 = THE1.equals(buoc);
-        lblTieuDe.setText(b1 ? "Thực hiện khám" : "Chỉ định dịch vụ điều trị");
-        if (dangKham != null) {
-            lblPhuDe.setText(b1
-                    ? "BS. " + taiKhoan.getNhanVien().getHoTenNV() + " · Phòng khám B-Clinic"
-                    : "Bước cuối: kiểm tra chỉ định, lời dặn và lịch tái khám");
-        }
-        btnHeaderBack.setText("Quay lại");
-        setAction(btnHeaderBack, b1 ? this::quayLaiDanhSach : () -> chonBuoc(THE1));
-        dot1.set(b1 ? StepDot.ACTIVE : StepDot.DONE);
-        dot2.set(b1 ? StepDot.IDLE : StepDot.ACTIVE);
-        dot3.set(b1 ? StepDot.IDLE : StepDot.ACTIVE);
-        napMauStep(lblStep1, b1);
-        napMauStep(lblStep2, !b1);
-        napMauStep(lblStep3, !b1);
-        if (!b1) {
-            capNhatTomTat();
-        }
-    }
-
-    private static void napMauStep(JLabel l, boolean active) {
-        l.setFont(active ? bold(11) : font(11));
-        l.setForeground(active ? TEAL : MUTED);
     }
 
     private static void setAction(JButton b, Runnable r) {
@@ -1119,8 +1152,33 @@ public class PnlKham extends JPanel {
                 daChon.add(dv);
             } else {
                 daChon.remove(dv);
+                rangTheoDV.remove(dv);
             }
         }
+    }
+
+    /** Số lượng của thủ thuật: bằng số răng đã chọn, không gắn răng thì 1. */
+    private int soLuong(DichVu dv) {
+        int n = com.quanlynhakhoa.util.SoRang.dem(rangTheoDV.get(dv));
+        return n == 0 ? 1 : n;
+    }
+
+    private BigDecimal tongTien() {
+        return daChon.stream().map(dv -> dv.getDonGia().multiply(BigDecimal.valueOf(soLuong(dv))))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    /** shortcut: nhận diện thủ thuật theo răng bằng từ khóa trong tên, đổi sang cột DichVu khi danh mục lớn hơn. */
+    private static boolean canChonRang(DichVu dv) {
+        String ten = java.text.Normalizer.normalize(dv.getTenDV(), java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "").replace('đ', 'd').toLowerCase();
+        for (String k : new String[]{"tram", "nho ", "tuy", "boc", "mao", "cay ghep", "implant",
+            "nieng", "dan su"}) {
+            if (ten.contains(k)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void capNhatTomTat() {
@@ -1129,18 +1187,47 @@ public class PnlKham extends JPanel {
             JPanel dong = new JPanel(new BorderLayout());
             dong.setOpaque(false);
             dong.setAlignmentX(LEFT_ALIGNMENT);
-            dong.setMaximumSize(new Dimension(Integer.MAX_VALUE, 22));
+            dong.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
+            dong.setBorder(new EmptyBorder(3, 0, 3, 0));
+            int sl = soLuong(dv);
+            String rang = rangTheoDV.get(dv);
             JLabel ten = new JLabel(dv.getTenDV()
-                    + (dv.getLoTrinhDichVu() == null ? "" : " (nhiều buổi)") + " × 1");
+                    + (dv.getLoTrinhDichVu() == null ? "" : " (nhiều buổi)") + " × " + sl);
             ten.setFont(font(11));
             ten.setForeground(TEXT);
-            JLabel gia = new JLabel(money(dv.getDonGia()));
+            JLabel gia = new JLabel(money(dv.getDonGia().multiply(BigDecimal.valueOf(sl))));
             gia.setFont(font(11));
             gia.setForeground(TEXT);
-            dong.add(ten, BorderLayout.WEST);
-            dong.add(gia, BorderLayout.EAST);
+            gia.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+            gia.setPreferredSize(new Dimension(92, 22)); // cố định bề rộng để các nút Chọn răng thẳng cột
+            JButton btnRang = new JButton(rang == null ? "Chọn răng" : com.quanlynhakhoa.util.SoRang.hienThi(rang));
+            btnRang.setFont(font(10));
+            btnRang.setMargin(new java.awt.Insets(1, 6, 1, 6));
+            btnRang.setToolTipText("Chọn răng số (hệ FDI); số lượng bằng số răng đã chọn");
+            btnRang.addActionListener(e -> {
+                String moi = com.quanlynhakhoa.ui.dialog.DlgChonRang.chon(
+                        javax.swing.SwingUtilities.getWindowAncestor(this), dv.getTenDV(), rangTheoDV.get(dv));
+                if (moi != null) {
+                    if (moi.isEmpty()) {
+                        rangTheoDV.remove(dv);
+                    } else {
+                        rangTheoDV.put(dv, moi);
+                    }
+                    capNhatTomTat();
+                }
+            });
+            JPanel phaiDong = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+            phaiDong.setOpaque(false);
+            if (canChonRang(dv)) {
+                phaiDong.add(btnRang);
+            } else {
+                rangTheoDV.remove(dv);
+            }
+            phaiDong.add(gia);
+            dong.add(ten, BorderLayout.CENTER); // tên dài thì bị cắt, giá và nút chọn răng luôn thẳng cột bên phải
+            dong.add(phaiDong, BorderLayout.EAST);
             pnlDongTomTat.add(dong);
-            pnlDongTomTat.add(Box.createVerticalStrut(6));
+            pnlDongTomTat.add(Box.createVerticalStrut(4));
         }
         if (daChon.isEmpty()) {
             JLabel trong = new JLabel("Chưa chọn dịch vụ điều trị.");
@@ -1150,16 +1237,14 @@ public class PnlKham extends JPanel {
             pnlDongTomTat.add(trong);
         }
         // lịch hẹn chỉ giữ chỗ theo dịch vụ khám mặc định; chọn nhiều dịch vụ có thể vượt khung đó
+        int tong = daChon.stream().mapToInt(DichVu::getThoiLuong).sum();
+        lblThoiLuong.setText("Thời lượng dự kiến: " + tong + " phút");
+        lblCanhBaoThoiLuong.setText(" ");
         if (dangKham != null && dangKham.getLichHen() != null) {
-            int tong = daChon.stream().mapToInt(DichVu::getThoiLuong).sum();
             int giuCho = dangKham.getLichHen().getDichVu().getThoiLuong();
             if (tong > giuCho) {
-                JLabel canhBao = new JLabel("<html>Tổng " + tong + " phút, vượt khung hẹn " + giuCho
-                        + " phút. Báo lễ tân kiểm tra lịch kế tiếp của nha sĩ.</html>");
-                canhBao.setFont(bold(11));
-                canhBao.setForeground(new Color(0xB26B00));
-                canhBao.setAlignmentX(LEFT_ALIGNMENT);
-                pnlDongTomTat.add(canhBao);
+                lblCanhBaoThoiLuong.setText("<html><div style='width:250px'>Vượt khung hẹn " + giuCho
+                        + " phút. Báo lễ tân kiểm tra lịch kế tiếp.</div></html>");
             }
         }
         boolean nhieuBuoi = coNhieuBuoi();
@@ -1170,7 +1255,7 @@ public class PnlKham extends JPanel {
         lblDaChon.setText(daChon.isEmpty() ? "Chưa chọn dịch vụ"
                 : "Đã chọn " + daChon.size() + " dịch vụ"
                 + (nhieuBuoi ? " · cần hẹn buổi kế tiếp" : ""));
-        lblTong.setText(money(DichVuDAO.tinhTongDonGia(new ArrayList<>(daChon))));
+        lblTong.setText(money(tongTien()));
         String cd = tcChanDoan.giaTri().isBlank() ? "Chưa có chẩn đoán" : tcChanDoan.giaTri().trim();
         if (!giaTriViTri().isBlank()) {
             cd += " · " + giaTriViTri();
@@ -1190,6 +1275,9 @@ public class PnlKham extends JPanel {
     }
 
     private void hoanTat() {
+        if (!kiemTraBuoc1()) {
+            return;
+        }
         if (daChon.isEmpty()) {
             JOptionPane.showMessageDialog(this, "Chưa chọn dịch vụ điều trị.",
                     "Cảnh báo", JOptionPane.WARNING_MESSAGE);
@@ -1205,7 +1293,9 @@ public class PnlKham extends JPanel {
             Object gio = cboGioTaiKham.getSelectedItem();
             if (gio == null || "—".equals(gio.toString()) || gio.toString().isBlank()) {
                 JOptionPane.showMessageDialog(this,
-                        "Dịch vụ đã chọn điều trị nhiều buổi. Vui lòng chọn giờ hẹn tái khám.",
+                        cboGioTaiKham.getItemCount() <= 1
+                                ? "Ngày tái khám đã chọn không còn giờ trống của nha sĩ (hoặc đang tải). Vui lòng chọn ngày khác."
+                                : "Dịch vụ đã chọn điều trị nhiều buổi. Vui lòng chọn giờ hẹn tái khám.",
                         "Thiếu giờ tái khám", JOptionPane.WARNING_MESSAGE);
                 return;
             }
@@ -1219,45 +1309,78 @@ public class PnlKham extends JPanel {
             }
         }
         // ô giờ tái khám có dạng "08:00–08:30": lấy 5 ký tự đầu làm giờ bắt đầu
-        Object muc = cboMucDo.getSelectedItem();
         Object gio = cboGioTaiKham.getSelectedItem();
         LocalDate ngayTK = dpTaiKham.getDate() == null ? null
                 : dpTaiKham.getDate().toInstant().atZone(ZONE).toLocalDate();
         List<ChiTietPhieuKham> chiTiet = new ArrayList<>();
         try {
             dangKham.setLoiDan(txtLoiDan.getText());
-            dangKham.setLamSang(new PhieuKham.LamSang(tcTrieuChung.giaTri(), txtThoiGian.getText(),
-                    muc == null ? null : muc.toString(), tcDauHieu.giaTri(), tcChanDoan.giaTri(), giaTriViTri(),
-                    txtKemTheo.getText(), ngayTK,
+            dangKham.setLamSang(new PhieuKham.LamSang(tcTrieuChung.giaTri(), null, null,
+                    null, tcChanDoan.giaTri(), giaTriViTri(),
+                    null, ngayTK,
                     ngayTK == null || gio == null || "—".equals(gio.toString()) ? null
                             : java.time.LocalTime.parse(gio.toString().substring(0, 5)),
                     txtNoiDungTaiKham.getText(),
-                    chkXacNhan.isSelected() ? taiKhoan.getNhanVien().getMaNV() : null, null));
+                    chkXacNhan.isSelected() ? taiKhoan.getNhanVien().getMaNV() : null, null,
+                    null,
+                    chiDinhCls()));
             for (DichVu dv : daChon) {
-                chiTiet.add(new ChiTietPhieuKham(0, null, null, dv.getDonGia(), 1, "Lần", BigDecimal.ZERO,
-                        null, dangKham, dv, taiKhoan.getNhanVien()));
+                ChiTietPhieuKham ct = new ChiTietPhieuKham(0, null, null, dv.getDonGia(), soLuong(dv),
+                        rangTheoDV.containsKey(dv) ? "Răng" : "Lần", BigDecimal.ZERO,
+                        null, dangKham, dv, taiKhoan.getNhanVien());
+                ct.setRangSo(rangTheoDV.get(dv));
+                chiTiet.add(ct);
             }
         } catch (IllegalArgumentException ex) {
             JOptionPane.showMessageDialog(this, ex.getMessage(), "Cảnh báo", JOptionPane.WARNING_MESSAGE);
             return;
         }
-        new SwingWorker<Void, Void>() {
+        java.time.LocalDateTime henTaiKham = ngayTK == null || gio == null || "—".equals(gio.toString()) ? null
+                : ngayTK.atTime(java.time.LocalTime.parse(gio.toString().substring(0, 5)));
+        String ghiChuTaiKham = txtNoiDungTaiKham.getText().isBlank() ? null : txtNoiDungTaiKham.getText().trim();
+        new SwingWorker<String, Void>() {
             @Override
-            protected Void doInBackground() {
+            protected String doInBackground() {
+                boolean vuaBatDau = false;
                 if (dangKham.getTrangThai() == TrangThaiPhieuKham.CHO_KHAM) {
-                    phieuKhamDAO.batDauKham(dangKham.getMaPK());
+                    vuaBatDau = phieuKhamDAO.batDauKham(dangKham.getMaPK());
                 }
-                phieuKhamDAO.hoanTatPhieuKham(dangKham, chiTiet);
-                return null;
+                try {
+                    phieuKhamDAO.hoanTatPhieuKham(dangKham, chiTiet);
+                } catch (RuntimeException ex) {
+                    if (vuaBatDau) {
+                        try {
+                            phieuKhamDAO.datLaiChoKham(dangKham.getMaPK()); // lưu lỗi thì phiếu không kẹt ở "Đang khám"
+                        } catch (RuntimeException ignored) {
+                            // giữ lỗi gốc để báo cho người dùng
+                        }
+                    }
+                    throw ex;
+                }
+                if (henTaiKham == null) {
+                    return null;
+                }
+                try {
+                    lichHenDAO.taoTaiKham(dangKham.getMaPK(), henTaiKham, ghiChuTaiKham);
+                    return null;
+                } catch (BusinessException ex) {
+                    // phiếu đã hoàn tất, chỉ lịch tái khám chưa tạo được (vd khung vừa bị người khác đặt)
+                    return "Chưa tạo được lịch tái khám: " + ex.getMessage() + " Báo lễ tân đặt lại.";
+                } catch (RuntimeException ex) {
+                    return "Chưa tạo được lịch tái khám do lỗi hệ thống. Báo lễ tân đặt lại.";
+                }
             }
 
             @Override
             protected void done() {
                 try {
-                    get();
+                    String canhBao = get();
                     JOptionPane.showMessageDialog(PnlKham.this,
-                            "Đã hoàn tất khám và tạo hóa đơn chờ thanh toán.",
-                            "Thành công", JOptionPane.INFORMATION_MESSAGE);
+                            "Đã hoàn tất khám và tạo hóa đơn chờ thanh toán."
+                            + (henTaiKham != null && canhBao == null ? "\nĐã đặt lịch tái khám." : "")
+                            + (canhBao == null ? "" : "\n" + canhBao),
+                            canhBao == null ? "Thành công" : "Cảnh báo",
+                            canhBao == null ? JOptionPane.INFORMATION_MESSAGE : JOptionPane.WARNING_MESSAGE);
                     quayLaiDanhSach();
                 } catch (CancellationException ignored) {
                 } catch (InterruptedException e) {
@@ -1304,6 +1427,62 @@ public class PnlKham extends JPanel {
         return nf.format(value) + " đ";
     }
 
+    /** Nạp ô giờ tái khám bằng các khung còn trống của chính nha sĩ khám; khung đã có lịch thì ẩn. */
+    private int dotNapGio;
+
+    private void napGioTaiKham() {
+        final int dot = ++dotNapGio; // bỏ kết quả của lần nạp cũ khi đổi ngày/đổi phiếu nhanh
+        gioDaTai = false;
+        gioTrong.clear();
+        cboGioTaiKham.setModel(new javax.swing.DefaultComboBoxModel<>(new String[]{"—"}));
+        cboGioTaiKham.setToolTipText(null);
+        if (dpTaiKham.getDate() == null || dangKham == null || dangKham.getLichHen() == null) {
+            return;
+        }
+        LocalDate ngay = dpTaiKham.getDate().toInstant().atZone(ZONE).toLocalDate();
+        var lh = dangKham.getLichHen();
+        String maKH = lh.getKhachHang().getMaKH();
+        new SwingWorker<List<java.time.LocalDateTime>, Void>() {
+            @Override
+            protected List<java.time.LocalDateTime> doInBackground() {
+                return lichHenDAO.goiYKhungTrong(maKH, lh.getNhaSi().getMaNV(), lh.getDichVu().getMaDV(), ngay);
+            }
+
+            @Override
+            protected void done() {
+                if (dot != dotNapGio) {
+                    return;
+                }
+                try {
+                    List<java.time.LocalDateTime> ds = get();
+                    ds.forEach(g -> gioTrong.add(g.toLocalTime().toString()));
+                    // hiện cả khung đã có lịch (làm mờ, không chọn được) để thấy rõ ngày kín giờ nào
+                    List<String> tatCa = new ArrayList<>();
+                    tatCa.add("—");
+                    for (int h = 8; h < 17; h++) {
+                        tatCa.add(String.format("%02d:00", h));
+                        tatCa.add(String.format("%02d:30", h));
+                    }
+                    ds.forEach(g -> {
+                        if (!tatCa.contains(g.toLocalTime().toString())) {
+                            tatCa.add(g.toLocalTime().toString());
+                        }
+                    });
+                    gioDaTai = true;
+                    cboGioTaiKham.setModel(new javax.swing.DefaultComboBoxModel<>(tatCa.toArray(new String[0])));
+                    if (ds.isEmpty()) {
+                        cboGioTaiKham.setToolTipText("Ngày này nha sĩ không còn giờ trống, chọn ngày khác.");
+                    }
+                } catch (CancellationException ignored) {
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                } catch (ExecutionException e) {
+                    cboGioTaiKham.setToolTipText(e.getCause().getMessage());
+                }
+            }
+        }.execute();
+    }
+
     private static String[] taoGioSlot() {
         List<String> slot = new ArrayList<>();
         slot.add("—");
@@ -1326,6 +1505,7 @@ public class PnlKham extends JPanel {
         dpTaiKham.setMinSelectableDate(Date.from(min.atStartOfDay(ZONE).toInstant()));
         dpTaiKham.setMaxSelectableDate(Date.from(max.atTime(23, 59, 59).atZone(ZONE).toInstant()));
         dpTaiKham.setDate(null);
+        dpTaiKham.addPropertyChangeListener("date", e -> napGioTaiKham());
         dpTaiKham.setFont(font(11));
         dpTaiKham.setOpaque(false);
         dpTaiKham.setBorder(null);
@@ -1425,49 +1605,6 @@ public class PnlKham extends JPanel {
     /**
      * Vòng tròn số thứ tự của bước trong thanh tiến trình.
      */
-    private static final class StepDot extends JLabel {
-
-        static final int IDLE = 0;
-        static final int ACTIVE = 1;
-        static final int DONE = 2;
-
-        private final int so;
-        private int trangThai = IDLE;
-
-        StepDot(int so) {
-            super(String.valueOf(so), SwingConstants.CENTER);
-            this.so = so;
-            setPreferredSize(new Dimension(26, 26));
-            setFont(bold(11));
-        }
-
-        void set(int trangThai) {
-            this.trangThai = trangThai;
-            repaint();
-        }
-
-        @Override
-        protected void paintComponent(Graphics g) {
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            int d = Math.min(getWidth(), getHeight());
-            int x = (getWidth() - d) / 2;
-            int y = (getHeight() - d) / 2;
-            if (trangThai == IDLE) {
-                g2.setColor(BORDER);
-                g2.drawOval(x, y, d - 1, d - 1);
-                g2.setColor(MUTED);
-            } else {
-                g2.setColor(TEAL);
-                g2.fillOval(x, y, d, d);
-                g2.setColor(Color.WHITE);
-            }
-            setForeground(trangThai == IDLE ? MUTED : Color.WHITE);
-            g2.dispose();
-            super.paintComponent(g);
-        }
-    }
-
     /**
      * Nền tròn cho avatar viết tắt tên bệnh nhân.
      */

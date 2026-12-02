@@ -189,7 +189,21 @@ public class DlgVoucher extends JDialog {
             lblDichVu.setFont(font(12)); lblDichVu.setForeground(TEXT);
             GridBagConstraints g = new GridBagConstraints();
             g.gridx = 0; g.gridy = 14; g.weightx = 1; g.fill = GridBagConstraints.HORIZONTAL;
-            g.insets = new Insets(0, 0, 5, 0); form.add(lblDichVu, g);
+            g.insets = new Insets(0, 0, 5, 0);
+            JPanel hangDV = new JPanel(new BorderLayout()); hangDV.setOpaque(false);
+            hangDV.add(lblDichVu, BorderLayout.CENTER);
+            JPanel nutDV = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0)); nutDV.setOpaque(false);
+            for (boolean chon : new boolean[]{true, false}) {
+                JButton b = new JButton(chon ? "Chọn tất cả" : "Bỏ chọn");
+                b.setName(chon ? "chonTatCaDichVu" : "boChonDichVu"); b.setFont(font(11));
+                b.setMargin(new Insets(0, 2, 0, 2)); b.setBorderPainted(false); b.setContentAreaFilled(false); b.setForeground(TEAL); b.setFocusPainted(false);
+                b.addActionListener(e -> {
+                    if (!chiDoc && !dangLuu) oDichVu.values().forEach(o -> o.setSelected(chon));
+                });
+                nutDV.add(b);
+            }
+            hangDV.add(nutDV, BorderLayout.EAST);
+            form.add(hangDV, g);
             g.gridy = 15; g.insets = new Insets(0, 0, 13, 0); form.add(cuon, g);
         }
 

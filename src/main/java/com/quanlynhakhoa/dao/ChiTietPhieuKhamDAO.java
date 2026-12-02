@@ -67,6 +67,10 @@ public class ChiTietPhieuKhamDAO {
 
         DichVu dv = new DichVuDAO().layTheoMa(c, ct.getDichVu().getMaDV());
         yeuCau(dv != null && dv.isTrangThai(), "Dịch vụ không hoạt động.");
+        String rangSo = com.quanlynhakhoa.util.SoRang.chuanHoa(ct.getRangSo());
+        yeuCau(rangSo == null || com.quanlynhakhoa.util.SoRang.dem(rangSo) == ct.getSoLuong(),
+                "Số lượng phải bằng số răng đã chọn (" + dv.getTenDV() + ").");
+        String tinhTrang = com.quanlynhakhoa.util.DinhDang.toiDa(ct.getTinhTrangRang(), 200, "Tình trạng răng");
 
         NhanVien nhaSi = ct.getNhaSi() == null
                 ? new NhanVienDAO().layTheoMa(c, actor.maNV())
@@ -78,11 +82,11 @@ public class ChiTietPhieuKhamDAO {
 
         try (PreparedStatement ps = c.prepareStatement(
                 "INSERT INTO ChiTietPhieuKham(maPK,maDV,maNV_NhaSi,trieuChung,chanDoan,"
-                + "ketQuaDieuTri,donViTinh,soLuong,donGia,mucThueGTGT,loaiGTGT)"
-                + " VALUES(?,?,?,?,?,?,?,?,?,?,?)", Statement.RETURN_GENERATED_KEYS)) {
+                + "ketQuaDieuTri,donViTinh,soLuong,donGia,mucThueGTGT,loaiGTGT,rangSo,tinhTrangRang)"
+                + " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)", Statement.RETURN_GENERATED_KEYS)) {
             JdbcHelper.bind(ps, pk.getMaPK(), dv.getMaDV(), nhaSi.getMaNV(), ct.getTrieuChung(),
                     ct.getChanDoan(), ct.getKetQuaDieuTri(), ct.getDonViTinh(), ct.getSoLuong(),
-                    dv.getDonGia(), thue,dv.getLoaiDichVu().getLoaiGTGT().name());
+                    dv.getDonGia(), thue,dv.getLoaiDichVu().getLoaiGTGT().name(), rangSo, tinhTrang);
             ps.executeUpdate();
             try (ResultSet keys = ps.getGeneratedKeys()) {
                 if (keys.next()) {
@@ -91,6 +95,8 @@ public class ChiTietPhieuKhamDAO {
             }
         }
         ct.setNhaSi(nhaSi);
+        ct.setRangSo(rangSo);
+        ct.setTinhTrangRang(tinhTrang);
         ct.setDonGia(dv.getDonGia());
         ct.setMucThueGTGT(BigDecimal.valueOf(thue));
         ct.setLoaiGTGT(dv.getLoaiDichVu().getLoaiGTGT());
@@ -124,7 +130,10 @@ public class ChiTietPhieuKhamDAO {
                 new PhieuKhamDAO().layTheoMa(c, r.getString("maPK"), false),
                 new DichVuDAO().layTheoMa(c, r.getString("maDV")),
                 new NhanVienDAO().layTheoMa(c, r.getString("maNV_NhaSi")));
-        result.setLoaiGTGT(LoaiGTGT.valueOf(r.getString("loaiGTGT")));return result;
+        result.setLoaiGTGT(LoaiGTGT.valueOf(r.getString("loaiGTGT")));
+        result.setRangSo(r.getString("rangSo"));
+        result.setTinhTrangRang(r.getString("tinhTrangRang"));
+        return result;
     }
 
     private static void yeuCau(boolean dieuKien, String message) {

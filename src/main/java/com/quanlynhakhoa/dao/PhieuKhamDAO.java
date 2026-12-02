@@ -32,7 +32,7 @@ public class PhieuKhamDAO {
 
     private static final String SQL_SELECT = """
             SELECT maPK, ngayLap, trangThai, loiDan, maHSBA, maLH, maNV_LapPhieu, maNV_NhaSiPhuTrach, ngayBatDauKham, ngayHoanTat,
-                   trieuChung, thoiGianXuatHien, mucDoDau, dauHieuLamSang, chanDoan, viTriRang, ghiChuKemTheo, ngayTaiKham, gioTaiKham, noiDungTaiKham, maNV_XacNhanTienSu, ngayXacNhanTienSu
+                   trieuChung, thoiGianXuatHien, mucDoDau, dauHieuLamSang, chanDoan, viTriRang, ghiChuKemTheo, ngayTaiKham, gioTaiKham, noiDungTaiKham, maNV_XacNhanTienSu, ngayXacNhanTienSu, dienTien, chiDinhCanLamSang
             FROM PhieuKham
             """;
 
@@ -62,7 +62,7 @@ public class PhieuKhamDAO {
             var rows = JdbcHelper.query(c, """
                     SELECT pk.maPK,pk.ngayLap,pk.trangThai,pk.loiDan,pk.maHSBA,pk.maLH,
                            pk.maNV_LapPhieu,pk.maNV_NhaSiPhuTrach,pk.ngayBatDauKham,pk.ngayHoanTat,
-                           pk.trieuChung,pk.thoiGianXuatHien,pk.mucDoDau,pk.dauHieuLamSang,pk.chanDoan,pk.viTriRang,pk.ghiChuKemTheo,pk.ngayTaiKham,pk.gioTaiKham,pk.noiDungTaiKham,pk.maNV_XacNhanTienSu,pk.ngayXacNhanTienSu
+                           pk.trieuChung,pk.thoiGianXuatHien,pk.mucDoDau,pk.dauHieuLamSang,pk.chanDoan,pk.viTriRang,pk.ghiChuKemTheo,pk.ngayTaiKham,pk.gioTaiKham,pk.noiDungTaiKham,pk.maNV_XacNhanTienSu,pk.ngayXacNhanTienSu,pk.dienTien,pk.chiDinhCanLamSang
                     FROM PhieuKham pk
                     LEFT JOIN LichHen lh ON lh.maLH=pk.maLH
                     LEFT JOIN HoSoBenhAn hs ON hs.maHSBA=pk.maHSBA
@@ -131,13 +131,34 @@ public class PhieuKhamDAO {
 
             String ma = MaSinh.maMoi(c, MaSinh.Bang.PHIEU_KHAM, LocalDate.now());
             JdbcHelper.update(c, "INSERT INTO PhieuKham(maPK,maHSBA,maLH,maNV_LapPhieu,ngayLap,"
-                    + "trangThai,maNV_NhaSiPhuTrach) VALUES(?,?,?,?,SYSDATETIME(),'CHO_KHAM',?)",
-                    ma, hs.getMaHSBA(), maLH, actor.maNV(), lh.getNhaSi().getMaNV());
+                    + "trangThai,maNV_NhaSiPhuTrach) VALUES(?,?,?,?,?,'CHO_KHAM',?)",
+                    ma, hs.getMaHSBA(), maLH, actor.maNV(), gioHienTai(), lh.getNhaSi().getMaNV());
             yeuCau(JdbcHelper.update(c, "UPDATE LichHen SET trangThai='DA_DEN'"
                     + " WHERE maLH=? AND trangThai='DA_DAT'", maLH) == 1,
                     "Lịch hẹn vừa được người khác xử lý.");
             NhatKy.ghi(c, "LAP_PHIEU_KHAM", ma);
             return loc(layTheoMa(c, ma, true), actor.vaiTro());
+        });
+    }
+
+    private static LocalDateTime gioHienTai() {
+        return LocalDateTime.now().withNano(0);
+    }
+
+    /** Nha sĩ thoát giữa chừng: trả phiếu về chờ khám để mở khám lại được. Phiếu đang khám chưa có dữ liệu lâm sàng nào được lưu. */
+    public void datLaiChoKham(String maPK) {
+        JdbcHelper.transaction(c -> {
+            Actor actor = PhanQuyen.quyen(c, VaiTro.NHASI);
+            MaSinh.khoa(c, "BClinic:kham");
+            PhieuKham pk = layTheoMa(c, maPK, true);
+            yeuCau(pk != null, "Phiếu khám không tồn tại.");
+            kiemTraQuyen(pk, actor);
+            if (pk.getTrangThai() == TrangThaiPhieuKham.DANG_KHAM) {
+                JdbcHelper.update(c, "UPDATE PhieuKham SET trangThai='CHO_KHAM',ngayBatDauKham=NULL"
+                        + " WHERE maPK=? AND trangThai='DANG_KHAM'", maPK);
+                NhatKy.ghi(c, "DAT_LAI_CHO_KHAM", maPK);
+            }
+            return null;
         });
     }
 
@@ -148,8 +169,8 @@ public class PhieuKhamDAO {
             PhieuKham pk = layTheoMa(c, maPK, true);
             yeuCau(pk != null, "Phiếu khám không tồn tại.");
             kiemTraQuyen(pk, actor);
-            yeuCau(JdbcHelper.update(c, "UPDATE PhieuKham SET trangThai='DANG_KHAM',ngayBatDauKham=SYSDATETIME(),maNV_NhaSiPhuTrach=?"
-                    + " WHERE maPK=? AND trangThai='CHO_KHAM'", actor.maNV(),maPK) == 1,
+            yeuCau(JdbcHelper.update(c, "UPDATE PhieuKham SET trangThai='DANG_KHAM',ngayBatDauKham=?,maNV_NhaSiPhuTrach=?"
+                    + " WHERE maPK=? AND trangThai='CHO_KHAM'", gioHienTai(), actor.maNV(),maPK) == 1,
                     "Chỉ bắt đầu phiếu đang chờ khám.");
             NhatKy.ghi(c, "BAT_DAU_KHAM", maPK);
             return true;
@@ -195,15 +216,16 @@ public class PhieuKhamDAO {
                             && !ls.ngayTaiKham().isAfter(homNay.plusDays(quyDinh.taiKhamMaxNgay())),
                             "Ngày tái khám ngoài khoảng cho phép.");
                 }
-                yeuCau(JdbcHelper.update(c, "UPDATE PhieuKham SET loiDan=?,trangThai='HOAN_TAT',ngayHoanTat=SYSDATETIME(),"
+                yeuCau(JdbcHelper.update(c, "UPDATE PhieuKham SET loiDan=?,trangThai='HOAN_TAT',ngayHoanTat=?,"
                         + "trieuChung=?,thoiGianXuatHien=?,mucDoDau=?,dauHieuLamSang=?,chanDoan=?,viTriRang=?,"
-                        + "ghiChuKemTheo=?,ngayTaiKham=?,gioTaiKham=?,noiDungTaiKham=?,"
-                        + "maNV_XacNhanTienSu=?,ngayXacNhanTienSu=CASE WHEN ? IS NULL THEN NULL ELSE SYSDATETIME() END"
+                        + "ghiChuKemTheo=?,ngayTaiKham=?,gioTaiKham=?,noiDungTaiKham=?,dienTien=?,chiDinhCanLamSang=?,"
+                        + "maNV_XacNhanTienSu=?,ngayXacNhanTienSu=CASE WHEN ? IS NULL THEN NULL ELSE ? END"
                         + " WHERE maPK=? AND trangThai='DANG_KHAM'",
-                        pk.getLoiDan(), ls.trieuChung(), ls.thoiGian(), ls.mucDoDau(), ls.dauHieu(), ls.chanDoan(),
+                        pk.getLoiDan(), gioHienTai(), ls.trieuChung(), ls.thoiGian(), ls.mucDoDau(), ls.dauHieu(), ls.chanDoan(),
                         ls.viTriRang(), ls.kemTheo(), ls.ngayTaiKham(), ls.gioTaiKham(), ls.noiDungTaiKham(),
+                        ls.dienTien(), ls.chiDinhCanLamSang(),
                         ls.maNVXacNhanTienSu() == null ? null : actor.maNV(),
-                        ls.maNVXacNhanTienSu() == null ? null : actor.maNV(), stored.getMaPK()) == 1,
+                        ls.maNVXacNhanTienSu() == null ? null : actor.maNV(), gioHienTai(), stored.getMaPK()) == 1,
                         "Phiếu khám đã thay đổi, không thể hoàn tất.");
                 new HoaDonDAO().taoTuPhieuKham(c, stored.getMaPK());
                 if(stored.getLichHen()!=null) JdbcHelper.update(c,"UPDATE LichHen SET trangThai='HOAN_TAT' WHERE maLH=? AND trangThai='DA_DEN'",stored.getLichHen().getMaLH());
@@ -229,7 +251,8 @@ public class PhieuKhamDAO {
                 r.getString("viTriRang"), r.getString("ghiChuKemTheo"),
                 ngayTK == null ? null : ngayTK.toLocalDate(), gioTK == null ? null : gioTK.toLocalTime(),
                 r.getString("noiDungTaiKham"), r.getString("maNV_XacNhanTienSu"),
-                r.getObject("ngayXacNhanTienSu", LocalDateTime.class));
+                r.getObject("ngayXacNhanTienSu", LocalDateTime.class),
+                r.getString("dienTien"), r.getString("chiDinhCanLamSang"));
     }
 
     private PhieuKham mapRow(Connection c, ResultSet r, boolean napLichHen) throws SQLException {

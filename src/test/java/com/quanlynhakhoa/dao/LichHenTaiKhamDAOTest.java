@@ -216,14 +216,18 @@ class LichHenTaiKhamDAOTest {
     }
 
     @Test
-    void taoTaiKham_vaiTroNhaSi_biChan() throws SQLException {
+    void goiYKhungTrongTaiKham_nhaSiXemDuocKhungTrongCuaMinh() throws SQLException {
         DaoTestSupport.dangNhap(VaiTro.NHASI);
 
-        BusinessException ex = assertThrows(BusinessException.class,
-                () -> dao.taoTaiKham(maPK, NGAY.atTime(9, 0), null));
+        assertFalse(dao.goiYKhungTrong(maKH, NV, "DV998", NGAY).isEmpty());
+    }
 
-        assertEquals("Bạn không có quyền thực hiện thao tác này hoặc tài khoản đã bị khóa.", ex.getMessage());
-        assertEquals(0, soTaiKham());
+    @Test
+    void taoTaiKham_nhaSiDaKham_datDuoc() throws SQLException {
+        DaoTestSupport.dangNhap(VaiTro.NHASI);
+
+        assertNotNull(dao.taoTaiKham(maPK, NGAY.atTime(9, 0), null).getMaLH());
+        assertEquals(1, soTaiKham());
     }
 
     @Test

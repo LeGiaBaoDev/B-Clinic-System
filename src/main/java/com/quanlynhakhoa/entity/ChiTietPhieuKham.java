@@ -16,6 +16,9 @@ public class ChiTietPhieuKham {
     private BigDecimal mucThueGTGT = BigDecimal.ZERO;
     private LoaiGTGT loaiGTGT=LoaiGTGT.KHONG_CHIU_THUE;
     private String ketQuaDieuTri;
+    /** Răng số theo FDI ("16,17,26"); số lượng bằng số răng. Null khi thủ thuật không gắn răng. */
+    private String rangSo;
+    private String tinhTrangRang;
     private PhieuKham phieuKham;
     private DichVu dichVu;
     private NhanVien nhaSi;
@@ -47,9 +50,27 @@ public class ChiTietPhieuKham {
         this.mucThueGTGT = other.mucThueGTGT;
         this.loaiGTGT=other.loaiGTGT;
         this.ketQuaDieuTri = other.ketQuaDieuTri;
+        this.rangSo = other.rangSo;
+        this.tinhTrangRang = other.tinhTrangRang;
         this.phieuKham = other.phieuKham;
         this.dichVu = other.dichVu;
         this.nhaSi = other.nhaSi;
+    }
+
+    public String getRangSo() {
+        return rangSo;
+    }
+
+    public void setRangSo(String rangSo) {
+        this.rangSo = rangSo == null || rangSo.isBlank() ? null : rangSo.trim();
+    }
+
+    public String getTinhTrangRang() {
+        return tinhTrangRang;
+    }
+
+    public void setTinhTrangRang(String tinhTrangRang) {
+        this.tinhTrangRang = tinhTrangRang == null || tinhTrangRang.isBlank() ? null : tinhTrangRang.trim();
     }
 
     public int getMaCTPK() {

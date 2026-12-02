@@ -229,9 +229,11 @@ public class LichHenDAO {
     public LichHen taoTaiKham(String maPK, LocalDateTime ngayGio, String ghiChu) {
         yeuCau(ngayGio != null, "Thiếu ngày giờ tái khám.");
         return JdbcHelper.transaction(c -> {
-            PhanQuyen.quyen(c, VaiTro.LETAN, VaiTro.QUANLY);
+            var actor = PhanQuyen.quyen(c, VaiTro.LETAN, VaiTro.QUANLY, VaiTro.NHASI);
             MaSinh.khoa(c, "BClinic:lich");
             PhieuKham nguon = phieuNguon(c, maPK);
+            yeuCau(actor.vaiTro() != VaiTro.NHASI || actor.maNV().equals(nguon.getLichHen().getNhaSi().getMaNV()),
+                    "Chỉ nha sĩ đã khám mới đặt được lịch tái khám của phiếu này.");
             LichHen lh = new LichHen(null, ngayGio, TrangThaiLichHen.DA_DAT, ghiChu, null,
                     nguon.getHoSoBenhAn().getKhachHang(), nguon.getLichHen().getNhaSi(),
                     nguon.getLichHen().getDichVu(), nguon);
@@ -420,7 +422,7 @@ public class LichHenDAO {
         yeuCau(ngay != null, "Thiếu ngày cần tìm.");
         String boQua = maLHBoQua == null ? "" : maLHBoQua;
         return JdbcHelper.doc(c -> {
-            PhanQuyen.quyen(c, VaiTro.LETAN, VaiTro.QUANLY);
+            PhanQuyen.quyen(c, VaiTro.LETAN, VaiTro.QUANLY, VaiTro.NHASI);
             DichVu dv = new DichVuDAO().layTheoMa(c, maDV);
             yeuCau(dv != null && dv.isTrangThai(), "Dịch vụ không hoạt động.");
             boolean limited = demHuy(c, maKH, ngay) >= quyDinh.nguongHuy();

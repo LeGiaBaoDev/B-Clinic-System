@@ -14,7 +14,8 @@ public class ChiTietHoaDonDAO {
         JdbcHelper.update(c, """
                 INSERT ChiTietHoaDon(maHD,maPK,maCTPK,maDV,tenDichVu,donViTinh,soLuong,donGia,
                     loaiGTGT,thueSuatGTGT,tienHang,tienGTGT,tienGiam,thanhTien,phienBanCongThuc)
-                SELECT ?,ct.maPK,ct.maCTPK,ct.maDV,d.tenDV,ct.donViTinh,ct.soLuong,ct.donGia,
+                SELECT ?,ct.maPK,ct.maCTPK,ct.maDV,
+                    LEFT(d.tenDV+CASE WHEN ct.rangSo IS NULL THEN N'' ELSE N' (R'+REPLACE(ct.rangSo,N',',N', ')+N')' END,300),ct.donViTinh,ct.soLuong,ct.donGia,
                     ct.loaiGTGT,CASE WHEN ct.loaiGTGT=N'KHONG_CHIU_THUE' THEN NULL ELSE ct.mucThueGTGT END,
                     ct.thanhTien,ROUND(ct.thanhTien*ct.mucThueGTGT/100,0),0,
                     ct.thanhTien+ROUND(ct.thanhTien*ct.mucThueGTGT/100,0),2

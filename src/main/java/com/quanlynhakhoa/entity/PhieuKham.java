@@ -13,7 +13,16 @@ public class PhieuKham {
     /** Các ô lâm sàng của màn khám, mỗi ô một cột. Quá độ dài thì báo lỗi, không cắt. */
     public record LamSang(String trieuChung, String thoiGian, String mucDoDau, String dauHieu, String chanDoan,
             String viTriRang, String kemTheo, java.time.LocalDate ngayTaiKham, java.time.LocalTime gioTaiKham,
-            String noiDungTaiKham, String maNVXacNhanTienSu, LocalDateTime ngayXacNhanTienSu) {
+            String noiDungTaiKham, String maNVXacNhanTienSu, LocalDateTime ngayXacNhanTienSu,
+            String dienTien, String chiDinhCanLamSang) {
+
+        /** Dạng cũ chưa có diễn tiến và chỉ định cận lâm sàng. */
+        public LamSang(String trieuChung, String thoiGian, String mucDoDau, String dauHieu, String chanDoan,
+                String viTriRang, String kemTheo, java.time.LocalDate ngayTaiKham, java.time.LocalTime gioTaiKham,
+                String noiDungTaiKham, String maNVXacNhanTienSu, LocalDateTime ngayXacNhanTienSu) {
+            this(trieuChung, thoiGian, mucDoDau, dauHieu, chanDoan, viTriRang, kemTheo, ngayTaiKham, gioTaiKham,
+                    noiDungTaiKham, maNVXacNhanTienSu, ngayXacNhanTienSu, null, null);
+        }
 
         public LamSang {
             trieuChung = DinhDang.toiDa(trieuChung, 500, "Triệu chứng");
@@ -24,16 +33,21 @@ public class PhieuKham {
             viTriRang = DinhDang.toiDa(viTriRang, 200, "Vị trí răng");
             kemTheo = DinhDang.toiDa(kemTheo, 500, "Ghi chú kèm theo");
             noiDungTaiKham = DinhDang.toiDa(noiDungTaiKham, 500, "Nội dung tái khám");
+            chiDinhCanLamSang = DinhDang.toiDa(chiDinhCanLamSang, 400, "Chỉ định cận lâm sàng");
         }
 
         /** Triệu chứng kèm thời gian, mức độ đau và dấu hiệu, để hiển thị một dòng. */
         public String moTaTrieuChung() {
-            return ghep(trieuChung, thoiGian, mucDoDau == null ? null : "đau " + mucDoDau.toLowerCase(), dauHieu);
+            String dau = mucDoDau == null ? null
+                    : mucDoDau.equalsIgnoreCase("Không đau") ? "không đau" : "đau " + mucDoDau.toLowerCase();
+            return ghep(trieuChung, thoiGian, dau,
+                    dienTien == null ? null : "diễn tiến " + dienTien.toLowerCase(), dauHieu);
         }
 
         /** Chẩn đoán kèm vị trí răng và ghi chú kèm theo, để hiển thị một dòng. */
         public String moTaChanDoan() {
-            return ghep(chanDoan, viTriRang, kemTheo);
+            return ghep(chanDoan, viTriRang, kemTheo,
+                    chiDinhCanLamSang == null || chiDinhCanLamSang.isBlank() ? null : "Chỉ định: " + chiDinhCanLamSang);
         }
 
         private static String ghep(String... phan) {
