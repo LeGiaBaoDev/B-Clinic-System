@@ -111,6 +111,8 @@ public class DlgDatLich extends JDialog {
     private final JButton btnHuy = new JButton("Đóng");
 
     private final Map<LocalDateTime, List<NhanVien>> nhaSiTheoKhung = new HashMap<>();
+    /** Tăng mỗi lần xóa khung, để kết quả tìm của lựa chọn cũ không hiện đè lên. */
+    private int lanXoaKhung;
     private final List<NhanVien> tatCaNhaSi = new ArrayList<>();
     private final Timer henGioTim = new Timer(300, e -> tuDongTim());
     private SwingWorker<List<KhachHang>, Void> workerBenhNhan;
@@ -478,6 +480,8 @@ public class DlgDatLich extends JDialog {
 
     private void addEvents() {
         btnLamMoi.addActionListener(e -> taiNhaSiVaDichVu());
+        // Khung giờ đã tìm thuộc ngày cũ: đổi ngày thì xóa để không đặt nhầm ngày.
+        dpNgay.addPropertyChangeListener("date", e -> xoaKhung());
         henGioTim.setRepeats(false);
         txtTimBenhNhan.getDocument().addDocumentListener(new DocumentListener() {
             @Override
@@ -690,6 +694,7 @@ public class DlgDatLich extends JDialog {
         String boQua = cheDo == CheDo.DOI_LICH ? lichCu.getMaLH() : null;
         datDangXuLy(true);
         xoaKhung();
+        int lan = lanXoaKhung;
         new SwingWorker<Object[], Void>() {
             @Override
             protected Object[] doInBackground() {
@@ -713,6 +718,9 @@ public class DlgDatLich extends JDialog {
             protected void done() {
                 try {
                     Object[] kq = get();
+                    if (lan != lanXoaKhung) {
+                        return; // đã đổi ngày, bệnh nhân hoặc nha sĩ trong lúc tìm: bỏ kết quả cũ
+                    }
                     Map<LocalDateTime, List<NhanVien>> theoKhung =
                             (Map<LocalDateTime, List<NhanVien>>) kq[0];
                     int huy = (Integer) kq[1];
@@ -764,6 +772,7 @@ public class DlgDatLich extends JDialog {
     }
 
     private void xoaKhung() {
+        lanXoaKhung++;
         modelKhung.clear();
         nhaSiTheoKhung.clear();
         lblKhung.setForeground(MUTED);
