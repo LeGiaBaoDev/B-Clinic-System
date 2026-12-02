@@ -34,13 +34,6 @@ public class TongQuanQuanLyDAO {
         return LocalDateTime.now(dongHo);
     }
 
-    private static final String TONG = """
-            WITH TienPhieu AS (
-                SELECT maPK,SUM(thanhTien+ROUND(thanhTien*mucThueGTGT/100,0)) AS tong
-                FROM ChiTietPhieuKham GROUP BY maPK
-            )
-            """;
-
     public record TongQuan(long lichHen, BigDecimal daThu, BigDecimal choThanhToan,
             long nhaSiDangKham) {
 
@@ -145,22 +138,20 @@ public class TongQuanQuanLyDAO {
             record HoaDonTong(long daTra, BigDecimal daThu, long chuaTra, BigDecimal conLai) {
 
             }
-            HoaDonTong invoices = JdbcHelper.one(c, TONG + """
+            HoaDonTong invoices = JdbcHelper.one(c, """
                     SELECT COALESCE(SUM(CASE WHEN hd.trangThai=1 THEN CAST(1 AS BIGINT) ELSE 0 END),0),
-                           COALESCE(SUM(CASE WHEN hd.trangThai=1 THEN tien.net ELSE 0 END),0),
+                           COALESCE(SUM(CASE WHEN hd.trangThai=1 THEN hd.tongThanhToan ELSE 0 END),0),
                            COALESCE(SUM(CASE WHEN hd.trangThai=0 THEN CAST(1 AS BIGINT) ELSE 0 END),0),
-                           COALESCE(SUM(CASE WHEN hd.trangThai=0 THEN tien.net ELSE 0 END),0)
-                    FROM HoaDon hd LEFT JOIN TienPhieu t ON t.maPK=hd.maPK
-                    CROSS APPLY(SELECT CASE WHEN COALESCE(t.tong,0)>hd.tongKhuyenMai
-                        THEN COALESCE(t.tong,0)-hd.tongKhuyenMai ELSE 0 END AS net) tien
+                           COALESCE(SUM(CASE WHEN hd.trangThai=0 THEN hd.tongThanhToan ELSE 0 END),0)
+                    FROM HoaDon hd
                     WHERE hd.ngayLap>=? AND hd.ngayLap<?
                     """, r -> new HoaDonTong(r.getLong(1), r.getBigDecimal(2),
                     r.getLong(3), r.getBigDecimal(4)),
                     ngay.atStartOfDay(), ngay.plusDays(1).atStartOfDay());
 
-            List<DoanhThuNgay> fourteen = JdbcHelper.query(c, TONG + """
-                    SELECT CAST(hd.ngayThanhToan AS DATE),SUM(CASE WHEN t.tong>hd.tongKhuyenMai THEN t.tong-hd.tongKhuyenMai ELSE 0 END)
-                    FROM HoaDon hd JOIN TienPhieu t ON t.maPK=hd.maPK
+            List<DoanhThuNgay> fourteen = JdbcHelper.query(c, """
+                    SELECT CAST(hd.ngayThanhToan AS DATE),SUM(hd.tongThanhToan)
+                    FROM HoaDon hd
                     WHERE hd.trangThai=1 AND hd.ngayThanhToan>=? AND hd.ngayThanhToan<?
                     GROUP BY CAST(hd.ngayThanhToan AS DATE) ORDER BY CAST(hd.ngayThanhToan AS DATE)
                     """, r -> new DoanhThuNgay(r.getObject(1, LocalDate.class), r.getBigDecimal(2)),

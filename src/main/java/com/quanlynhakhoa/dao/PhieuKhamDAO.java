@@ -8,6 +8,7 @@ import com.quanlynhakhoa.dao.support.PhanQuyen.Actor;
 import com.quanlynhakhoa.entity.*;
 import com.quanlynhakhoa.entity.enums.*;
 import com.quanlynhakhoa.exception.BusinessException;
+import com.quanlynhakhoa.config.QuyDinhLichHen;
 import java.sql.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -184,15 +185,26 @@ public class PhieuKhamDAO {
                 PhieuKham.LamSang ls = pk.getLamSang();
                 yeuCau(ls != null && ls.trieuChung() != null && ls.chanDoan() != null,
                         "Phải nhập triệu chứng và chẩn đoán trước khi hoàn tất.");
-                JdbcHelper.update(c, "UPDATE PhieuKham SET loiDan=?,trangThai='HOAN_TAT',ngayHoanTat=SYSDATETIME(),"
+                if (ls.ngayTaiKham() == null) {
+                    yeuCau(ls.gioTaiKham() == null && ls.noiDungTaiKham() == null,
+                            "Có giờ hoặc nội dung tái khám thì phải chọn ngày tái khám.");
+                } else {
+                    QuyDinhLichHen quyDinh = QuyDinhLichHen.macDinh();
+                    LocalDate homNay = LocalDate.now();
+                    yeuCau(!ls.ngayTaiKham().isBefore(homNay.plusDays(quyDinh.taiKhamMinNgay()))
+                            && !ls.ngayTaiKham().isAfter(homNay.plusDays(quyDinh.taiKhamMaxNgay())),
+                            "Ngày tái khám ngoài khoảng cho phép.");
+                }
+                yeuCau(JdbcHelper.update(c, "UPDATE PhieuKham SET loiDan=?,trangThai='HOAN_TAT',ngayHoanTat=SYSDATETIME(),"
                         + "trieuChung=?,thoiGianXuatHien=?,mucDoDau=?,dauHieuLamSang=?,chanDoan=?,viTriRang=?,"
                         + "ghiChuKemTheo=?,ngayTaiKham=?,gioTaiKham=?,noiDungTaiKham=?,"
-                        + "maNV_XacNhanTienSu=?,ngayXacNhanTienSu=?"
+                        + "maNV_XacNhanTienSu=?,ngayXacNhanTienSu=CASE WHEN ? IS NULL THEN NULL ELSE SYSDATETIME() END"
                         + " WHERE maPK=? AND trangThai='DANG_KHAM'",
                         pk.getLoiDan(), ls.trieuChung(), ls.thoiGian(), ls.mucDoDau(), ls.dauHieu(), ls.chanDoan(),
                         ls.viTriRang(), ls.kemTheo(), ls.ngayTaiKham(), ls.gioTaiKham(), ls.noiDungTaiKham(),
                         ls.maNVXacNhanTienSu() == null ? null : actor.maNV(),
-                        ls.maNVXacNhanTienSu() == null ? null : LocalDateTime.now(), stored.getMaPK());
+                        ls.maNVXacNhanTienSu() == null ? null : actor.maNV(), stored.getMaPK()) == 1,
+                        "Phiếu khám đã thay đổi, không thể hoàn tất.");
                 new HoaDonDAO().taoTuPhieuKham(c, stored.getMaPK());
                 if(stored.getLichHen()!=null) JdbcHelper.update(c,"UPDATE LichHen SET trangThai='HOAN_TAT' WHERE maLH=? AND trangThai='DA_DEN'",stored.getLichHen().getMaLH());
                 NhatKy.ghi(c, "HOAN_TAT_KHAM", stored.getMaPK());
@@ -245,6 +257,7 @@ public class PhieuKhamDAO {
     static PhieuKham loc(PhieuKham pk, VaiTro vaiTro) {
         if (pk != null && vaiTro == VaiTro.LETAN) {
             pk.setLoiDan(null);
+            pk.setLamSang(null); // chẩn đoán, triệu chứng và tiền sử là dữ liệu lâm sàng, lễ tân không xem
             if (pk.getHoSoBenhAn() != null) {
                 pk.getHoSoBenhAn().setTienSuBenh(null);
             }

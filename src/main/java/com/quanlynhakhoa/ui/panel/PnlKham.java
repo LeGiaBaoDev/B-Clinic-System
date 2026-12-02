@@ -1218,6 +1218,7 @@ public class PnlKham extends JPanel {
                 return;
             }
         }
+        // ô giờ tái khám có dạng "08:00–08:30": lấy 5 ký tự đầu làm giờ bắt đầu
         Object muc = cboMucDo.getSelectedItem();
         Object gio = cboGioTaiKham.getSelectedItem();
         LocalDate ngayTK = dpTaiKham.getDate() == null ? null
@@ -1229,7 +1230,7 @@ public class PnlKham extends JPanel {
                     muc == null ? null : muc.toString(), tcDauHieu.giaTri(), tcChanDoan.giaTri(), giaTriViTri(),
                     txtKemTheo.getText(), ngayTK,
                     ngayTK == null || gio == null || "—".equals(gio.toString()) ? null
-                            : java.time.LocalTime.parse(gio.toString()),
+                            : java.time.LocalTime.parse(gio.toString().substring(0, 5)),
                     txtNoiDungTaiKham.getText(),
                     chkXacNhan.isSelected() ? taiKhoan.getNhanVien().getMaNV() : null, null));
             for (DichVu dv : daChon) {

@@ -345,8 +345,7 @@ public class LichHenDAO {
 
     /**
      * R-LH-3: số lịch đã hủy của khách có NGÀY HẸN trong {@value #SO_NGAY_DEM_HUY} ngày tính lùi từ
-     * {@code ngay} (gồm cả ngày đó). Ví dụ ngày 05/12 xét từ 06/11 đến hết 05/12. Không tính lịch
-     * Không đến (R-LH-4). Muốn đổi cách đếm (vd theo ngày bấm hủy) chỉ cần sửa hàm này.
+     * {@code ngay} (gồm cả ngày đó). Ví dụ ngày 05/12 xét từ 06/11 đến hết 05/12. Muốn đổi cách đếm (vd theo ngày bấm hủy) chỉ cần sửa hàm này.
      */
     private int demHuy(Connection c, String maKH, LocalDate ngay) throws SQLException {
         return JdbcHelper.one(c, "SELECT COUNT(*) FROM LichHen WHERE maKH=?"
@@ -555,6 +554,7 @@ public class LichHenDAO {
         if (lh != null && vaiTro == VaiTro.LETAN && lh.getPhieuKhamNguon() != null) {
             PhieuKham nguon = lh.getPhieuKhamNguon();
             nguon.setLoiDan(null);
+            nguon.setLamSang(null);
             if (nguon.getHoSoBenhAn() != null) {
                 nguon.getHoSoBenhAn().setTienSuBenh(null);
             }

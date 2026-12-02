@@ -287,7 +287,7 @@ public class PnlTongQuanLeTan extends JPanel {
                 : tien(d.chuaThanhToan().stream().map(hd -> d.tong().getOrDefault(hd.getMaHD(),
                         BigDecimal.ZERO)).reduce(BigDecimal.ZERO, BigDecimal::add)));
         lblDoanhThu.setText(tien(d.doanhThu()));
-        lblDoanhThuSub.setText("Đã thu trong ngày");
+        lblDoanhThuSub.setText("Hóa đơn lập hôm nay, đã thanh toán");
         lblSapToi.setText(String.valueOf(d.sapToi().size()));
         lblSapToiSub.setText("Lịch hẹn 7 ngày tới");
 

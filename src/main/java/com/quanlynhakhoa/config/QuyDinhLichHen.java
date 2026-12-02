@@ -2,7 +2,10 @@ package com.quanlynhakhoa.config;
 
 import java.time.LocalTime;
 
-/** Giá trị mặc định phải tương thích trigger DB đang yêu cầu ít nhất 15 phút. */
+/**
+ * Quy định lịch hẹn viết cứng trong code (không đọc từ DB, theo quyết định của nhóm). Muốn đổi thì sửa
+ * {@link #macDinh()}. Khoảng cách tối thiểu phải tương thích trigger DB (ít nhất 15 phút).
+ */
 public record QuyDinhLichHen(int khoangCachPhut,int nguongHuy,int treToiDaPhut,
         LocalTime dauNgay,LocalTime hetKhungDau,LocalTime dauKhungCuoi,LocalTime cuoiNgay,
         int taiKhamMinNgay,int taiKhamMaxNgay) {

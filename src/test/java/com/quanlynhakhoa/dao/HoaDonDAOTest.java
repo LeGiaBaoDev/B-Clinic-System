@@ -160,6 +160,17 @@ class HoaDonDAOTest {
     }
 
     @Test
+    void voucherPhu100_chotDaThanhToanKhongTaoPhieuThu() throws SQLException {
+        taoVoucher("VC996", true, "100", "999999999");
+        BigDecimal thoi = dao.thanhToan(maHD, HoaDon.TIEN_MAT, BigDecimal.ZERO, "VC996");
+
+        assertEquals(0, BigDecimal.ZERO.compareTo(thoi));
+        assertEquals(1, dem("SELECT COUNT(*) FROM HoaDon WHERE maHD=? AND trangThai=1 AND tongThanhToan=0"
+                + " AND trangThaiThanhToan='DA_THANH_TOAN' AND hinhThucThanhToan IS NOT NULL", maHD));
+        assertEquals(0, dem("SELECT COUNT(*) FROM PhieuThu WHERE maHD=?", maHD));
+    }
+
+    @Test
     void voucher_apDungVaThanhToanTrongCungTransaction() throws SQLException {
         taoVoucher("VC999", true, "10", "50000");
         BigDecimal thoi = dao.thanhToan(maHD, HoaDon.TIEN_MAT, new BigDecimal("300000"), "VC999");

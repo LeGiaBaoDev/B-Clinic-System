@@ -741,9 +741,6 @@ public class PnlTongQuanQuanLy extends JPanel {
             } else if ("Đã hủy".equals(getText())) {
                 bg = new Color(0xFDEDEC);
                 fg = new Color(0xC94C48);
-            } else if ("Không đến".equals(getText())) {
-                bg = new Color(0xFFF4DD);
-                fg = new Color(0xB67B13);
             } else {
                 bg = new Color(0xF1F3F6);
                 fg = new Color(0x697B90);

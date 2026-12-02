@@ -20,6 +20,15 @@ public class PhieuThuDAO {
             PhanQuyen.quyen(c,VaiTro.QUANLY,VaiTro.LETAN);MaSinh.khoa(c,"BClinic:thu:"+maHD);
             KhuyenMaiHoaDon.apDung(c,maHD,cach,voucher);
             BigDecimal conNo=JdbcHelper.one(c,"SELECT conNo FROM HoaDon WITH(UPDLOCK,HOLDLOCK) WHERE maHD=?",r->r.getBigDecimal(1),maHD);
+            if(conNo!=null && conNo.signum()==0 && JdbcHelper.exists(c,
+                    "SELECT 1 FROM HoaDon WHERE maHD=? AND trangThai=0 AND tongThanhToan=0",maHD)) {
+                // Voucher phủ 100%: không có tiền để thu nên không tạo phiếu thu 0 đồng (CK_PT_Tien), chốt thẳng đã thanh toán.
+                var nguoiThu=PhanQuyen.quyen(c,VaiTro.QUANLY,VaiTro.LETAN);
+                JdbcHelper.update(c,"UPDATE HoaDon SET trangThai=1,trangThaiThanhToan=N'DA_THANH_TOAN',ngayThanhToan=?,"
+                        +"hinhThucThanhToan=?,maNV_ThuNgan=? WHERE maHD=? AND trangThai=0 AND tongThanhToan=0",
+                        LocalDateTime.now().withNano(0),hinhThuc,nguoiThu.maNV(),maHD); // cùng nguồn giờ với phiếu thu (CK_HD_ngayTT)
+                return khachDua==null?BigDecimal.ZERO:khachDua;
+            }
             if(conNo==null || conNo.signum()<=0) throw new BusinessException("Hóa đơn không tồn tại hoặc đã thanh toán.");
             if(khachDua==null || khachDua.compareTo(conNo)<0 || HoaDon.CHUYEN_KHOAN.equals(hinhThuc) && khachDua.compareTo(conNo)!=0)
                 throw new BusinessException("Số tiền khách đưa không phù hợp.");

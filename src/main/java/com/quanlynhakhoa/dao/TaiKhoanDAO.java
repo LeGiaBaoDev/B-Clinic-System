@@ -36,16 +36,50 @@ public class TaiKhoanDAO {
     public record ThongTinDatLai(String maTK, String email) {
     }
 
+    /** shortcut: đếm lần sai trong bộ nhớ của một máy trạm, mất khi tắt app; cần lưu DB nếu nhiều máy dùng chung. */
+    static final int SO_LAN_SAI_TOI_DA = 5;
+    static final long KHOA_PHUT = 5;
+    private record LanSai(int so, LocalDateTime moKhoaLuc) { }
+    private static final java.util.concurrent.ConcurrentHashMap<String, LanSai> LAN_SAI = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Xóa trạng thái đếm lần sai (dùng cho kiểm thử). */
+    static void xoaKhoaTam() {
+        LAN_SAI.clear();
+    }
+
+    private static void kiemTraKhoaTam(String khoa) {
+        LanSai l = LAN_SAI.get(khoa);
+        if (l != null && l.moKhoaLuc() != null) {
+            if (LocalDateTime.now().isBefore(l.moKhoaLuc())) {
+                long phut = Math.max(1, java.time.Duration.between(LocalDateTime.now(), l.moKhoaLuc()).toMinutes() + 1);
+                throw new BusinessException("Nhập sai quá nhiều lần. Vui lòng thử lại sau " + phut + " phút.");
+            }
+            LAN_SAI.remove(khoa);
+        }
+    }
+
+    private static void ghiNhanSai(String khoa) {
+        LAN_SAI.merge(khoa, new LanSai(1, null), (cu, moi) -> {
+            int so = cu.so() + 1;
+            return new LanSai(so, so >= SO_LAN_SAI_TOI_DA ? LocalDateTime.now().plusMinutes(KHOA_PHUT) : null);
+        });
+    }
+
     public TaiKhoan dangNhap(String tenDangNhap, String matKhauNhap) {
         yeuCau(tenDangNhap != null && !tenDangNhap.isBlank()
                 && matKhauNhap != null && !matKhauNhap.isBlank(),
                 "Vui lòng nhập tên đăng nhập và mật khẩu.");
+        String khoa = tenDangNhap.trim().toLowerCase(Locale.ROOT);
+        kiemTraKhoaTam(khoa);
         return JdbcHelper.transaction(c -> {
             String stored = JdbcHelper.one(c,
                     "SELECT matKhau FROM TaiKhoan WITH(UPDLOCK,HOLDLOCK) WHERE tenTK=?",
                     r -> r.getString(1), tenDangNhap.trim());
-            yeuCau(PasswordHasher.xacMinh(matKhauNhap, stored),
-                    "Tên đăng nhập hoặc mật khẩu chưa chính xác.");
+            if (!PasswordHasher.xacMinh(matKhauNhap, stored)) {
+                ghiNhanSai(khoa);
+                throw new BusinessException("Tên đăng nhập hoặc mật khẩu chưa chính xác.");
+            }
+            LAN_SAI.remove(khoa);
 
             TaiKhoan tk = JdbcHelper.one(c, SQL_SELECT + " WHERE tk.tenTK=?", this::mapRow,
                     tenDangNhap.trim());

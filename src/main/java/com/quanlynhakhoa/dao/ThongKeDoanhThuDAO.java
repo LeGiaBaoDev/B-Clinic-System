@@ -16,13 +16,6 @@ import java.util.*;
 
 public class ThongKeDoanhThuDAO {
 
-    private static final String TONG = """
-            WITH TienPhieu AS (
-                SELECT maPK,SUM(thanhTien+ROUND(thanhTien*mucThueGTGT/100,0)) AS tong
-                FROM ChiTietPhieuKham GROUP BY maPK
-            )
-            """;
-
     public record TheoNgay(LocalDate ngay, long soHoaDon, BigDecimal doanhThu,
             BigDecimal tienMat, BigDecimal chuyenKhoan) {
 
@@ -34,12 +27,11 @@ public class ThongKeDoanhThuDAO {
             Actor actor = PhanQuyen.quyen(c, VaiTro.QUANLY, VaiTro.LETAN);
             yeuCau(actor.vaiTro() == VaiTro.QUANLY || tu.equals(den),
                     "Lễ tân chỉ được xem doanh thu theo ngày.");
-            return JdbcHelper.query(c, TONG
-                    + "SELECT CAST(hd.ngayThanhToan AS DATE),COUNT_BIG(*),"
-                    + "SUM(t.tong-hd.tongKhuyenMai),"
-                    + "SUM(CASE WHEN hd.hinhThucThanhToan=? THEN t.tong-hd.tongKhuyenMai ELSE 0 END),"
-                    + "SUM(CASE WHEN hd.hinhThucThanhToan=? THEN t.tong-hd.tongKhuyenMai ELSE 0 END)"
-                    + " FROM HoaDon hd JOIN TienPhieu t ON t.maPK=hd.maPK"
+            return JdbcHelper.query(c, "SELECT CAST(hd.ngayThanhToan AS DATE),COUNT_BIG(*),"
+                    + "SUM(hd.tongThanhToan),"
+                    + "SUM(CASE WHEN hd.hinhThucThanhToan=? THEN hd.tongThanhToan ELSE 0 END),"
+                    + "SUM(CASE WHEN hd.hinhThucThanhToan=? THEN hd.tongThanhToan ELSE 0 END)"
+                    + " FROM HoaDon hd"
                     + " WHERE hd.trangThai=1 AND hd.ngayThanhToan>=? AND hd.ngayThanhToan<?"
                     + " GROUP BY CAST(hd.ngayThanhToan AS DATE)"
                     + " ORDER BY CAST(hd.ngayThanhToan AS DATE)",
@@ -102,32 +94,25 @@ public class ThongKeDoanhThuDAO {
     // Phía trên còn phần Tổng quan quản lý của Hiếu, sẽ được tách sang TongQuanQuanLyDAO; giữ nguyên để
     // khi tách không bị xung đột. Các record/hàm dưới đây không dùng record nào của phần Tổng quan.
     //
-    // Tiền của 1 hóa đơn (giống HoaDonDAO và quy tắc R-HD-1):
-    //   tiền hàng = Σ thành tiền các dòng chi tiết
-    //   thuế GTGT = Σ ROUND(thành tiền × mức thuế / 100, 0)        (làm tròn từng dòng như HoaDonDAO)
-    //   thực nhận = tiền hàng + thuế − tongKhuyenMai               (= số tiền khách trả)
+    // Tiền của 1 hóa đơn lấy từ các tổng đã chốt trên chính HoaDon (trigger đồng bộ từ ChiTietHoaDon, thuế
+    // tính SAU giảm giá theo V7), không tính lại từ ChiTietPhieuKham để không lệch khi giá phiếu đổi:
+    //   thực nhận = tongTienHang + tongThueGTGT − tongKhuyenMai = tongThanhToan (ràng buộc CK_HD_TongTien)
     // =====================================================================================================
 
     /**
      * CTE "HD": mỗi hóa đơn một dòng, kèm tiền hàng, thuế, giảm giá, thực nhận và tên khách.
-     * LEFT JOIN để hóa đơn chưa có dòng chi tiết vẫn có mặt (tiền = 0).
+     * Hóa đơn chưa có dòng chi tiết có các tổng bằng 0.
      */
     private static final String CTE_HOA_DON = """
-            WITH TienHD AS (
-                SELECT maPK, SUM(thanhTien) AS tienHang,
-                       SUM(ROUND(thanhTien * mucThueGTGT / 100, 0)) AS thue
-                FROM ChiTietPhieuKham GROUP BY maPK
-            ), HD AS (
+            WITH HD AS (
                 SELECT hd.maHD, hd.ngayLap, hd.ngayThanhToan, hd.trangThai,
                        hd.hinhThucThanhToan AS hinhThuc, kh.tenKH,
-                       COALESCE(t.tienHang, 0) AS tienHang, COALESCE(t.thue, 0) AS thue,
-                       hd.tongKhuyenMai AS giam,
-                       COALESCE(t.tienHang, 0) + COALESCE(t.thue, 0) - hd.tongKhuyenMai AS thucNhan
+                       hd.tongTienHang AS tienHang, hd.tongThueGTGT AS thue,
+                       hd.tongKhuyenMai AS giam, hd.tongThanhToan AS thucNhan
                 FROM HoaDon hd
                 JOIN PhieuKham pk ON pk.maPK = hd.maPK
                 JOIN HoSoBenhAn hs ON hs.maHSBA = pk.maHSBA
                 JOIN KhachHang kh ON kh.maKH = hs.maKH
-                LEFT JOIN TienHD t ON t.maPK = hd.maPK
             )
             """;
 
@@ -204,9 +189,17 @@ public class ThongKeDoanhThuDAO {
 
     /**
      * Doanh thu trong một ngày (trang của Lễ tân): mọi hóa đơn LẬP trong ngày, gồm cả chưa thanh toán
-     * ("doanh thu tạm tính" theo báo cáo). Các tổng được cộng từ danh sách để luôn khớp với bảng.
+     * ("doanh thu tạm tính" theo báo cáo). Tạm tính, đã thu và chưa thu cộng từ danh sách để khớp với bảng.
+     * Tiền mặt và chuyển khoản là tiền THỰC THU trong ngày theo phiếu thu (đối soát quầy cuối ngày), nên
+     * khác với "đã thu" khi hóa đơn lập hôm trước thu hôm nay hoặc thu nhiều lần; {@code null} thì cộng từ
+     * danh sách (dùng khi dựng dữ liệu mẫu).
      */
-    public record DoanhThuTrongNgay(LocalDate ngay, List<HoaDonTrongNgay> hoaDon) {
+    public record DoanhThuTrongNgay(LocalDate ngay, List<HoaDonTrongNgay> hoaDon,
+            BigDecimal thuTienMat, BigDecimal thuChuyenKhoan) {
+
+        public DoanhThuTrongNgay(LocalDate ngay, List<HoaDonTrongNgay> hoaDon) {
+            this(ngay, hoaDon, null, null);
+        }
 
         public DoanhThuTrongNgay {
             hoaDon = List.copyOf(hoaDon);
@@ -230,11 +223,13 @@ public class ThongKeDoanhThuDAO {
         }
 
         public BigDecimal tienMat() {
-            return cong(h -> h.daThanhToan() && HoaDon.TIEN_MAT.equals(h.hinhThuc()));
+            return thuTienMat != null ? thuTienMat
+                    : cong(h -> h.daThanhToan() && HoaDon.TIEN_MAT.equals(h.hinhThuc()));
         }
 
         public BigDecimal chuyenKhoan() {
-            return cong(h -> h.daThanhToan() && HoaDon.CHUYEN_KHOAN.equals(h.hinhThuc()));
+            return thuChuyenKhoan != null ? thuChuyenKhoan
+                    : cong(h -> h.daThanhToan() && HoaDon.CHUYEN_KHOAN.equals(h.hinhThuc()));
         }
 
         private BigDecimal cong(java.util.function.Predicate<HoaDonTrongNgay> dieuKien) {
@@ -260,7 +255,18 @@ public class ThongKeDoanhThuDAO {
                     r -> new HoaDonTrongNgay(r.getString(1), r.getObject(2, LocalDateTime.class), r.getString(3),
                             r.getBoolean(4), r.getBoolean(4) ? r.getString(5) : null, r.getBigDecimal(6)),
                     ngay.atStartOfDay(), ngay.plusDays(1).atStartOfDay());
-            return new DoanhThuTrongNgay(ngay, ds);
+            BigDecimal[] thu = {BigDecimal.ZERO, BigDecimal.ZERO};
+            JdbcHelper.query(c, "SELECT hinhThucThanhToan, SUM(soTienThu) FROM PhieuThu"
+                    + " WHERE ngayThu >= ? AND ngayThu < ? GROUP BY hinhThucThanhToan",
+                    r -> {
+                        if (HoaDon.TIEN_MAT.equals(r.getString(1))) {
+                            thu[0] = r.getBigDecimal(2);
+                        } else if (HoaDon.CHUYEN_KHOAN.equals(r.getString(1))) {
+                            thu[1] = r.getBigDecimal(2);
+                        }
+                        return null;
+                    }, ngay.atStartOfDay(), ngay.plusDays(1).atStartOfDay());
+            return new DoanhThuTrongNgay(ngay, ds, thu[0], thu[1]);
         });
     }
 

@@ -702,7 +702,10 @@ public class DlgDatLich extends JDialog {
                 }
                 int huy = lichHenDAO.demSoLanHuyGanDay(kh.getMaKH(), ngay);
                 Map<String, Long> dem = new HashMap<>();
-                for (LichHen l : lichHenDAO.timKiem(ngay, ngay, TrangThaiLichHen.DA_DAT)) {
+                for (LichHen l : lichHenDAO.timKiem(ngay, ngay, null)) { // mọi lịch chưa hủy, khớp cách đếm của DAO
+                    if (l.getTrangThai() == TrangThaiLichHen.DA_HUY) {
+                        continue;
+                    }
                     dem.merge(l.getNhaSi().getMaNV(), 1L, Long::sum);
                 }
                 return new Object[] {theoKhung, huy, dem};
@@ -732,8 +735,9 @@ public class DlgDatLich extends JDialog {
                         lstKhung.setSelectedIndex(0);
                         capNhatNhaSiTheoKhung();
                     }
-                    lblCanhBao.setText(huy >= 3
-                            ? "Bệnh nhân đã hủy " + huy + " lần trong tháng: chỉ có khung đầu/cuối ngày."
+                    lblCanhBao.setText(huy >= lichHenDAO.quyDinh().nguongHuy()
+                            ? "Bệnh nhân đã hủy " + huy + " lần trong " + LichHenDAO.SO_NGAY_DEM_HUY
+                            + " ngày: chỉ có khung đầu/cuối ngày."
                             : " ");
                 } catch (Exception e) {
                     HopThoaiLoi.hien(DlgDatLich.this, e, "Không thể tìm khung giờ trống.");
