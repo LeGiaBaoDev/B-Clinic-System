@@ -1,17 +1,15 @@
 package com.quanlynhakhoa.ui.panel;
 
-import com.quanlynhakhoa.dao.NhanVienDAO;
-import com.quanlynhakhoa.dao.TaiKhoanDAO;
-import com.quanlynhakhoa.entity.NhanVien;
-import com.quanlynhakhoa.entity.TaiKhoan;
-import com.quanlynhakhoa.entity.enums.VaiTro;
-import com.quanlynhakhoa.exception.BusinessException;
-import com.quanlynhakhoa.ui.component.SurfacePanel;
-import static com.quanlynhakhoa.ui.component.UiConstants.*;
-import com.quanlynhakhoa.ui.dialog.DlgCapNhatNhanVien;
-import com.quanlynhakhoa.ui.dialog.DlgThemNhanVien;
-import com.quanlynhakhoa.util.SessionManager;
-import java.awt.*;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Cursor;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.GridLayout;
+import java.awt.RenderingHints;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -23,12 +21,52 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import javax.swing.*;
+
+import javax.swing.AbstractAction;
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.JTextField;
+import javax.swing.KeyStroke;
+import javax.swing.ListSelectionModel;
+import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableRowSorter;
 
+import com.quanlynhakhoa.dao.NhanVienDAO;
+import com.quanlynhakhoa.dao.TaiKhoanDAO;
+import com.quanlynhakhoa.entity.NhanVien;
+import com.quanlynhakhoa.entity.TaiKhoan;
+import com.quanlynhakhoa.entity.enums.VaiTro;
+import com.quanlynhakhoa.exception.BusinessException;
+import com.quanlynhakhoa.ui.component.SurfacePanel;
+import static com.quanlynhakhoa.ui.component.UiConstants.BACKGROUND;
+import static com.quanlynhakhoa.ui.component.UiConstants.BORDER;
+import static com.quanlynhakhoa.ui.component.UiConstants.GREEN;
+import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
+import static com.quanlynhakhoa.ui.component.UiConstants.SURFACE;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEAL;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEAL_LIGHT;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEXT;
+import static com.quanlynhakhoa.ui.component.UiConstants.bold;
+import static com.quanlynhakhoa.ui.component.UiConstants.font;
+import com.quanlynhakhoa.ui.dialog.DlgCapNhatNhanVien;
+import com.quanlynhakhoa.ui.dialog.DlgThemNhanVien;
+import com.quanlynhakhoa.util.SessionManager;
+
+/**
+ * Trang quản lý nhân viên: tra cứu, xem chi tiết, thêm và sửa.
+ */
 public class PnlNhanVien extends JPanel {
 
     private static final Logger LOG = Logger.getLogger(PnlNhanVien.class.getName());
@@ -40,6 +78,7 @@ public class PnlNhanVien extends JPanel {
     private final JButton btnThem = new JButton("Thêm nhân viên");
     private final JButton btnCapNhat = new JButton("Cập nhật / Khóa");
     private boolean dangTai;
+    private final JPanel pnlThem = new JPanel(new BorderLayout());
     private final SurfacePanel pnlChiTiet = new SurfacePanel(new BorderLayout(0, 12));
     private final JLabel lblKetQua = new JLabel("Chưa tải danh sách nhân viên.");
     private final JLabel lblChiTiet = new JLabel("Chọn một nhân viên để xem thông tin chi tiết.");
@@ -77,14 +116,23 @@ public class PnlNhanVien extends JPanel {
     private Map<String, TaiKhoan> taiKhoanTheoNhanVien = Map.of();
     private SwingWorker<DuLieu, Void> worker;
 
+    /**
+     * Dữ liệu một lần tải: nhân viên và tài khoản.
+     */
     private record DuLieu(List<NhanVien> nhanVien, List<TaiKhoan> taiKhoan) {
 
     }
 
+    /**
+     * Dựng trang nhân viên với DAO thật.
+     */
     public PnlNhanVien() {
         this(new NhanVienDAO()::timKiem, new TaiKhoanDAO()::layTatCa);
     }
 
+    /**
+     * Dựng trang nhân viên với nguồn dữ liệu cho trước.
+     */
     PnlNhanVien(Function<String, List<NhanVien>> timNhanVien, Supplier<List<TaiKhoan>> layTaiKhoan) {
         super(new BorderLayout(0, 16));
         this.timNhanVien = java.util.Objects.requireNonNull(timNhanVien);
@@ -95,6 +143,10 @@ public class PnlNhanVien extends JPanel {
         add(taoThanhTimKiem(), BorderLayout.NORTH);
         add(taoDanhSach(), BorderLayout.CENTER);
         add(taoTheChiTiet(), BorderLayout.SOUTH);
+        pnlThem.setVisible(false);
+        pnlThem.setPreferredSize(new Dimension(560, 0));
+        pnlThem.setBorder(BorderFactory.createLineBorder(BORDER));
+        add(pnlThem, BorderLayout.EAST);
 
         btnTimKiem.addActionListener(e -> lamMoiDuLieu());
         btnThem.addActionListener(e -> moThemNhanVien());
@@ -130,6 +182,9 @@ public class PnlNhanVien extends JPanel {
         });
     }
 
+    /**
+     * Dựng thẻ chi tiết nhân viên đang chọn.
+     */
     private JPanel taoTheChiTiet() {
         SurfacePanel card = pnlChiTiet;
         card.setName("khungChiTietNhanVien");
@@ -208,6 +263,9 @@ public class PnlNhanVien extends JPanel {
         return card;
     }
 
+    /**
+     * Tạo khối nhãn và giá trị.
+     */
     private static JPanel khoi(String nhan, JLabel giaTri) {
         JPanel p = new JPanel();
         p.setOpaque(false);
@@ -225,6 +283,9 @@ public class PnlNhanVien extends JPanel {
         return p;
     }
 
+    /**
+     * Tạo dòng phụ gồm nhãn và giá trị.
+     */
     private static JPanel dongPhu(String nhan, JLabel giaTri) {
         JPanel p = new JPanel(new BorderLayout(8, 0));
         p.setOpaque(false);
@@ -240,6 +301,9 @@ public class PnlNhanVien extends JPanel {
         return p;
     }
 
+    /**
+     * Dựng thanh tìm kiếm và nút thêm, sửa.
+     */
     private JPanel taoThanhTimKiem() {
         JPanel header = new JPanel(new BorderLayout(0, 14));
         header.setOpaque(false);
@@ -259,14 +323,13 @@ public class PnlNhanVien extends JPanel {
         buttons.setOpaque(false);
         for (JButton button : new JButton[]{btnTimKiem, btnLamMoi, btnThem}) {
             button.setFont(bold(12));
-            button.setPreferredSize(new Dimension(110, 40));
+            button.setPreferredSize(new Dimension(145, 40));
             buttons.add(button);
         }
         btnTimKiem.setBackground(TEAL);
         btnTimKiem.setForeground(Color.WHITE);
         btnLamMoi.setName("lamMoiNhanVien");
         btnThem.setName("themNhanVien");
-        btnThem.setPreferredSize(new Dimension(145, 40));
         btnThem.setBackground(TEAL);
         btnThem.setForeground(Color.WHITE);
         btnLamMoi.setToolTipText("Tải lại kết quả theo từ khóa hiện tại (F5).");
@@ -275,6 +338,9 @@ public class PnlNhanVien extends JPanel {
         return header;
     }
 
+    /**
+     * Dựng bảng danh sách nhân viên.
+     */
     private JPanel taoDanhSach() {
         SurfacePanel card = new SurfacePanel(new BorderLayout(0, 12));
         card.setBorder(new EmptyBorder(16, 16, 16, 16));
@@ -338,8 +404,7 @@ public class PnlNhanVien extends JPanel {
     }
 
     /**
-     * Tải lại theo từ khóa; DAO kiểm tra quyền Quản lý từ DB trước khi trả dữ
-     * liệu.
+     * Tải lại theo từ khóa; DAO kiểm tra quyền Quản lý.
      */
     public void lamMoiDuLieu() {
         if (!SwingUtilities.isEventDispatchThread()) {
@@ -359,8 +424,16 @@ public class PnlNhanVien extends JPanel {
         }
         if (worker != null) {
             worker.cancel(true);
+            worker = null;
         }
         String tuKhoa = txtTimKiem.getText().trim();
+        if (tuKhoa.isEmpty()) { // chỉ hiện danh sách khi có từ khóa tra cứu
+            xoaKetQua();
+            lblKetQua.setForeground(MUTED);
+            lblKetQua.setText("Nhập mã, họ tên hoặc số điện thoại rồi bấm Tìm kiếm để xem nhân viên.");
+            datDangTai(false);
+            return;
+        }
         datDangTai(true);
         lblKetQua.setForeground(MUTED);
         lblKetQua.setText("Đang tải danh sách nhân viên...");
@@ -414,6 +487,9 @@ public class PnlNhanVien extends JPanel {
         worker.execute();
     }
 
+    /**
+     * Bật hoặc tắt trạng thái đang tải.
+     */
     private void datDangTai(boolean dangTai) {
         this.dangTai = dangTai;
         btnTimKiem.setEnabled(!dangTai);
@@ -423,6 +499,9 @@ public class PnlNhanVien extends JPanel {
         capNhatNutSua();
     }
 
+    /**
+     * Bật hoặc tắt nút sửa theo dòng đang chọn.
+     */
     private void capNhatNutSua() {
         TaiKhoan actor = SessionManager.getInstance().getCurrentUser();
         int row = tblNhanVien.getSelectedRow();
@@ -431,6 +510,9 @@ public class PnlNhanVien extends JPanel {
                         nhanVien.get(tblNhanVien.convertRowIndexToModel(row)).getMaNV()));
     }
 
+    /**
+     * Mở form sửa nhân viên đang chọn.
+     */
     private void moCapNhatNhanVien() {
         TaiKhoan actor = SessionManager.getInstance().getCurrentUser();
         if (actor == null || actor.getVaiTro() != VaiTro.QUANLY) {
@@ -454,20 +536,46 @@ public class PnlNhanVien extends JPanel {
         }).setVisible(true);
     }
 
+    /**
+     * Mở form thêm nhân viên mới.
+     */
     private void moThemNhanVien() {
         TaiKhoan actor = SessionManager.getInstance().getCurrentUser();
         if (actor == null || actor.getVaiTro() != VaiTro.QUANLY) {
             lblKetQua.setText("Chỉ Quản lý được tạo nhân viên và tài khoản.");
             return;
         }
-        new DlgThemNhanVien(SwingUtilities.getWindowAncestor(this), nv -> {
+        if (pnlThem.isVisible()) {
+            return;
+        }
+        pnlThem.removeAll();
+        pnlThem.add(DlgThemNhanVien.taoForm(nv -> {
+            dongPanelThem();
             txtTimKiem.setText(nv.getMaNV());
             lamMoiDuLieu();
             JOptionPane.showMessageDialog(this, "Đã tạo nhân viên " + nv.getMaNV() + " và tài khoản.",
                     "Thành công", JOptionPane.INFORMATION_MESSAGE);
-        }).setVisible(true);
+        }, this::dongPanelThem), BorderLayout.CENTER);
+        pnlThem.setVisible(true);
+        btnThem.setEnabled(false);
+        revalidate();
+        repaint();
     }
 
+    /**
+     * Đóng form thêm nhân viên.
+     */
+    private void dongPanelThem() {
+        pnlThem.setVisible(false);
+        pnlThem.removeAll();
+        btnThem.setEnabled(true);
+        revalidate();
+        repaint();
+    }
+
+    /**
+     * Xóa kết quả và thông tin chi tiết đang hiện.
+     */
     private void xoaKetQua() {
         pnlChiTiet.setVisible(false);
         tblNhanVien.clearSelection();
@@ -486,6 +594,9 @@ public class PnlNhanVien extends JPanel {
         lblTrangThai.set("", MUTED, new Color(0xF0F2F5));
     }
 
+    /**
+     * Hiện chi tiết nhân viên đang chọn.
+     */
     private void hienChiTiet() {
         int viewRow = tblNhanVien.getSelectedRow();
         pnlChiTiet.setVisible(viewRow >= 0);
@@ -515,18 +626,30 @@ public class PnlNhanVien extends JPanel {
         }
     }
 
+    /**
+     * Che bớt số điện thoại.
+     */
     private static String cheSdt(String sdt) {
         return sdt == null || sdt.length() < 4 ? "—" : "******" + sdt.substring(sdt.length() - 4);
     }
 
+    /**
+     * Thoát ký tự đặc biệt để đưa vào HTML.
+     */
     private static String html(String text) {
         return text == null ? "—" : text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
+    /**
+     * Đổi trạng thái tài khoản sang chữ hiển thị.
+     */
     private static String trangThai(TaiKhoan tk) {
         return tk == null ? "Chưa có tài khoản" : tk.isTrangThai() ? "Hoạt động" : "Đã khóa";
     }
 
+    /**
+     * Lấy chữ viết tắt từ họ tên.
+     */
     private static String vietTat(String ten) {
         String[] phan = ten == null ? new String[0] : ten.trim().split("\\s+");
         if (phan.length == 0) {
@@ -539,6 +662,9 @@ public class PnlNhanVien extends JPanel {
                 .toUpperCase(java.util.Locale.ROOT);
     }
 
+    /**
+     * Nhãn bo góc hiện trạng thái tài khoản.
+     */
     private static final class TrangThaiPill extends JLabel {
 
         private Color nen = new Color(0xF0F2F5);
@@ -549,6 +675,9 @@ public class PnlNhanVien extends JPanel {
             setBorder(new EmptyBorder(4, 10, 4, 10));
         }
 
+        /**
+         * Đặt chữ và màu cho nhãn.
+         */
         void set(String text, Color chu, Color nen) {
             setText(text);
             setForeground(chu);
@@ -567,6 +696,9 @@ public class PnlNhanVien extends JPanel {
         }
     }
 
+    /**
+     * Đổi vai trò sang chữ hiển thị.
+     */
     private static String tenVaiTro(VaiTro vaiTro) {
         return switch (vaiTro) {
             case QUANLY ->

@@ -6,10 +6,16 @@ package com.quanlynhakhoa.exception;
  */
 public class DataAccessException extends RuntimeException {
 
+    /**
+     * Tạo lỗi truy cập dữ liệu với thông báo.
+     */
     public DataAccessException(String message) {
         super(message);
     }
 
+    /**
+     * Tạo lỗi truy cập dữ liệu kèm nguyên nhân.
+     */
     public DataAccessException(String message, Throwable cause) {
         super(message, cause);
     }

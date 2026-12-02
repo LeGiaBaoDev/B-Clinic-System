@@ -160,6 +160,17 @@ class HoaDonDAOTest {
     }
 
     @Test
+    void voucherPhu100_chotDaThanhToanKhongTaoPhieuThu() throws SQLException {
+        taoVoucher("VC996", true, "100", "999999999");
+        BigDecimal thoi = dao.thanhToan(maHD, HoaDon.TIEN_MAT, BigDecimal.ZERO, "VC996");
+
+        assertEquals(0, BigDecimal.ZERO.compareTo(thoi));
+        assertEquals(1, dem("SELECT COUNT(*) FROM HoaDon WHERE maHD=? AND trangThai=1 AND tongThanhToan=0"
+                + " AND trangThaiThanhToan='DA_THANH_TOAN' AND hinhThucThanhToan IS NOT NULL", maHD));
+        assertEquals(0, dem("SELECT COUNT(*) FROM PhieuThu WHERE maHD=?", maHD));
+    }
+
+    @Test
     void voucher_apDungVaThanhToanTrongCungTransaction() throws SQLException {
         taoVoucher("VC999", true, "10", "50000");
         BigDecimal thoi = dao.thanhToan(maHD, HoaDon.TIEN_MAT, new BigDecimal("300000"), "VC999");
@@ -396,6 +407,24 @@ class HoaDonDAOTest {
                 return r.getBigDecimal(1);
             }
         }
+    }
+
+    @Test
+    void layTrang_phanTrangODb_tuKhoaVaTongTinhTrenMoiTrang() {
+        LocalDate hom = LocalDate.now();
+        var theoMa = dao.layTrang(hom.minusDays(1), hom, null, maHD, 0, 8);
+        assertEquals(1, theoMa.tongSo());
+        assertEquals(1, theoMa.soTrang());
+        assertEquals(maHD, theoMa.dong().getFirst().hoaDon().getMaHD());
+        assertEquals(dao.tinhTongTien(maHD), theoMa.tongTien());
+
+        var moi = dao.layTrang(hom.minusDays(1), hom, null, "", 0, 1);
+        assertEquals(1, moi.dong().size(), "Mỗi trang đúng kích thước");
+        assertEquals(moi.tongSo(), moi.soTrang(), "Kích thước 1: số trang = tổng số hóa đơn");
+        var vuot = dao.layTrang(hom.minusDays(1), hom, null, "", 9999, 1);
+        assertEquals(moi.soTrang() - 1, vuot.trang(), "Trang vượt cuối lùi về trang cuối");
+        assertEquals(1, vuot.dong().size());
+        assertTrue(dao.layTrang(hom.minusDays(1), hom, null, "KHONGCOAI%_[", 0, 8).dong().isEmpty());
     }
 
     private static int dem(String sql, String ma) throws SQLException {

@@ -31,7 +31,10 @@ class PnlDichVuTest {
     private final LoaiDichVu thamMy = new LoaiDichVu("LDV03", LoaiDichVu.THAM_MY, MucThue.THUE_10);
     private final DichVu caoVoi = new DichVu("DV001", "Cạo vôi răng", BigDecimal.valueOf(300_000), 30, null, true, dieuTri);
     private final DichVu niengRang = new DichVu("DV002", "Niềng răng <mắc cài>", BigDecimal.valueOf(25_000_000), 60,
-            "Buổi 1 khám\nBuổi 2 gắn mắc cài sau 7 ngày", false, thamMy);
+            null, false, thamMy);
+    {
+        niengRang.setNhieuBuoi(true);
+    }
 
     @AfterEach
     void donDep() throws Exception {
@@ -179,9 +182,10 @@ class PnlDichVuTest {
             assertTrue(khung.isVisible());
             String chiTiet = ((JLabel) tim("chiTietDichVu")).getText();
             assertTrue(chiTiet.contains("Niềng răng &lt;mắc cài&gt;"), "Escape HTML");
-            assertTrue(chiTiet.contains("Lộ trình điều trị:<br>Buổi 1 khám<br>Buổi 2"), "Xuống dòng từng buổi");
+            assertTrue(chiTiet.contains("Điều trị nhiều buổi"));
+            assertEquals("Nhiều buổi", PnlDichVu.hinhThuc(niengRang));
             bang().setRowSelectionInterval(0, 0);
-            assertTrue(((JLabel) tim("chiTietDichVu")).getText().contains("Lộ trình điều trị: Không có"));
+            assertTrue(((JLabel) tim("chiTietDichVu")).getText().contains("Thực hiện trong một buổi"));
             bang().clearSelection();
             assertFalse(khung.isVisible());
         });
@@ -303,7 +307,7 @@ class PnlDichVuTest {
         dbGia.add(new DichVu(caoVoi));
         dbGia.add(new DichVu(niengRang));
         SwingUtilities.invokeAndWait(() -> panel = new PnlDichVu((k, t, m) -> List.copyOf(dbGia), dv -> true,
-                List::of, ma -> doiTrangThaiGia(ma, false, daNgung), ma -> doiTrangThaiGia(ma, true, daMoLai)) {
+                ma -> doiTrangThaiGia(ma, false, daNgung), ma -> doiTrangThaiGia(ma, true, daMoLai)) {
             @Override
             boolean xacNhan(String tieuDe, String noiDung, String nutDongY) {
                 return traLoiXacNhan;

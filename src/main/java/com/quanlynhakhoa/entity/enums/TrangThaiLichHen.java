@@ -1,5 +1,8 @@
 package com.quanlynhakhoa.entity.enums;
 
+/**
+ * Trạng thái của lịch hẹn.
+ */
 public enum TrangThaiLichHen {
     DA_DAT,
     DA_DEN,

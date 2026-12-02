@@ -1,19 +1,48 @@
 package com.quanlynhakhoa.ui.dialog;
 
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
+import java.awt.Window;
+import java.util.Arrays;
+import java.util.concurrent.ExecutionException;
+
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JCheckBox;
+import javax.swing.JDialog;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JPasswordField;
+import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
+import javax.swing.border.EmptyBorder;
+
 import com.quanlynhakhoa.dao.TaiKhoanDAO;
 import com.quanlynhakhoa.exception.BusinessException;
 import com.quanlynhakhoa.exception.DataAccessException;
+import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
+import static com.quanlynhakhoa.ui.component.UiConstants.SURFACE;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEAL;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEXT;
+import static com.quanlynhakhoa.ui.component.UiConstants.bold;
+import static com.quanlynhakhoa.ui.component.UiConstants.font;
 import com.quanlynhakhoa.util.KiemTraXacThuc;
-import static com.quanlynhakhoa.ui.component.UiConstants.*;
-import java.awt.*;
-import java.util.Arrays;
-import java.util.concurrent.ExecutionException;
-import javax.swing.*;
-import javax.swing.border.EmptyBorder;
 
-/** Bước 3 quên mật khẩu: đặt mật khẩu mới sau khi OTP đã được xác thực. */
+/**
+ * Bước 3 quên mật khẩu: đặt mật khẩu mới sau khi OTP đã được xác thực.
+ */
 public class DlgDatMatKhauMoi extends JDialog {
 
+    /**
+     * Tạo hộp thoại đặt mật khẩu mới.
+     */
     public DlgDatMatKhauMoi(Window owner, String maTK, String otp) {
         super(owner, "Đặt mật khẩu mới", ModalityType.APPLICATION_MODAL);
         setName("datMatKhauMoi");
@@ -26,7 +55,11 @@ public class DlgDatMatKhauMoi extends JDialog {
         setLocationRelativeTo(owner);
     }
 
+    /**
+     * Form đặt mật khẩu mới.
+     */
     static final class NoiDung extends JPanel {
+
         private final String maTK;
         private final String otp;
         private final JPasswordField txtMoi = new JPasswordField();
@@ -36,6 +69,9 @@ public class DlgDatMatKhauMoi extends JDialog {
         private final JButton btnHuy = new JButton("Hủy");
         private boolean dangLuu;
 
+        /**
+         * Tạo form đặt mật khẩu mới.
+         */
         NoiDung(String maTK, String otp) {
             super(new BorderLayout(0, 16));
             this.maTK = maTK;
@@ -112,6 +148,9 @@ public class DlgDatMatKhauMoi extends JDialog {
             txtXacNhan.addActionListener(e -> luu());
         }
 
+        /**
+         * Thêm một ô nhập mật khẩu vào form.
+         */
         private void themTruong(JPanel fields, GridBagConstraints c, String ten,
                 JPasswordField input, String name) {
             c.gridy++;
@@ -126,6 +165,9 @@ public class DlgDatMatKhauMoi extends JDialog {
             fields.add(input, c);
         }
 
+        /**
+         * Kiểm tra và lưu mật khẩu mới.
+         */
         private void luu() {
             if (dangLuu) {
                 return;
@@ -169,7 +211,7 @@ public class DlgDatMatKhauMoi extends JDialog {
                         lblThongBao.setForeground(new Color(0xC94C48));
                         lblThongBao.setText(cause instanceof BusinessException
                                 || cause instanceof DataAccessException
-                                ? cause.getMessage() : "Không đổi được mật khẩu. Vui lòng thử lại.");
+                                        ? cause.getMessage() : "Không đổi được mật khẩu. Vui lòng thử lại.");
                     } catch (InterruptedException ex) {
                         Thread.currentThread().interrupt();
                         dangLuu(false);
@@ -178,6 +220,9 @@ public class DlgDatMatKhauMoi extends JDialog {
             }.execute();
         }
 
+        /**
+         * Khóa hoặc mở form khi đang lưu.
+         */
         private void dangLuu(boolean value) {
             dangLuu = value;
             txtMoi.setEnabled(!value);

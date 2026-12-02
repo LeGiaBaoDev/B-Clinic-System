@@ -1,22 +1,5 @@
 package com.quanlynhakhoa.ui.panel;
 
-import static com.quanlynhakhoa.ui.component.UiConstants.BORDER;
-import static com.quanlynhakhoa.ui.component.UiConstants.GREEN;
-import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
-import static com.quanlynhakhoa.ui.component.UiConstants.SURFACE;
-import static com.quanlynhakhoa.ui.component.UiConstants.TEAL;
-import static com.quanlynhakhoa.ui.component.UiConstants.TEXT;
-import static com.quanlynhakhoa.ui.component.UiConstants.bold;
-import static com.quanlynhakhoa.ui.component.UiConstants.font;
-
-import com.quanlynhakhoa.dao.NhanVienDAO;
-import com.quanlynhakhoa.dao.ThongKeLichHenDAO;
-import com.quanlynhakhoa.dao.ThongKeLichHenDAO.TongHop;
-import com.quanlynhakhoa.entity.NhanVien;
-import com.quanlynhakhoa.exception.BusinessException;
-import com.quanlynhakhoa.ui.component.LineIcon;
-import com.quanlynhakhoa.ui.component.SurfacePanel;
-import com.quanlynhakhoa.ui.panel.PnlBaoCao.KhoangNgay;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -29,6 +12,7 @@ import java.util.Objects;
 import java.util.concurrent.ExecutionException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.Icon;
@@ -37,27 +21,50 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingWorker;
 import javax.swing.border.EmptyBorder;
+
 import org.jfree.chart.ChartFactory;
 import org.jfree.chart.ChartPanel;
 import org.jfree.chart.JFreeChart;
 import org.jfree.chart.plot.PiePlot;
 import org.jfree.data.general.DefaultPieDataset;
 
+import com.quanlynhakhoa.dao.NhanVienDAO;
+import com.quanlynhakhoa.dao.ThongKeLichHenDAO;
+import com.quanlynhakhoa.dao.ThongKeLichHenDAO.TongHop;
+import com.quanlynhakhoa.entity.NhanVien;
+import com.quanlynhakhoa.exception.BusinessException;
+import com.quanlynhakhoa.ui.component.LineIcon;
+import com.quanlynhakhoa.ui.component.SurfacePanel;
+import static com.quanlynhakhoa.ui.component.UiConstants.GREEN;
+import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
+import static com.quanlynhakhoa.ui.component.UiConstants.SURFACE;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEAL;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEXT;
+import static com.quanlynhakhoa.ui.component.UiConstants.bold;
+import static com.quanlynhakhoa.ui.component.UiConstants.font;
+import com.quanlynhakhoa.ui.panel.PnlBaoCao.KhoangNgay;
+
 /**
- * UC029 – phần "lịch hẹn" của trang Báo cáo hoạt động (Quản lý): ba thẻ gắn vào các ô
- * {@code oLichHoanTat}, {@code oHuyKhongDen}, {@code oKetQuaLichHen} của {@link PnlBaoCao}.
+ * UC029 – phần "lịch hẹn" của trang Báo cáo hoạt động (Quản lý): ba thẻ gắn vào
+ * các ô {@code oLichHoanTat}, {@code oHuyKhongDen}, {@code oKetQuaLichHen} của
+ * {@link PnlBaoCao}.
  *
  * <ul>
- *   <li>{@link #theHoanTat}: số lịch hoàn tất, tỷ lệ chuyển đổi (hoàn tất / tổng) và so với kỳ trước.</li>
- *   <li>{@link #theHuyKhongDen}: số lịch đã hủy + không đến, chi tiết từng loại và so với kỳ trước.</li>
- *   <li>{@link #theKetQua}: biểu đồ tròn phân bố trạng thái (JFreeChart), chú thích số lượng và tỷ lệ;
- *       có ô lọc theo nha sĩ.</li>
+ * <li>{@link #theHoanTat}: số lịch hoàn tất, tỷ lệ chuyển đổi (hoàn tất / tổng)
+ * và so với kỳ trước.</li>
+ * <li>{@link #theHuyKhongDen}: số lịch đã hủy + không đến, chi tiết từng loại
+ * và so với kỳ trước.</li>
+ * <li>{@link #theKetQua}: biểu đồ tròn phân bố trạng thái (JFreeChart), chú
+ * thích số lượng và tỷ lệ; có ô lọc theo nha sĩ.</li>
  * </ul>
- * Trang Báo cáo gọi {@link #taiDuLieu} mỗi khi đổi kỳ. Chỉ đọc, không thay đổi dữ liệu.
+ * Trang Báo cáo gọi {@link #taiDuLieu} mỗi khi đổi kỳ. Chỉ đọc, không thay đổi
+ * dữ liệu.
  */
 public class PnlThongKeLichHenKy {
 
-    /** Nguồn dữ liệu; tách ra để test không cần DB. */
+    /**
+     * Nguồn dữ liệu; tách ra để test không cần DB.
+     */
     interface Nguon {
 
         TongHop tongHop(java.time.LocalDate tu, java.time.LocalDate den, String maNhaSi);
@@ -65,7 +72,10 @@ public class PnlThongKeLichHenKy {
         List<NhanVien> danhSachNhaSi();
     }
 
-    /** Nguồn rỗng cho bản dựng trang không có DB (test các phần khác của trang Báo cáo). */
+    /**
+     * Nguồn rỗng cho bản dựng trang không có DB (test các phần khác của trang
+     * Báo cáo).
+     */
     static final Nguon NGUON_RONG = new Nguon() {
         @Override
         public TongHop tongHop(java.time.LocalDate tu, java.time.LocalDate den, String maNhaSi) {
@@ -78,7 +88,9 @@ public class PnlThongKeLichHenKy {
         }
     };
 
-    /** Mục trong ô lọc nha sĩ; {@code ma == null} là "Tất cả nha sĩ". */
+    /**
+     * Mục trong ô lọc nha sĩ; {@code ma == null} là "Tất cả nha sĩ".
+     */
     record NhaSiMuc(String ma, String ten) {
 
         @Override
@@ -92,7 +104,11 @@ public class PnlThongKeLichHenKy {
     }
 
     static final String TAT_CA = "Tất cả nha sĩ";
-    /** "Không có lịch hẹn trong tuần này." — đổi theo nút Ngày / Tuần / Tháng / Năm / Khoảng đang chọn. */
+
+    /**
+     * "Không có lịch hẹn trong tuần này." — đổi theo nút Ngày / Tuần / Tháng /
+     * Năm / Khoảng đang chọn.
+     */
     static String khongCoDuLieu(PnlBaoCao.Ky ky) {
         return "Không có lịch hẹn " + ky.trong() + " này.";
     }
@@ -166,7 +182,6 @@ public class PnlThongKeLichHenKy {
     }
 
     // ===================== Dựng 3 thẻ =====================
-
     private JPanel taoTheHoanTat() {
         lblHoanTat.setName("soLichHoanTat");
         lblChuyenDoi.setName("tyLeChuyenDoi");
@@ -253,7 +268,10 @@ public class PnlThongKeLichHenKy {
         return the;
     }
 
-    /** Biểu đồ tròn phân bố trạng thái; không nhãn trên lát cắt vì đã có chú thích số lượng bên dưới. */
+    /**
+     * Biểu đồ tròn phân bố trạng thái; không nhãn trên lát cắt vì đã có chú
+     * thích số lượng bên dưới.
+     */
     private ChartPanel taoBieuDo() {
         JFreeChart chart = ChartFactory.createPieChart(null, duLieuBieuDo, false, true, false);
         chart.setBackgroundPaint(SURFACE);
@@ -289,10 +307,10 @@ public class PnlThongKeLichHenKy {
     }
 
     // ===================== Tải dữ liệu =====================
-
     /**
-     * Trang Báo cáo gọi khi đổi bộ lọc: tải khoảng đang xem và khoảng trước đó (theo nha sĩ đang lọc) chạy nền.
-     * {@code ky} dùng để ghi chữ "so với tuần trước", "lịch hẹn trong tuần"...
+     * Trang Báo cáo gọi khi đổi bộ lọc: tải khoảng đang xem và khoảng trước đó
+     * (theo nha sĩ đang lọc) chạy nền. {@code ky} dùng để ghi chữ "so với tuần
+     * trước", "lịch hẹn trong tuần"...
      */
     public void taiDuLieu(KhoangNgay nay, KhoangNgay truoc, PnlBaoCao.Ky ky) {
         khoangNay = nay;
@@ -342,7 +360,9 @@ public class PnlThongKeLichHenKy {
         worker.execute();
     }
 
-    /** Nạp danh sách nha sĩ cho ô lọc một lần; lỗi thì chỉ còn "Tất cả nha sĩ". */
+    /**
+     * Nạp danh sách nha sĩ cho ô lọc một lần; lỗi thì chỉ còn "Tất cả nha sĩ".
+     */
     private void napNhaSi() {
         if (daNapNhaSi) {
             return;
@@ -373,7 +393,9 @@ public class PnlThongKeLichHenKy {
         }.execute();
     }
 
-    /** Khoảng ngày sai hoặc lỗi tải: xóa số liệu, hiện thông báo ở thẻ kết quả. */
+    /**
+     * Khoảng ngày sai hoặc lỗi tải: xóa số liệu, hiện thông báo ở thẻ kết quả.
+     */
     public void baoLoi(String thongBao) {
         if (worker != null) {
             worker.cancel(true);
@@ -419,8 +441,9 @@ public class PnlThongKeLichHenKy {
     }
 
     /**
-     * Dòng "↑ 25,0% so với tuần trước (4 lịch)"; trước đó = 0 thì "Tuần trước: 0 lịch". {@code tangLaTot} = true
-     * thì tăng tô xanh (hoàn tất); false thì tăng tô đỏ (hủy / không đến tăng là xấu).
+     * Dòng "↑ 25,0% so với tuần trước (4 lịch)"; trước đó = 0 thì "Tuần trước:
+     * 0 lịch". {@code tangLaTot} = true thì tăng tô xanh (hoàn tất); false thì
+     * tăng tô đỏ (hủy / không đến tăng là xấu).
      */
     private static void datSoVoiTruoc(JLabel nhan, long truoc, long nay, boolean tangLaTot, PnlBaoCao.Ky ky) {
         String pt = PnlDoanhThuKy.thayDoi(BigDecimal.valueOf(truoc), BigDecimal.valueOf(nay));
@@ -430,7 +453,7 @@ public class PnlThongKeLichHenKy {
         nhan.setText(pt.equals("—")
                 ? Character.toUpperCase(tenTruoc.charAt(0)) + tenTruoc.substring(1) + ": " + truoc + " lịch"
                 : (tang ? "↑ " : giam ? "↓ " : "") + pt.replaceFirst("^[+−]", "") + " so với " + tenTruoc
-                        + " (" + truoc + " lịch)");
+                + " (" + truoc + " lịch)");
         nhan.setForeground(tang ? (tangLaTot ? GREEN : DO) : giam ? (tangLaTot ? DO : GREEN) : MUTED);
     }
 
@@ -450,7 +473,9 @@ public class PnlThongKeLichHenKy {
         return l;
     }
 
-    /** Ô vuông màu 8px dùng làm chú thích. */
+    /**
+     * Ô vuông màu 8px dùng làm chú thích.
+     */
     private static Icon oVuong(Color mau) {
         return new Icon() {
             @Override

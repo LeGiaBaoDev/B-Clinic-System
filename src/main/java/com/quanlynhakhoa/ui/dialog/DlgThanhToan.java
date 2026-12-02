@@ -1,29 +1,5 @@
 package com.quanlynhakhoa.ui.dialog;
 
-import static com.quanlynhakhoa.ui.component.UiConstants.BACKGROUND;
-import static com.quanlynhakhoa.ui.component.UiConstants.BORDER;
-import static com.quanlynhakhoa.ui.component.UiConstants.GREEN;
-import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
-import static com.quanlynhakhoa.ui.component.UiConstants.SURFACE;
-import static com.quanlynhakhoa.ui.component.UiConstants.TEAL;
-import static com.quanlynhakhoa.ui.component.UiConstants.TEAL_DARK;
-import static com.quanlynhakhoa.ui.component.UiConstants.TEAL_LIGHT;
-import static com.quanlynhakhoa.ui.component.UiConstants.TEXT;
-import static com.quanlynhakhoa.ui.component.UiConstants.bold;
-import static com.quanlynhakhoa.ui.component.UiConstants.font;
-
-import com.quanlynhakhoa.dao.HoaDonDAO;
-import com.quanlynhakhoa.dao.HoaDonDAO.CachChonVoucher;
-import com.quanlynhakhoa.dao.HoaDonDAO.DongXemTruoc;
-import com.quanlynhakhoa.dao.HoaDonDAO.DuLieuThanhToan;
-import com.quanlynhakhoa.dao.HoaDonDAO.VoucherGoiY;
-import com.quanlynhakhoa.dao.HoaDonDAO.XemTruocThanhToan;
-import com.quanlynhakhoa.entity.HoaDon;
-import com.quanlynhakhoa.entity.KhachHang;
-import com.quanlynhakhoa.entity.LichHen;
-import com.quanlynhakhoa.entity.Voucher;
-import com.quanlynhakhoa.ui.component.LineIcon;
-import com.quanlynhakhoa.ui.component.SurfacePanel;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -45,6 +21,7 @@ import java.text.NumberFormat;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import java.util.concurrent.ExecutionException;
+
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -69,12 +46,13 @@ import javax.swing.SwingWorker;
 import javax.swing.border.EmptyBorder;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
+import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.table.DefaultTableModel;
 import javax.swing.text.AbstractDocument;
 import javax.swing.text.AttributeSet;
 import javax.swing.text.BadLocationException;
 import javax.swing.text.DocumentFilter;
-import javax.swing.table.DefaultTableCellRenderer;
-import javax.swing.table.DefaultTableModel;
+
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
@@ -82,6 +60,33 @@ import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 
+import com.quanlynhakhoa.dao.HoaDonDAO;
+import com.quanlynhakhoa.dao.HoaDonDAO.CachChonVoucher;
+import com.quanlynhakhoa.dao.HoaDonDAO.DongXemTruoc;
+import com.quanlynhakhoa.dao.HoaDonDAO.DuLieuThanhToan;
+import com.quanlynhakhoa.dao.HoaDonDAO.VoucherGoiY;
+import com.quanlynhakhoa.dao.HoaDonDAO.XemTruocThanhToan;
+import com.quanlynhakhoa.entity.HoaDon;
+import com.quanlynhakhoa.entity.KhachHang;
+import com.quanlynhakhoa.entity.LichHen;
+import com.quanlynhakhoa.entity.Voucher;
+import com.quanlynhakhoa.ui.component.LineIcon;
+import com.quanlynhakhoa.ui.component.SurfacePanel;
+import static com.quanlynhakhoa.ui.component.UiConstants.BACKGROUND;
+import static com.quanlynhakhoa.ui.component.UiConstants.BORDER;
+import static com.quanlynhakhoa.ui.component.UiConstants.GREEN;
+import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
+import static com.quanlynhakhoa.ui.component.UiConstants.SURFACE;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEAL;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEAL_DARK;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEAL_LIGHT;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEXT;
+import static com.quanlynhakhoa.ui.component.UiConstants.bold;
+import static com.quanlynhakhoa.ui.component.UiConstants.font;
+
+/**
+ * Hộp thoại thu tiền hóa đơn và in phiếu thu.
+ */
 public class DlgThanhToan extends JDialog {
 
     private static final DateTimeFormatter NGAY_GIO = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
@@ -89,7 +94,11 @@ public class DlgThanhToan extends JDialog {
     private static final Color RED = new Color(0xC0392B);
     private static final Color AMBER = new Color(0xB26B00);
 
+    /**
+     * Một lựa chọn voucher trong ô chọn.
+     */
     private record LuaChonVoucher(String nhan, Voucher voucher, CachChonVoucher cach) {
+
         @Override
         public String toString() {
             return nhan;
@@ -117,7 +126,7 @@ public class DlgThanhToan extends JDialog {
     private final JTextField txtKhachDua = new JTextField();
     private final JLabel lblTongHang = new JLabel("0 đ");
     private final JLabel lblTongThue = new JLabel("0 đ");
-    private final JLabel lblKCT = new JLabel("KCT: 0 đ");
+    private final JLabel lblKCT = new JLabel("Không chịu thuế: 0 đ");
     private final JLabel lblThue5 = new JLabel("Thuế 5%: 0 đ");
     private final JLabel lblThue10 = new JLabel("Thuế 10%: 0 đ");
     private final JLabel lblGiam = new JLabel("0 đ");
@@ -127,6 +136,10 @@ public class DlgThanhToan extends JDialog {
     private final JButton btnThanhToan = new JButton("Thanh toán");
     private final JButton btnIn = new JButton("In phiếu thu PDF");
     private final JButton btnDong = new JButton("Đóng");
+    private final javax.swing.JCheckBox chkMotPhan = new javax.swing.JCheckBox("Thu một phần (khách trả nhiều đợt)");
+    private String khoaMotPhan;
+    private BigDecimal soTienKhoa;
+    private final com.quanlynhakhoa.dao.PhieuThuDAO phieuThuDAO = new com.quanlynhakhoa.dao.PhieuThuDAO();
 
     private BigDecimal tongHang = BigDecimal.ZERO;
     private BigDecimal tongThue = BigDecimal.ZERO;
@@ -136,6 +149,9 @@ public class DlgThanhToan extends JDialog {
     private boolean dangTai;
     private boolean dangCapNhatTien;
 
+    /**
+     * Tạo hộp thoại thanh toán hóa đơn.
+     */
     private DlgThanhToan(Window owner, HoaDon hoaDon, Runnable sauThanhToan) {
         super(owner, "Thanh toán hóa đơn", ModalityType.APPLICATION_MODAL);
         this.hoaDon = hoaDon;
@@ -149,10 +165,16 @@ public class DlgThanhToan extends JDialog {
         setLocationRelativeTo(owner);
     }
 
+    /**
+     * Mở hộp thoại thanh toán hóa đơn.
+     */
     public static void hien(Window owner, HoaDon hoaDon, Runnable sauThanhToan) {
         new DlgThanhToan(owner, hoaDon, sauThanhToan).setVisible(true);
     }
 
+    /**
+     * Dựng giao diện hộp thoại.
+     */
     private void khoiTao() {
         JPanel root = new JPanel(new BorderLayout(0, 14));
         root.setBackground(BACKGROUND);
@@ -171,6 +193,9 @@ public class DlgThanhToan extends JDialog {
         btnIn.setEnabled(false);
     }
 
+    /**
+     * Dựng phần tiêu đề.
+     */
     private JPanel taoHeader() {
         JPanel header = new JPanel(new BorderLayout());
         header.setOpaque(false);
@@ -198,6 +223,9 @@ public class DlgThanhToan extends JDialog {
         return header;
     }
 
+    /**
+     * Dựng cột bên trái chứa thông tin hóa đơn.
+     */
     private JPanel taoHoaDon() {
         SurfacePanel card = new SurfacePanel(new BorderLayout(0, 12));
         card.setBorder(new EmptyBorder(16, 18, 16, 18));
@@ -211,6 +239,9 @@ public class DlgThanhToan extends JDialog {
         return card;
     }
 
+    /**
+     * Dựng khối thông tin bệnh nhân.
+     */
     private JPanel taoThongTinBenhNhan() {
         JPanel p = new JPanel(new GridLayout(4, 1, 0, 5));
         p.setOpaque(false);
@@ -223,6 +254,9 @@ public class DlgThanhToan extends JDialog {
         return p;
     }
 
+    /**
+     * Dựng một dòng nhãn và giá trị.
+     */
     private JPanel dongThongTin(String nhan, String giaTri) {
         JPanel p = new JPanel(new BorderLayout(12, 0));
         p.setOpaque(false);
@@ -237,6 +271,9 @@ public class DlgThanhToan extends JDialog {
         return p;
     }
 
+    /**
+     * Dựng bảng dịch vụ của hóa đơn.
+     */
     private JPanel taoBangDichVu() {
         tblDong.setRowHeight(34);
         tblDong.setFont(font(11));
@@ -258,9 +295,12 @@ public class DlgThanhToan extends JDialog {
                     int row, int column) {
                 super.getTableCellRendererComponent(t, v, false, false, row, column);
                 setHorizontalAlignment(switch (column) {
-                    case 0 -> SwingConstants.LEFT;
-                    case 1, 2, 4 -> SwingConstants.CENTER;
-                    default -> SwingConstants.RIGHT;
+                    case 0 ->
+                        SwingConstants.LEFT;
+                    case 1, 2, 4 ->
+                        SwingConstants.CENTER;
+                    default ->
+                        SwingConstants.RIGHT;
                 });
                 return this;
             }
@@ -282,6 +322,9 @@ public class DlgThanhToan extends JDialog {
         return p;
     }
 
+    /**
+     * Dựng khối tổng hợp tiền.
+     */
     private JPanel taoTongHop() {
         JPanel p = new JPanel(new GridBagLayout());
         p.setOpaque(false);
@@ -310,6 +353,9 @@ public class DlgThanhToan extends JDialog {
         return p;
     }
 
+    /**
+     * Thêm một dòng vào khối tổng hợp.
+     */
     private void themDongTong(JPanel p, int dong, String nhan, JLabel giaTri, boolean lon) {
         GridBagConstraints c = new GridBagConstraints();
         c.gridy = dong;
@@ -332,6 +378,9 @@ public class DlgThanhToan extends JDialog {
         }
     }
 
+    /**
+     * Dựng cột bên phải để thu tiền.
+     */
     private JPanel taoThanhToan() {
         SurfacePanel card = new SurfacePanel(new BorderLayout(0, 14));
         card.setBorder(new EmptyBorder(16, 18, 16, 18));
@@ -356,17 +405,17 @@ public class DlgThanhToan extends JDialog {
         hopVoucher.add(lblMaTuAp);
         themDongForm(form, dong++, "Voucher", hopVoucher);
 
-        JLabel lblKhachDua = new JLabel("Tiền khách đưa");
-        lblKhachDua.setFont(font(11));
-        lblKhachDua.setForeground(MUTED);
         txtKhachDua.setFont(bold(15));
         txtKhachDua.setPreferredSize(new Dimension(280, 38));
         txtKhachDua.setHorizontalAlignment(SwingConstants.RIGHT);
+        chkMotPhan.setFont(font(12));
+        chkMotPhan.setOpaque(false);
+        chkMotPhan.setFocusPainted(false);
+        chkMotPhan.setHorizontalAlignment(SwingConstants.RIGHT);
+        chkMotPhan.setPreferredSize(new Dimension(280, 30));
+        themDongForm(form, dong++, "Trả nhiều đợt", chkMotPhan);
         themDongForm(form, dong++, "Tiền khách đưa", txtKhachDua);
 
-        JLabel lblThoi = new JLabel("Tiền thối");
-        lblThoi.setFont(font(11));
-        lblThoi.setForeground(MUTED);
         lblTienThoi.setFont(bold(16));
         lblTienThoi.setForeground(GREEN);
         JPanel pThoi = new JPanel(new BorderLayout());
@@ -389,6 +438,9 @@ public class DlgThanhToan extends JDialog {
         return card;
     }
 
+    /**
+     * Dựng phần chọn hình thức thanh toán.
+     */
     private JPanel taoHinhThuc() {
         JPanel p = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         p.setOpaque(false);
@@ -404,6 +456,9 @@ public class DlgThanhToan extends JDialog {
         return p;
     }
 
+    /**
+     * Dựng ô nhập mã voucher và số tiền thu.
+     */
     private JPanel taoHopDong() {
         JPanel p = new JPanel();
         p.setOpaque(false);
@@ -433,6 +488,9 @@ public class DlgThanhToan extends JDialog {
         return p;
     }
 
+    /**
+     * Dựng hàng nút ở cuối hộp thoại.
+     */
     private JPanel taoChan() {
         JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         footer.setOpaque(false);
@@ -452,6 +510,9 @@ public class DlgThanhToan extends JDialog {
         return footer;
     }
 
+    /**
+     * Thêm một hàng nhãn và ô nhập vào form.
+     */
     private void themDongForm(JPanel p, int dong, String nhan, Component field) {
         GridBagConstraints c = new GridBagConstraints();
         c.gridy = dong;
@@ -470,12 +531,16 @@ public class DlgThanhToan extends JDialog {
         p.add(field, c);
     }
 
+    /**
+     * Gắn sự kiện cho các ô và nút.
+     */
     private void addEvents() {
         btnDong.addActionListener(e -> dispose());
         btnThanhToan.addActionListener(e -> thanhToan());
         btnIn.addActionListener(e -> luuPhieuThuPdf());
         radTienMat.addActionListener(e -> capNhatHinhThuc());
         radChuyenKhoan.addActionListener(e -> capNhatHinhThuc());
+        chkMotPhan.addActionListener(e -> capNhatHinhThuc());
         cboVoucher.addActionListener(e -> capNhatTong());
         ((AbstractDocument) txtKhachDua.getDocument()).setDocumentFilter(new DocumentFilter() {
             @Override
@@ -510,6 +575,9 @@ public class DlgThanhToan extends JDialog {
                 KeyStroke.getKeyStroke("ESCAPE"), JComponent.WHEN_IN_FOCUSED_WINDOW);
     }
 
+    /**
+     * Tải hóa đơn và voucher có thể áp dụng.
+     */
     private void taiDuLieu() {
         dangTai = true;
         btnThanhToan.setEnabled(false);
@@ -572,6 +640,9 @@ public class DlgThanhToan extends JDialog {
         }.execute();
     }
 
+    /**
+     * Tính lại tổng tiền theo voucher đang chọn.
+     */
     private void capNhatTong() {
         if (dangTai || duLieuThanhToan == null || duLieuThanhToan.dong().isEmpty()) {
             return;
@@ -593,6 +664,9 @@ public class DlgThanhToan extends JDialog {
         btnThanhToan.setEnabled(!duLieuThanhToan.dong().isEmpty());
     }
 
+    /**
+     * Điền mã voucher tự áp dụng.
+     */
     private void capNhatMaTuAp(LuaChonVoucher lc, XemTruocThanhToan tt) {
         if (lc == null) {
             lblMaTuAp.setText(" ");
@@ -616,7 +690,9 @@ public class DlgThanhToan extends JDialog {
         }
     }
 
-    /** Đổ kết quả do DAO tính lên bảng và các nhãn; không tự cộng lại số tiền. */
+    /**
+     * Đổ kết quả do DAO tính lên bảng và các nhãn; không tự cộng lại số tiền.
+     */
     private void hienThiKetQua(XemTruocThanhToan tt, boolean chiConLai) {
         modelDong.setRowCount(0);
         for (DongXemTruoc d : tt.dong()) {
@@ -633,7 +709,7 @@ public class DlgThanhToan extends JDialog {
                 : tt.tongThanhToan();
         lblTongHang.setText(money(tongHang));
         lblTongThue.setText(money(tongThue));
-        lblKCT.setText("KCT: " + money(tt.doanhSoKCT()));
+        lblKCT.setText("Không chịu thuế: " + money(tt.doanhSoKCT()));
         lblThue5.setText("Thuế 5%: " + money(tt.thue5()));
         lblThue10.setText("Thuế 10%: " + money(tt.thue10()));
         lblGiam.setText(tienGiam.signum() > 0 ? "-" + money(tienGiam) : "0 đ");
@@ -645,11 +721,15 @@ public class DlgThanhToan extends JDialog {
         }
     }
 
+    /**
+     * Đổi ô nhập theo hình thức thanh toán.
+     */
     private void capNhatHinhThuc() {
         boolean tienMat = radTienMat.isSelected();
         dangCapNhatTien = true;
-        txtKhachDua.setEditable(tienMat);
-        txtKhachDua.setBackground(tienMat ? SURFACE : new Color(0xF4F6F8));
+        boolean nhapDuoc = tienMat || chkMotPhan.isSelected();
+        txtKhachDua.setEditable(nhapDuoc);
+        txtKhachDua.setBackground(nhapDuoc ? SURFACE : new Color(0xF4F6F8));
         txtKhachDua.setText(moneySo(tongThanhToan));
         dangCapNhatTien = false;
         lblThongBao.setForeground(MUTED);
@@ -657,11 +737,19 @@ public class DlgThanhToan extends JDialog {
         capNhatTienThoi();
     }
 
+    /**
+     * Tính tiền thối theo số tiền khách đưa.
+     */
     private void capNhatTienThoi() {
         if (dangCapNhatTien || daThanhToan) {
             return;
         }
         BigDecimal khachDua = soTienNhap();
+        if (chkMotPhan.isSelected()) {
+            lblTienThoi.setForeground(MUTED);
+            lblTienThoi.setText(khachDua == null ? "—" : "Còn lại " + money(tongThanhToan.subtract(khachDua).max(BigDecimal.ZERO)));
+            return;
+        }
         if (radChuyenKhoan.isSelected()) {
             lblTienThoi.setForeground(GREEN);
             lblTienThoi.setText("0 đ");
@@ -682,6 +770,9 @@ public class DlgThanhToan extends JDialog {
         }
     }
 
+    /**
+     * Kiểm tra và thu tiền hóa đơn.
+     */
     private void thanhToan() {
         if (daThanhToan || dangTai) {
             return;
@@ -692,6 +783,10 @@ public class DlgThanhToan extends JDialog {
             return;
         }
         boolean tienMat = radTienMat.isSelected();
+        if (chkMotPhan.isSelected()) {
+            thuMotPhan(tienMat ? HoaDon.TIEN_MAT : HoaDon.CHUYEN_KHOAN);
+            return;
+        }
         BigDecimal khachDua = tienMat ? soTienNhap() : tongThanhToan;
         if (khachDua == null) {
             lblThongBao.setForeground(RED);
@@ -753,6 +848,69 @@ public class DlgThanhToan extends JDialog {
         }.execute();
     }
 
+    /**
+     * Thu một đợt: số tiền nhỏ hơn phần còn phải trả, hóa đơn chuyển sang
+     * "thanh toán một phần".
+     */
+    private void thuMotPhan(String hinhThuc) {
+        BigDecimal soTien = soTienNhap();
+        if (soTien == null || soTien.signum() <= 0 || soTien.compareTo(tongThanhToan) > 0) {
+            lblThongBao.setForeground(RED);
+            lblThongBao.setText("Số tiền đợt này phải lớn hơn 0 và không vượt quá " + money(tongThanhToan) + ".");
+            txtKhachDua.requestFocusInWindow();
+            return;
+        }
+        btnThanhToan.setEnabled(false);
+        btnDong.setEnabled(false);
+        lblThongBao.setForeground(MUTED);
+        lblThongBao.setText("Đang ghi nhận đợt thu...");
+        LuaChonVoucher lc = (LuaChonVoucher) cboVoucher.getSelectedItem();
+        String maVoucher = lc == null || lc.voucher() == null ? null : lc.voucher().getMaVoucher();
+        CachChonVoucher cach = lc == null ? CachChonVoucher.TU_DONG : lc.cach();
+        // giữ một khóa cho cùng số tiền: bấm lại sau khi lỗi mạng không thu hai lần
+        if (khoaMotPhan == null || !soTien.equals(soTienKhoa)) {
+            khoaMotPhan = java.util.UUID.randomUUID().toString();
+            soTienKhoa = soTien;
+        }
+        String khoa = khoaMotPhan;
+        new SwingWorker<Void, Void>() {
+            @Override
+            protected Void doInBackground() {
+                phieuThuDAO.thuTien(hoaDon.getMaHD(), soTien, hinhThuc, khoa, null, cach, maVoucher);
+                return null;
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    get();
+                    try {
+                        if (sauThanhToan != null) {
+                            sauThanhToan.run();
+                        }
+                    } catch (RuntimeException ignored) {
+                        // tiền đã ghi; lỗi tải lại danh sách không được giữ dialog bị khóa
+                    }
+                    JOptionPane.showMessageDialog(DlgThanhToan.this, "Đã ghi nhận thu " + money(soTien)
+                            + ".\nCòn lại " + money(tongThanhToan.subtract(soTien)) + " (thanh toán một phần).",
+                            "Đã thu một đợt", JOptionPane.INFORMATION_MESSAGE);
+                    dispose();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                } catch (ExecutionException e) {
+                    btnThanhToan.setEnabled(true);
+                    btnDong.setEnabled(true);
+                    lblThongBao.setForeground(RED);
+                    lblThongBao.setText("Không ghi nhận được đợt thu.");
+                    HopThoaiLoi.hien(DlgThanhToan.this, e, "Không thể thu tiền.");
+                }
+            }
+        }.execute();
+    }
+
+    /**
+     * Khóa form sau khi đã thanh toán đủ.
+     */
     private void khoaDaThanhToan() {
         daThanhToan = true;
         btnThanhToan.setEnabled(false);
@@ -770,6 +928,9 @@ public class DlgThanhToan extends JDialog {
         capNhatTienThoi();
     }
 
+    /**
+     * Lưu phiếu thu ra file PDF.
+     */
     private void luuPhieuThuPdf() {
         JPanel phieu = taoPhieuThu();
         Dimension kichThuoc = phieu.getPreferredSize();
@@ -814,11 +975,14 @@ public class DlgThanhToan extends JDialog {
             JOptionPane.showMessageDialog(this, "Đã lưu phiếu thu:\n" + file.getAbsolutePath(),
                     "Lưu PDF thành công", JOptionPane.INFORMATION_MESSAGE);
         } catch (IOException | SecurityException e) {
-            JOptionPane.showMessageDialog(this, "Không thể lưu file PDF: " + e.getMessage(),
+            JOptionPane.showMessageDialog(this, "Không thể lưu file PDF. Kiểm tra thư mục lưu rồi thử lại.",
                     "Lỗi", JOptionPane.ERROR_MESSAGE);
         }
     }
 
+    /**
+     * Dựng phiếu thu để in.
+     */
     private JPanel taoPhieuThu() {
         JPanel phieu = new JPanel();
         phieu.setBackground(Color.WHITE);
@@ -926,6 +1090,9 @@ public class DlgThanhToan extends JDialog {
         return phieu;
     }
 
+    /**
+     * Dựng một dòng nhãn và giá trị của phiếu thu.
+     */
     private JPanel dongPhieu(String nhan, String giaTri) {
         JPanel p = new JPanel(new BorderLayout());
         p.setOpaque(false);
@@ -941,6 +1108,9 @@ public class DlgThanhToan extends JDialog {
         return p;
     }
 
+    /**
+     * Dựng một dòng số tiền của phiếu thu.
+     */
     private JPanel dongTien(String nhan, String giaTri, boolean dam) {
         JPanel p = new JPanel(new BorderLayout());
         p.setOpaque(false);
@@ -956,6 +1126,9 @@ public class DlgThanhToan extends JDialog {
         return p;
     }
 
+    /**
+     * Dựng ô chữ ký của phiếu thu.
+     */
     private JPanel taoChuKy(String vaiTro) {
         JPanel p = new JPanel();
         p.setOpaque(false);
@@ -974,6 +1147,9 @@ public class DlgThanhToan extends JDialog {
         return p;
     }
 
+    /**
+     * Tạo đường kẻ phân cách.
+     */
     private JSeparator duong() {
         JSeparator s = new JSeparator();
         s.setForeground(BORDER);
@@ -981,28 +1157,46 @@ public class DlgThanhToan extends JDialog {
         return s;
     }
 
+    /**
+     * Thoát ký tự đặc biệt để đưa vào HTML.
+     */
     private static String escape(String s) {
         return s == null ? "" : s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
+    /**
+     * Đổi mức thuế thành chữ hiển thị.
+     */
     private static String nhanThue(BigDecimal muc) {
-        return muc == null || muc.signum() == 0 ? "KCT" : muc.stripTrailingZeros().toPlainString() + "%";
+        return muc == null || muc.signum() == 0 ? "Không chịu thuế" : muc.stripTrailingZeros().toPlainString() + "%";
     }
 
+    /**
+     * Định dạng số tiền kèm đơn vị đ.
+     */
     private static String money(BigDecimal v) {
         return moneySo(v) + " đ";
     }
 
+    /**
+     * Định dạng số tiền không kèm đơn vị.
+     */
     private static String moneySo(BigDecimal v) {
         NumberFormat nf = NumberFormat.getNumberInstance(Locale.of("vi", "VN"));
         nf.setMaximumFractionDigits(0);
         return nf.format(v == null ? BigDecimal.ZERO : v.setScale(0, RoundingMode.HALF_UP));
     }
 
+    /**
+     * Giữ lại chữ số của chuỗi tiền.
+     */
     private static String chiGiuSoTien(String text) {
         return text == null ? "" : text.replaceAll("[^0-9.,]", "");
     }
 
+    /**
+     * Đọc số tiền khách nhập.
+     */
     private BigDecimal soTienNhap() {
         String digits = txtKhachDua.getText() == null ? "" : txtKhachDua.getText().replaceAll("[^0-9]", "");
         return digits.isBlank() ? null : new BigDecimal(digits);

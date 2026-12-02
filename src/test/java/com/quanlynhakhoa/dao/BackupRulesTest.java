@@ -1,7 +1,7 @@
 package com.quanlynhakhoa.dao;
 
 import com.quanlynhakhoa.config.AppConfig;
-import com.quanlynhakhoa.entity.LichSuSaoLuu;
+import com.quanlynhakhoa.dao.NhatKyHeThongDAO.*;
 import com.quanlynhakhoa.util.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;

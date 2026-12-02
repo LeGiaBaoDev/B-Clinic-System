@@ -6,10 +6,16 @@ package com.quanlynhakhoa.exception;
  */
 public class BusinessException extends RuntimeException {
 
+    /**
+     * Tạo lỗi nghiệp vụ với thông báo.
+     */
     public BusinessException(String message) {
         super(message);
     }
 
+    /**
+     * Tạo lỗi nghiệp vụ kèm nguyên nhân.
+     */
     public BusinessException(String message, Throwable cause) {
         super(message, cause);
     }

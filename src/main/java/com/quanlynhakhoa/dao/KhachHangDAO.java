@@ -1,14 +1,8 @@
 package com.quanlynhakhoa.dao;
 
-import com.quanlynhakhoa.dao.support.JdbcHelper;
-import com.quanlynhakhoa.dao.support.MaSinh;
-import com.quanlynhakhoa.dao.support.NhatKy;
-import com.quanlynhakhoa.dao.support.PhanQuyen;
-import com.quanlynhakhoa.dao.support.PhanQuyen.Actor;
-import com.quanlynhakhoa.entity.KhachHang;
-import com.quanlynhakhoa.entity.enums.VaiTro;
-import com.quanlynhakhoa.exception.BusinessException;
-import java.sql.*;
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -19,6 +13,19 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
+import com.quanlynhakhoa.dao.support.JdbcHelper;
+import com.quanlynhakhoa.dao.support.MaSinh;
+import com.quanlynhakhoa.dao.support.NhatKy;
+import com.quanlynhakhoa.dao.support.PhanQuyen;
+import com.quanlynhakhoa.dao.support.PhanQuyen.Actor;
+import com.quanlynhakhoa.entity.HoSoBenhAn;
+import com.quanlynhakhoa.entity.KhachHang;
+import com.quanlynhakhoa.entity.enums.VaiTro;
+import com.quanlynhakhoa.exception.BusinessException;
+
+/**
+ * Truy vấn và lưu thông tin khách hàng; nha sĩ chỉ thấy bệnh nhân của mình.
+ */
 public class KhachHangDAO {
 
     private static final String SQL_SELECT = """
@@ -26,10 +33,16 @@ public class KhachHangDAO {
             FROM KhachHang
             """;
 
+    /**
+     * Lấy tất cả khách hàng được phép xem.
+     */
     public List<KhachHang> layTatCa() {
         return timKiem("");
     }
 
+    /**
+     * Tìm khách hàng theo mã, tên hoặc số điện thoại.
+     */
     public List<KhachHang> timKiem(String text) {
         return JdbcHelper.doc(c -> {
             Actor actor = PhanQuyen.quyen(c);
@@ -44,10 +57,15 @@ public class KhachHangDAO {
         });
     }
 
-    /** Bản ghi tra cứu kèm lịch gần nhất và trạng thái hồ sơ để hiển thị danh sách. */
+    /**
+     * Khách hàng kèm lịch gần nhất và trạng thái hồ sơ để hiện danh sách.
+     */
     public record TomTat(KhachHang khachHang, LocalDateTime lichGanNhat, int soLanKham,
             boolean coLichSapToi, boolean dangChoKham) {
 
+        /**
+         * Xác định trạng thái hồ sơ: Mới, Đang điều trị hoặc Theo dõi.
+         */
         public String trangThaiHoSo() {
             if (lichGanNhat == null) {
                 return "Mới";
@@ -56,11 +74,15 @@ public class KhachHangDAO {
         }
     }
 
+    /**
+     * Số liệu lịch hẹn gộp theo khách hàng.
+     */
     private record ThongKeLich(LocalDateTime lichGanNhat, int soLanKham, int soLichSapToi) {
+
     }
 
     /**
-     * Tra cứu khách hàng kèm lịch gần nhất/số lần khám, không phát sinh truy vấn theo từng dòng.
+     * Tìm khách hàng kèm lịch gần nhất và số lần khám bằng ít truy vấn.
      */
     public List<TomTat> timKiemTomTat(String text) {
         return JdbcHelper.doc(c -> {
@@ -108,7 +130,9 @@ public class KhachHangDAO {
         });
     }
 
-    /** Mã kế tiếp để hiển thị trước khi lưu; không giữ khóa, mã thật vẫn cấp trong transaction. */
+    /**
+     * Gợi ý mã khách hàng kế tiếp; mã thật cấp lúc lưu.
+     */
     public String maKeTiep() {
         return JdbcHelper.doc(c -> {
             PhanQuyen.quyen(c, VaiTro.LETAN, VaiTro.QUANLY);
@@ -125,6 +149,9 @@ public class KhachHangDAO {
         });
     }
 
+    /**
+     * Lấy khách hàng theo mã.
+     */
     public KhachHang layTheoMa(String ma) {
         return JdbcHelper.doc(c -> {
             Actor actor = PhanQuyen.quyen(c);
@@ -137,10 +164,16 @@ public class KhachHangDAO {
         });
     }
 
+    /**
+     * Lấy khách hàng theo mã trên kết nối có sẵn.
+     */
     KhachHang layTheoMa(Connection c, String ma) throws SQLException {
         return JdbcHelper.one(c, SQL_SELECT + " WHERE maKH=?", this::mapRow, ma);
     }
 
+    /**
+     * Tìm khách hàng có thể trùng theo số điện thoại hoặc tên và ngày sinh.
+     */
     public List<KhachHang> timTrung(String ten, LocalDate ngaySinh, String sdt) {
         return JdbcHelper.doc(c -> {
             PhanQuyen.quyen(c, VaiTro.LETAN, VaiTro.QUANLY);
@@ -150,10 +183,16 @@ public class KhachHangDAO {
         });
     }
 
+    /**
+     * Thêm khách hàng kèm hồ sơ bệnh án trống.
+     */
     public boolean them(KhachHang kh) {
         return them(kh, null);
     }
 
+    /**
+     * Thêm khách hàng kèm hồ sơ bệnh án có tiền sử bệnh.
+     */
     public boolean them(KhachHang kh, String tienSuBenh) {
         String maCu = kh.getMaKH();
         try {
@@ -167,10 +206,8 @@ public class KhachHangDAO {
                         + " VALUES(?,?,?,?,?,?,?)",
                         ma, kh.getTenKH(), kh.getNgaySinh(), kh.isGioiTinh(),
                         kh.getSdt(), kh.getDiaChi(), kh.getEmail());
-                JdbcHelper.update(c, "INSERT INTO HoSoBenhAn(maHSBA,maKH,tienSuBenh) VALUES(?,?,?)",
-                        MaSinh.maMoi(c, MaSinh.Bang.HO_SO, null), ma, tienSuBenh);
-
                 kh.setMaKH(ma);
+                new HoSoBenhAnDAO().them(c, new HoSoBenhAn(null, tienSuBenh, kh));
                 NhatKy.ghi(c, "THEM_KHACH_HANG", ma);
                 return true;
             });
@@ -180,6 +217,9 @@ public class KhachHangDAO {
         }
     }
 
+    /**
+     * Cập nhật thông tin khách hàng, không đổi ngày sinh.
+     */
     public boolean capNhat(KhachHang kh) {
         return JdbcHelper.transaction(c -> {
             PhanQuyen.quyen(c, VaiTro.LETAN, VaiTro.QUANLY);
@@ -199,6 +239,9 @@ public class KhachHangDAO {
         });
     }
 
+    /**
+     * Chuyển một dòng kết quả thành khách hàng.
+     */
     private KhachHang mapRow(ResultSet r) throws SQLException {
         return KhachHang.tuDuLieu(
                 r.getString("maKH"),
@@ -210,6 +253,9 @@ public class KhachHangDAO {
                 r.getString("email"));
     }
 
+    /**
+     * Báo lỗi nghiệp vụ khi điều kiện sai.
+     */
     private static void yeuCau(boolean dieuKien, String message) {
         if (!dieuKien) {
             throw new BusinessException(message);

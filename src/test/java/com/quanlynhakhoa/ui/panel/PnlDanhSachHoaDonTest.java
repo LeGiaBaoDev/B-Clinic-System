@@ -27,9 +27,9 @@ import org.junit.jupiter.api.Test;
 
 /*
  * Khung danh sách hóa đơn (không cần DB, DAO giả)
- * [x] mở: tab mặc định "Chờ thanh toán", số đếm 3 tab, khoảng ngày mặc định 30 ngày, gọi DAO 1 lần ngoài EDT
+ * [x] mở: lọc mặc định "Chờ thanh toán" (không còn hàng tab), khoảng ngày mặc định 30 ngày, gọi DAO 1 lần ngoài EDT
  * [x] bảng: mã HĐ, khách, mã khách, ngày lập, tổng tiền, trạng thái, thao tác; dòng cuối hiển thị + tổng
- * [x] đổi tab / dropdown trạng thái: chỉ lọc trên máy, hai bên đồng bộ, đổi chữ "Tổng ..."
+ * [x] đổi dropdown trạng thái: gọi lại DAO, đổi chữ "Tổng ..."
  * [x] tìm theo từ khóa (Enter), không có kết quả -> "Không tìm thấy hóa đơn phù hợp."
  * [x] khoảng ngày sai -> báo lỗi, không gọi DAO
  * [x] Xem -> mở chi tiết; Thu tiền chỉ với hóa đơn chưa trả, thu xong tải lại; không có quyền thu thì ẩn link
@@ -66,8 +66,7 @@ class PnlDanhSachHoaDonTest {
             if (loi != null) {
                 throw loi;
             }
-            assertNull(daTra, "Khung luôn lấy mọi trạng thái để đếm 3 tab");
-            return db;
+            return db.stream().filter(h -> daTra == null || h.isTrangThai() == daTra).toList();
         }, ma -> switch (ma) {
             case "HD261016042" -> new BigDecimal("1250000");
             case "HD261016041" -> new BigDecimal("2400000");
@@ -104,9 +103,6 @@ class PnlDanhSachHoaDonTest {
         assertEquals(LocalDate.of(2026, 9, 17), daGoi.getFirst()[0], "Mặc định 30 ngày gần nhất");
         assertEquals(HOM_NAY, daGoi.getFirst()[1]);
         SwingUtilities.invokeAndWait(() -> {
-            assertEquals("Chờ thanh toán (2)", ((JButton) tim("tabChoThanhToan")).getText());
-            assertEquals("Đã thanh toán (1)", ((JButton) tim("tabDaThanhToan")).getText());
-            assertEquals("Tất cả (3)", ((JButton) tim("tabTatCa")).getText());
             assertEquals(2, panel.model.getRowCount());
             assertEquals("HD261016042", panel.model.getValueAt(0, PnlDanhSachHoaDon.COT_MA));
             assertEquals("Nguyễn Minh Anh", panel.model.getValueAt(0, PnlDanhSachHoaDon.COT_KHACH));
@@ -116,31 +112,55 @@ class PnlDanhSachHoaDonTest {
             assertEquals("1.250.000 ₫", panel.model.getValueAt(0, PnlDanhSachHoaDon.COT_TONG));
             assertEquals("Chờ thanh toán", panel.model.getValueAt(0, PnlDanhSachHoaDon.COT_TRANG_THAI));
             assertEquals("Xem · Thanh toán", panel.model.getValueAt(0, PnlDanhSachHoaDon.COT_THAO_TAC));
-            assertEquals("Hiển thị 2/2 hóa đơn · Đơn vị: VNĐ", panel.lblHienThi.getText());
+            assertEquals("Hiển thị 2/2 hóa đơn · Trang 1/1 · Đơn vị: VNĐ", panel.lblHienThi.getText());
             assertEquals("Tổng cần thanh toán", panel.lblTenTong.getText());
             assertEquals("3.650.000 ₫", panel.lblTong.getText());
         });
     }
 
     @Test
-    void doiTabHoacDropdown_locTrenMay_dongBo_doiChuTong() throws Exception {
+    void doiDropdownTrangThai_goiLaiDao_doiChuTong() throws Exception {
         tao(null, true);
         choHienThi("Hiển thị 2/2");
+        SwingUtilities.invokeAndWait(() -> panel.cboTrangThai.setSelectedItem(TraCuuHoaDon.TrangThai.DA_THANH_TOAN));
+        choHienThi("Hiển thị 1/1");
         SwingUtilities.invokeAndWait(() -> {
-            ((JButton) tim("tabDaThanhToan")).doClick();
-            assertEquals(1, panel.model.getRowCount());
             assertEquals("HD261016039", panel.model.getValueAt(0, PnlDanhSachHoaDon.COT_MA));
-            assertEquals("Đã thanh toán", panel.model.getValueAt(0, PnlDanhSachHoaDon.COT_TRANG_THAI));
             assertEquals("Xem · In hóa đơn", panel.model.getValueAt(0, PnlDanhSachHoaDon.COT_THAO_TAC));
             assertEquals("Tổng đã thu", panel.lblTenTong.getText());
-            assertEquals(TraCuuHoaDon.TrangThai.DA_THANH_TOAN, panel.cboTrangThai.getSelectedItem(), "Dropdown theo tab");
-
             panel.cboTrangThai.setSelectedItem(TraCuuHoaDon.TrangThai.TAT_CA);
-            assertEquals(3, panel.model.getRowCount(), "Tab đổi theo dropdown");
+        });
+        choHienThi("Hiển thị 3/3");
+        SwingUtilities.invokeAndWait(() -> {
             assertEquals("Tổng giá trị hóa đơn", panel.lblTenTong.getText());
             assertEquals("4.600.000 ₫", panel.lblTong.getText());
         });
-        assertEquals(1, soLanGoi.get(), "Đổi tab không gọi DB");
+        assertEquals(3, soLanGoi.get());
+    }
+
+    @Test
+    void phanTrang_8DongMoiTrang_tongTinhMoiTrang() throws Exception {
+        List<HoaDon> nhieu = new ArrayList<>();
+        for (int i = 0; i < 10; i++) {
+            nhieu.add(hoaDon("HD2610160" + (50 - i), "KH01284", "Nguyễn Minh Anh", "0901234567", true, 10));
+        }
+        SwingUtilities.invokeAndWait(() -> {
+            panel = new PnlDanhSachHoaDon(new TraCuuHoaDon((tu, den, daTra) -> nhieu, ma -> new BigDecimal("100000")),
+                    daXem::set, null, () -> HOM_NAY);
+            panel.cboTrangThai.setSelectedItem(TraCuuHoaDon.TrangThai.TAT_CA);
+        });
+        choHienThi("Hiển thị 8/10");
+        SwingUtilities.invokeAndWait(() -> {
+            assertEquals(8, panel.model.getRowCount());
+            assertEquals("1.000.000 ₫", panel.lblTong.getText(), "Tổng của cả 10 hóa đơn, không chỉ trang này");
+            assertFalse(panel.btnTruoc.isEnabled());
+            panel.btnSau.doClick();
+        });
+        choHienThi("Hiển thị 2/10");
+        SwingUtilities.invokeAndWait(() -> {
+            assertEquals(2, panel.model.getRowCount());
+            assertFalse(panel.btnSau.isEnabled());
+        });
     }
 
     @Test

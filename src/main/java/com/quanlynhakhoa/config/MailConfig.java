@@ -11,6 +11,7 @@ import java.util.Properties;
  * đặt cạnh thư mục chạy (ngoài jar) để không nhúng mật khẩu vào bản phát hành.
  */
 public final class MailConfig {
+
     private static final String FILE = "mail.properties";
     private static final String ENV_USER = "BCLINIC_SMTP_USER";
     private static final String ENV_PASS = "BCLINIC_SMTP_PASS";
@@ -20,10 +21,16 @@ public final class MailConfig {
     private MailConfig() {
     }
 
+    /**
+     * Lấy máy chủ SMTP.
+     */
     public static String host() {
         return giaTri("mail.host", "smtp.gmail.com");
     }
 
+    /**
+     * Lấy cổng SMTP.
+     */
     public static int port() {
         String giaTri = giaTri("mail.port", "587");
         try {
@@ -33,12 +40,21 @@ public final class MailConfig {
         }
     }
 
+    /**
+     * Lấy tài khoản SMTP, ưu tiên biến môi trường.
+     */
     public static String username() {
         String ten = System.getenv(ENV_USER);
         return ten != null && !ten.isBlank() ? ten.trim() : giaTri("mail.username", null);
     }
 
-    /** App Password Google hiển thị theo nhóm 4 ký tự; bỏ khoảng trắng trước khi dùng. */
+    /**
+     * Lấy mật khẩu ứng dụng SMTP, bỏ khoảng trắng.
+     */
+    /**
+     * App Password Google hiển thị theo nhóm 4 ký tự; bỏ khoảng trắng trước khi
+     * dùng.
+     */
     public static String password() {
         String matKhau = System.getenv(ENV_PASS);
         if (matKhau == null || matKhau.isBlank()) {
@@ -47,22 +63,34 @@ public final class MailConfig {
         return matKhau == null ? null : matKhau.replaceAll("\\s+", "");
     }
 
+    /**
+     * Lấy địa chỉ người gửi.
+     */
     public static String from() {
         String nguoiGui = giaTri("mail.from", null);
         return nguoiGui != null && !nguoiGui.isBlank() ? nguoiGui.trim() : username();
     }
 
+    /**
+     * Kiểm tra đã cấu hình tài khoản và mật khẩu SMTP.
+     */
     public static boolean daCauHinh() {
         String ten = username();
         String matKhau = password();
         return ten != null && !ten.isBlank() && matKhau != null && !matKhau.isBlank();
     }
 
+    /**
+     * Lấy giá trị cấu hình từ file, hoặc mặc định.
+     */
     private static String giaTri(String khoa, String macDinh) {
         String giaTri = FILE_PROPS.getProperty(khoa);
         return giaTri == null || giaTri.isBlank() ? macDinh : giaTri.trim();
     }
 
+    /**
+     * Đọc mail.properties cạnh thư mục chạy.
+     */
     private static Properties docFileNgoaiJar() {
         Properties props = new Properties();
         Path duongDan = Path.of(FILE);

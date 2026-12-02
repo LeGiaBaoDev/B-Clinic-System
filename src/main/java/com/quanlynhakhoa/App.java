@@ -1,13 +1,17 @@
 package com.quanlynhakhoa;
 
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+import javax.swing.JOptionPane;
+import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
+
 import com.formdev.flatlaf.FlatLightLaf;
 import com.quanlynhakhoa.config.FlywayMigration;
 import com.quanlynhakhoa.dao.BackupDAO;
 import com.quanlynhakhoa.ui.frame.FrmDangNhap;
 import com.quanlynhakhoa.util.BackupScheduler;
-import java.util.logging.Level;
-import java.util.logging.Logger;
-import javax.swing.*;
 
 /**
  * Entry point của ứng dụng B-Clinic. Thứ tự khởi động: 1. Bật FlatLaf (Look &
@@ -18,6 +22,9 @@ public class App {
 
     private static final Logger LOG = Logger.getLogger(App.class.getName());
 
+    /**
+     * Khởi động ứng dụng.
+     */
     public static void main(String[] args) {
         // 1. Look & Feel — phải gọi trước khi tạo bất kỳ component nào
         FlatLightLaf.setup();
@@ -41,6 +48,6 @@ public class App {
         SwingUtilities.invokeLater(() -> {
             FrmDangNhap frm = new FrmDangNhap();
             frm.setVisible(true);
-        }); 
+        });
     }
 }

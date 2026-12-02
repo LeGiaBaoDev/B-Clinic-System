@@ -1,20 +1,47 @@
 package com.quanlynhakhoa.ui.dialog;
 
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
+import java.awt.Window;
+import java.util.concurrent.ExecutionException;
+import java.util.function.Consumer;
+
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JDialog;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
+import javax.swing.border.EmptyBorder;
+
 import com.quanlynhakhoa.dao.TaiKhoanDAO;
 import com.quanlynhakhoa.exception.BusinessException;
 import com.quanlynhakhoa.exception.DataAccessException;
+import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
+import static com.quanlynhakhoa.ui.component.UiConstants.SURFACE;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEAL;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEXT;
+import static com.quanlynhakhoa.ui.component.UiConstants.bold;
+import static com.quanlynhakhoa.ui.component.UiConstants.font;
 import com.quanlynhakhoa.util.GuiMail;
 import com.quanlynhakhoa.util.KiemTraXacThuc;
-import static com.quanlynhakhoa.ui.component.UiConstants.*;
-import java.awt.*;
-import java.util.concurrent.ExecutionException;
-import java.util.function.Consumer;
-import javax.swing.*;
-import javax.swing.border.EmptyBorder;
 
-/** Bước 1 quên mật khẩu: nhập số điện thoại hoặc email để nhận mã OTP qua email. */
+/**
+ * Bước 1 quên mật khẩu: nhập số điện thoại hoặc email để nhận mã OTP qua email.
+ */
 public class DlgQuenMatKhau extends JDialog {
 
+    /**
+     * Tạo hộp thoại quên mật khẩu.
+     */
     public DlgQuenMatKhau(Window owner) {
         super(owner, "Quên mật khẩu", ModalityType.APPLICATION_MODAL);
         setName("quenMatKhau");
@@ -27,13 +54,20 @@ public class DlgQuenMatKhau extends JDialog {
         setLocationRelativeTo(owner);
     }
 
+    /**
+     * Mở bước nhập mã OTP.
+     */
     private void moNhapOtp(TaiKhoanDAO.ThongTinDatLai tt) {
         Window owner = getOwner();
         dispose();
         new DlgNhapOtp(owner, tt.maTK(), tt.email()).setVisible(true);
     }
 
+    /**
+     * Form nhập thông tin tài khoản để nhận OTP.
+     */
     static final class NoiDung extends JPanel {
+
         private final JTextField txtLienHe = new JTextField();
         private final JLabel lblThongBao = new JLabel(" ");
         private final JButton btnGuiMa = new JButton("Gửi mã xác thực");
@@ -41,6 +75,9 @@ public class DlgQuenMatKhau extends JDialog {
         private final Consumer<TaiKhoanDAO.ThongTinDatLai> thanhCong;
         private boolean dangGui;
 
+        /**
+         * Tạo form nhập thông tin tài khoản.
+         */
         NoiDung(Consumer<TaiKhoanDAO.ThongTinDatLai> thanhCong) {
             super(new BorderLayout(0, 16));
             this.thanhCong = thanhCong;
@@ -114,6 +151,9 @@ public class DlgQuenMatKhau extends JDialog {
             txtLienHe.addActionListener(e -> guiMa());
         }
 
+        /**
+         * Gửi mã OTP tới email của tài khoản.
+         */
         private void guiMa() {
             if (dangGui) {
                 return;
@@ -148,7 +188,7 @@ public class DlgQuenMatKhau extends JDialog {
                         lblThongBao.setForeground(new Color(0xC94C48));
                         lblThongBao.setText(cause instanceof BusinessException
                                 || cause instanceof DataAccessException
-                                ? cause.getMessage() : "Không gửi được mã. Vui lòng thử lại.");
+                                        ? cause.getMessage() : "Không gửi được mã. Vui lòng thử lại.");
                     } catch (InterruptedException ex) {
                         Thread.currentThread().interrupt();
                         dangGui(false);
@@ -157,6 +197,9 @@ public class DlgQuenMatKhau extends JDialog {
             }.execute();
         }
 
+        /**
+         * Khóa hoặc mở form khi đang gửi.
+         */
         private void dangGui(boolean value) {
             dangGui = value;
             txtLienHe.setEnabled(!value);

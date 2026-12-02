@@ -1,21 +1,5 @@
 package com.quanlynhakhoa.ui.dialog;
 
-import com.quanlynhakhoa.dao.ChiTietPhieuKhamDAO;
-import static com.quanlynhakhoa.ui.component.UiConstants.BACKGROUND;
-import static com.quanlynhakhoa.ui.component.UiConstants.BORDER;
-import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
-import static com.quanlynhakhoa.ui.component.UiConstants.TEAL;
-import static com.quanlynhakhoa.ui.component.UiConstants.TEXT;
-import static com.quanlynhakhoa.ui.component.UiConstants.bold;
-import static com.quanlynhakhoa.ui.component.UiConstants.font;
-
-import com.quanlynhakhoa.entity.ChiTietPhieuKham;
-import com.quanlynhakhoa.entity.HoSoBenhAn;
-import com.quanlynhakhoa.entity.KhachHang;
-import com.quanlynhakhoa.entity.PhieuKham;
-import com.quanlynhakhoa.entity.enums.TrangThaiPhieuKham;
-import com.quanlynhakhoa.ui.component.LineIcon;
-import com.quanlynhakhoa.ui.component.SurfacePanel;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -30,15 +14,16 @@ import java.awt.event.KeyEvent;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.text.NumberFormat;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -53,6 +38,7 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.KeyStroke;
 import javax.swing.border.EmptyBorder;
+
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
@@ -60,12 +46,32 @@ import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 
+import com.quanlynhakhoa.dao.ChiTietPhieuKhamDAO;
+import com.quanlynhakhoa.entity.ChiTietPhieuKham;
+import com.quanlynhakhoa.entity.HoSoBenhAn;
+import com.quanlynhakhoa.entity.KhachHang;
+import com.quanlynhakhoa.entity.PhieuKham;
+import com.quanlynhakhoa.entity.enums.TrangThaiPhieuKham;
+import com.quanlynhakhoa.ui.component.LineIcon;
+import com.quanlynhakhoa.ui.component.SurfacePanel;
+import static com.quanlynhakhoa.ui.component.UiConstants.BACKGROUND;
+import static com.quanlynhakhoa.ui.component.UiConstants.BORDER;
+import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEAL;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEXT;
+import static com.quanlynhakhoa.ui.component.UiConstants.bold;
+import static com.quanlynhakhoa.ui.component.UiConstants.font;
+
+/**
+ * Hộp thoại xem và lưu PDF hồ sơ bệnh án.
+ */
 public class DlgInHoSo extends JDialog {
 
     private static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     private static final DateTimeFormatter NGAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-    private static final DateTimeFormatter NGAY_IN =
-            DateTimeFormatter.ofPattern("'Ngày' dd 'tháng' MM 'năm' yyyy", Locale.of("vi", "VN"));
+    private static final DateTimeFormatter NGAY_GIO = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+    private static final DateTimeFormatter NGAY_IN
+            = DateTimeFormatter.ofPattern("'Ngày' dd 'tháng' MM 'năm' yyyy", Locale.of("vi", "VN"));
 
     private final transient KhachHang kh;
     private final transient HoSoBenhAn hs;
@@ -73,6 +79,9 @@ public class DlgInHoSo extends JDialog {
     private final transient Map<String, List<ChiTietPhieuKham>> dsTheoPhieu;
     private JPanel phieuPanel;
 
+    /**
+     * Tạo hộp thoại in hồ sơ bệnh án.
+     */
     private DlgInHoSo(Window owner, KhachHang kh, HoSoBenhAn hs,
             List<PhieuKham> phieu, Map<String, List<ChiTietPhieuKham>> dsTheoPhieu) {
         super(owner, "Hồ sơ bệnh án điện tử", ModalityType.APPLICATION_MODAL);
@@ -90,11 +99,17 @@ public class DlgInHoSo extends JDialog {
                 KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), JComponent.WHEN_IN_FOCUSED_WINDOW);
     }
 
+    /**
+     * Mở hộp thoại in hồ sơ bệnh án.
+     */
     public static void hien(Window owner, KhachHang kh, HoSoBenhAn hs,
             List<PhieuKham> phieu, Map<String, List<ChiTietPhieuKham>> dsTheoPhieu) {
         new DlgInHoSo(owner, kh, hs, phieu, dsTheoPhieu).setVisible(true);
     }
 
+    /**
+     * Dựng nội dung cuộn chứa trang hồ sơ.
+     */
     private JPanel taoNoiDung() {
         JPanel root = new JPanel(new BorderLayout(0, 14));
         root.setBackground(BACKGROUND);
@@ -141,6 +156,9 @@ public class DlgInHoSo extends JDialog {
         return root;
     }
 
+    /**
+     * Dựng trang hồ sơ để in.
+     */
     private JPanel taoPhieu() {
         SurfacePanel phieuWrap = new SurfacePanel(new BorderLayout(0, 14)) {
             @Override
@@ -159,6 +177,9 @@ public class DlgInHoSo extends JDialog {
         return phieuWrap;
     }
 
+    /**
+     * Dựng phần đầu trang: thương hiệu và thông tin bệnh nhân.
+     */
     private JPanel taoDauPhieu() {
         JPanel panel = new JPanel(new BorderLayout(16, 0));
         panel.setOpaque(false);
@@ -215,6 +236,9 @@ public class DlgInHoSo extends JDialog {
         return panel;
     }
 
+    /**
+     * Dựng phần thân trang gồm các phiếu khám.
+     */
     private JPanel taoThanPhieu() {
         JPanel panel = new JPanel();
         panel.setOpaque(false);
@@ -228,12 +252,6 @@ public class DlgInHoSo extends JDialog {
         title.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
         title.setBorder(new EmptyBorder(14, 0, 6, 0));
         panel.add(title);
-
-        JPanel canhBao = canhBaoYTe();
-        if (canhBao != null) {
-            panel.add(canhBao);
-            panel.add(Box.createVerticalStrut(2));
-        }
 
         panel.add(mucPhu("I. THÔNG TIN BỆNH NHÂN"));
         panel.add(hang("Họ và tên", kh.getTenKH()));
@@ -263,6 +281,9 @@ public class DlgInHoSo extends JDialog {
         return panel;
     }
 
+    /**
+     * Dựng khối thông tin một phiếu khám.
+     */
     private JPanel khoiPhieu(PhieuKham pk, List<ChiTietPhieuKham> ds) {
         JPanel p = new JPanel();
         p.setOpaque(false);
@@ -270,10 +291,14 @@ public class DlgInHoSo extends JDialog {
         p.setAlignmentX(LEFT_ALIGNMENT);
         p.setBorder(new EmptyBorder(8, 0, 10, 0));
 
-        String bs = pk.getLichHen() != null && pk.getLichHen().getNhaSi() != null
-                ? "BS. " + pk.getLichHen().getNhaSi().getHoTenNV() : "—";
+        String bs = tenNhaSi(pk);
         p.add(dong("• Ngày " + pk.getNgayLap().format(NGAY)
-                + "  —  " + trangThai(pk.getTrangThai()) + "  ·  " + bs, bold(12), TEXT, 0));
+                + "  —  " + trangThai(pk.getTrangThai()) + "  ·  Nha sĩ phụ trách: " + bs, bold(12), TEXT, 0));
+        if (pk.getNgayBatDauKham() != null || pk.getNgayHoanTat() != null) {
+            p.add(dong("Bắt đầu khám " + (pk.getNgayBatDauKham() == null ? "—" : pk.getNgayBatDauKham().format(NGAY_GIO))
+                    + " · Hoàn tất " + (pk.getNgayHoanTat() == null ? "—" : pk.getNgayHoanTat().format(NGAY_GIO)),
+                    font(10), MUTED, 12));
+        }
         ChiTietPhieuKham ct0 = ds == null || ds.isEmpty() ? null : ds.get(0);
         if (pk.getLamSang() != null) {
             p.add(dong("Triệu chứng: " + pk.getLamSang().moTaTrieuChung(), font(10), MUTED, 12));
@@ -290,9 +315,15 @@ public class DlgInHoSo extends JDialog {
             p.add(Box.createVerticalStrut(4));
             p.add(dong("Lời dặn: " + motDong(pk.getLoiDan()), font(11), TEXT, 12));
         }
+        if (pk.getLamSang() != null && pk.getLamSang().moTaTaiKham() != null) {
+            p.add(dong("Hẹn tái khám: " + pk.getLamSang().moTaTaiKham(), font(11), TEXT, 12));
+        }
         return p;
     }
 
+    /**
+     * Dựng bảng dịch vụ của một phiếu.
+     */
     private JPanel taoBangDichVu(List<ChiTietPhieuKham> ds) {
         JPanel p = new JPanel(new GridBagLayout());
         p.setOpaque(true);
@@ -310,7 +341,7 @@ public class DlgInHoSo extends JDialog {
                 ChiTietPhieuKham ct = ds.get(i);
                 themDongBang(p, i + 1, new String[]{
                     String.valueOf(i + 1),
-                    ct.getDichVu() == null ? "—" : ct.getDichVu().getTenDV(),
+                    ct.tenDayDu(),
                     money(ct.getDonGia()),
                     String.valueOf(ct.getSoLuong()),
                     money(ChiTietPhieuKhamDAO.tinhThanhTien(ct.getDonGia(), ct.getSoLuong()))}, w, false);
@@ -321,7 +352,9 @@ public class DlgInHoSo extends JDialog {
         return p;
     }
 
-    /** Dòng TỔNG CỘNG: nhãn gộp 4 cột đầu, giá trị ở cột Thành tiền. */
+    /**
+     * Dòng TỔNG CỘNG: nhãn gộp 4 cột đầu, giá trị ở cột Thành tiền.
+     */
     private void themDongTong(JPanel p, int y, double[] w, BigDecimal tong) {
         JLabel nhan = new JLabel("TỔNG CỘNG");
         nhan.setFont(bold(9));
@@ -359,6 +392,9 @@ public class DlgInHoSo extends JDialog {
         p.add(cGt, gg);
     }
 
+    /**
+     * Thêm một dòng vào bảng dịch vụ.
+     */
     private void themDongBang(JPanel p, int y, String[] giaTri, double[] w, boolean header) {
         for (int i = 0; i < giaTri.length; i++) {
             int rong = Math.max(34, (int) Math.round(500 * w[i]));
@@ -369,7 +405,7 @@ public class DlgInHoSo extends JDialog {
             l.setVerticalAlignment(javax.swing.SwingConstants.TOP);
             l.setHorizontalAlignment(i == 1 ? javax.swing.SwingConstants.LEFT
                     : (i == 2 || i == 4) ? javax.swing.SwingConstants.RIGHT
-                    : javax.swing.SwingConstants.CENTER);
+                            : javax.swing.SwingConstants.CENTER);
             JPanel cell = new JPanel(new BorderLayout());
             cell.setBackground(header ? new Color(0xF1F6F7) : Color.WHITE);
             cell.setBorder(BorderFactory.createCompoundBorder(
@@ -386,38 +422,26 @@ public class DlgInHoSo extends JDialog {
         }
     }
 
+    /**
+     * Thoát ký tự đặc biệt để đưa vào HTML.
+     */
     private static String escape(String s) {
         return s == null ? "" : s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
                 .replace("\n", "<br>");
     }
 
+    /**
+     * Định dạng số tiền kèm đơn vị đ.
+     */
     private static String money(BigDecimal v) {
         NumberFormat nf = NumberFormat.getNumberInstance(Locale.of("vi", "VN"));
         nf.setMaximumFractionDigits(0);
         return nf.format(v.setScale(0, RoundingMode.HALF_UP)) + " đ";
     }
 
-    /** Hộp cảnh báo y tế (dị ứng/bệnh nền) khi có; null nếu "chưa ghi nhận". */
-    private JPanel canhBaoYTe() {
-        String t = hs == null ? null : hs.getTienSuBenh();
-        if (t == null || t.isBlank() || t.toLowerCase(Locale.ROOT).contains("chưa ghi nhận")) {
-            return null;
-        }
-        JPanel p = new JPanel(new BorderLayout(8, 0));
-        p.setBackground(new Color(0xFFF2DB));
-        p.setAlignmentX(LEFT_ALIGNMENT);
-        p.setMaximumSize(new Dimension(Integer.MAX_VALUE, 54));
-        p.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(0, 3, 0, 0, new Color(0xD9930A)),
-                new EmptyBorder(7, 10, 7, 10)));
-        JLabel l = new JLabel("<html><div style='width:560px'><b>LƯU Ý Y TẾ:</b> "
-                + escape(t.trim()) + "</div></html>");
-        l.setFont(font(10));
-        l.setForeground(new Color(0x7A4A00));
-        p.add(l, BorderLayout.CENTER);
-        return p;
-    }
-
+    /**
+     * Lấy nội dung của dòng bắt đầu bằng nhãn cho trước.
+     */
     private static String sauNhan(String blob, String nhan) {
         if (blob == null) {
             return null;
@@ -432,11 +456,17 @@ public class DlgInHoSo extends JDialog {
         return null;
     }
 
+    /**
+     * Lấy giá trị đã có hoặc rút gọn từ văn bản gốc.
+     */
     private static String clean(String v, String blob) {
         String s = v != null ? v : motDong(blob);
         return s == null || s.isBlank() ? "—" : s;
     }
 
+    /**
+     * Lấy chẩn đoán kèm mã ICD-10 để hiển thị.
+     */
     private static String chanDoanText(String blob) {
         String ma = sauNhan(blob, "ICD-10:");
         String cd = sauNhan(blob, "Chẩn đoán:");
@@ -453,6 +483,9 @@ public class DlgInHoSo extends JDialog {
         return s.isBlank() ? "—" : s;
     }
 
+    /**
+     * Dựng phần cuối trang: ngày in và chữ ký.
+     */
     private JPanel taoCuoiPhieu() {
         JPanel panel = new JPanel(new BorderLayout());
         panel.setOpaque(false);
@@ -475,14 +508,24 @@ public class DlgInHoSo extends JDialog {
         vai.setForeground(TEXT);
         vai.setAlignmentX(RIGHT_ALIGNMENT);
         ky.add(ngay);
-        ky.add(Box.createVerticalStrut(36));
+        ky.add(Box.createVerticalStrut(30));
         ky.add(vai);
+        String tenKy = phieu == null ? "—" : phieu.stream().map(DlgInHoSo::tenNhaSi)
+                .filter(t -> !"—".equals(t)).findFirst().orElse("—");
+        JLabel ten = new JLabel(tenKy);
+        ten.setFont(font(10));
+        ten.setForeground(MUTED);
+        ten.setAlignmentX(RIGHT_ALIGNMENT);
+        ky.add(Box.createVerticalStrut(4));
+        ky.add(ten);
         panel.add(ky, BorderLayout.EAST);
         return panel;
     }
 
     // ---------------------------------------------------------------- helpers
-
+    /**
+     * Tạo nhãn tiêu đề mục phụ.
+     */
     private static JLabel mucPhu(String text) {
         JLabel l = new JLabel(text);
         l.setFont(bold(12));
@@ -492,6 +535,9 @@ public class DlgInHoSo extends JDialog {
         return l;
     }
 
+    /**
+     * Tạo một hàng nhãn và giá trị rộng toàn dòng.
+     */
     private static JPanel hang(String nhan, String giaTri) {
         JPanel p = new JPanel();
         p.setOpaque(false);
@@ -513,6 +559,9 @@ public class DlgInHoSo extends JDialog {
         return p;
     }
 
+    /**
+     * Ghép hai ô thành một hàng hai cột.
+     */
     private static JPanel luoi2(JPanel a, JPanel b) {
         JPanel p = new JPanel(new GridLayout(1, 2, 16, 0));
         p.setOpaque(false);
@@ -523,6 +572,9 @@ public class DlgInHoSo extends JDialog {
         return p;
     }
 
+    /**
+     * Tạo một ô nhãn và giá trị cho nửa hàng.
+     */
     private static JPanel o(String nhan, String giaTri) {
         JPanel p = new JPanel();
         p.setOpaque(false);
@@ -541,6 +593,9 @@ public class DlgInHoSo extends JDialog {
         return p;
     }
 
+    /**
+     * Tạo dòng chữ tự xuống dòng với lề trái.
+     */
     private static JLabel dong(String text, java.awt.Font f, Color c, int leftPad) {
         JLabel l = new JLabel("<html><div style='width:" + Math.max(120, 580 - leftPad)
                 + "px'>" + escape(text) + "</div></html>");
@@ -551,14 +606,23 @@ public class DlgInHoSo extends JDialog {
         return l;
     }
 
+    /**
+     * Trả dấu gạch khi giá trị trống.
+     */
     private static String gach(String s) {
         return s == null || s.isBlank() ? "—" : s.trim();
     }
 
+    /**
+     * Gộp văn bản nhiều dòng thành một dòng.
+     */
     private static String motDong(String s) {
         return s == null ? "" : s.replaceAll("\\s+", " ").trim();
     }
 
+    /**
+     * Lấy nội dung của dòng bắt đầu bằng nhãn cho trước.
+     */
     private static String dongSauNhan(String blob, String nhan) {
         if (blob == null) {
             return null;
@@ -573,12 +637,18 @@ public class DlgInHoSo extends JDialog {
         return null;
     }
 
+    /**
+     * Lấy triệu chứng ngắn gọn để in.
+     */
     private static String trieuChungNgan(String blob) {
         String v = dongSauNhan(blob, "Triệu chứng:");
         String s = v != null ? v : motDong(blob);
         return s.isBlank() ? "—" : s;
     }
 
+    /**
+     * Lấy chẩn đoán kèm mã ICD-10 để in.
+     */
     private static String chanDoanNgan(String blob) {
         String ma = dongSauNhan(blob, "ICD-10:");
         String cd = dongSauNhan(blob, "Chẩn đoán:");
@@ -595,14 +665,34 @@ public class DlgInHoSo extends JDialog {
         return s.isBlank() ? "—" : s;
     }
 
+    /**
+     * Nha sĩ phụ trách phiếu; phiếu chưa gán thì lấy nha sĩ của lịch hẹn.
+     */
+    private static String tenNhaSi(PhieuKham pk) {
+        if (pk.getNhaSiPhuTrach() != null) {
+            return "BS. " + pk.getNhaSiPhuTrach().getHoTenNV();
+        }
+        return pk.getLichHen() != null && pk.getLichHen().getNhaSi() != null
+                ? "BS. " + pk.getLichHen().getNhaSi().getHoTenNV() : "—";
+    }
+
+    /**
+     * Đổi trạng thái phiếu khám sang chữ hiển thị.
+     */
     private static String trangThai(TrangThaiPhieuKham tt) {
         return switch (tt) {
-            case HOAN_TAT -> "Hoàn tất";
-            case DANG_KHAM -> "Đang khám";
-            default -> "Chờ khám";
+            case HOAN_TAT ->
+                "Hoàn tất";
+            case DANG_KHAM ->
+                "Đang khám";
+            default ->
+                "Chờ khám";
         };
     }
 
+    /**
+     * Lưu hồ sơ ra file PDF.
+     */
     private void luuPdf() {
         if (phieuPanel == null || phieuPanel.getWidth() <= 0 || phieuPanel.getHeight() <= 0) {
             JOptionPane.showMessageDialog(this, "Hồ sơ chưa sẵn sàng để lưu.",

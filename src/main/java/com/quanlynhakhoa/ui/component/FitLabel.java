@@ -1,13 +1,20 @@
 package com.quanlynhakhoa.ui.component;
 
 import java.awt.Font;
+
 import javax.swing.JLabel;
 
+/**
+ * Nhãn tự thu nhỏ cỡ chữ cho vừa khung.
+ */
 public final class FitLabel extends JLabel {
 
     private final Font preferred;
     private final int minimum;
 
+    /**
+     * Tạo nhãn với cỡ chữ ưu tiên và cỡ chữ nhỏ nhất.
+     */
     public FitLabel(String text, Font preferred, int minimum) {
         super(text);
         this.preferred = preferred;

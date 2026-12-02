@@ -1,10 +1,14 @@
 package com.quanlynhakhoa.entity;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Objects;
-import java.math.BigDecimal;
 
+/**
+ * Voucher giảm giá theo phần trăm hoặc số tiền.
+ */
 public class Voucher {
+
     private String maVoucher;
     private String tenVoucher;
     private boolean loaiGiam;
@@ -14,9 +18,15 @@ public class Voucher {
     private LocalDate ngayKetThuc;
     private boolean trangThai = true;
 
+    /**
+     * Tạo đối tượng rỗng.
+     */
     public Voucher() {
     }
 
+    /**
+     * Tạo bản sao từ đối tượng khác.
+     */
     public Voucher(Voucher other) {
         this.maVoucher = other.maVoucher;
         this.tenVoucher = other.tenVoucher;
@@ -28,6 +38,9 @@ public class Voucher {
         this.trangThai = other.trangThai;
     }
 
+    /**
+     * Tạo đối tượng và kiểm tra dữ liệu đầu vào.
+     */
     public Voucher(String maVoucher, String tenVoucher, boolean loaiGiam, BigDecimal giaGiam, BigDecimal giaTriGiamToiDa, LocalDate ngayBatDau, LocalDate ngayKetThuc, boolean trangThai) {
         setMaVoucher(maVoucher);
         setTenVoucher(tenVoucher);
@@ -72,17 +85,29 @@ public class Voucher {
         this.loaiGiam = loaiGiam;
     }
 
-    public BigDecimal getGiaGiam() { return giaGiam; }
-    public void setGiaGiam(BigDecimal value) {
-        if(value==null || value.signum()<=0 || loaiGiam && value.compareTo(BigDecimal.valueOf(100))>0) throw new IllegalArgumentException("Giá trị giảm không hợp lệ");
-        giaGiam=ChiTietHoaDon.tien(value);
+    public BigDecimal getGiaGiam() {
+        return giaGiam;
     }
 
-    /** 0 nghĩa là không giới hạn; null được coi là 0. */
-    public BigDecimal getGiaTriGiamToiDa() { return giaTriGiamToiDa; }
+    public void setGiaGiam(BigDecimal value) {
+        if (value == null || value.signum() <= 0 || loaiGiam && value.compareTo(BigDecimal.valueOf(100)) > 0) {
+            throw new IllegalArgumentException("Giá trị giảm không hợp lệ");
+        }
+        giaGiam = ChiTietHoaDon.tien(value);
+    }
+
+    /**
+     * 0 nghĩa là không giới hạn; null được coi là 0.
+     */
+    public BigDecimal getGiaTriGiamToiDa() {
+        return giaTriGiamToiDa;
+    }
+
     public void setGiaTriGiamToiDa(BigDecimal value) {
-        if(value!=null && value.signum()<0) throw new IllegalArgumentException("Giá trị giảm tối đa không được âm");
-        giaTriGiamToiDa=ChiTietHoaDon.tien(value==null?BigDecimal.ZERO:value);
+        if (value != null && value.signum() < 0) {
+            throw new IllegalArgumentException("Giá trị giảm tối đa không được âm");
+        }
+        giaTriGiamToiDa = ChiTietHoaDon.tien(value == null ? BigDecimal.ZERO : value);
     }
 
     public LocalDate getNgayBatDau() {
@@ -115,6 +140,9 @@ public class Voucher {
         this.trangThai = trangThai;
     }
 
+    /**
+     * Kiểm tra voucher còn hiệu lực vào ngày chỉ định.
+     */
     public boolean kiemTraHieuLuc(LocalDate ngay) {
         return trangThai && !ngay.isBefore(ngayBatDau) && !ngay.isAfter(ngayKetThuc);
     }

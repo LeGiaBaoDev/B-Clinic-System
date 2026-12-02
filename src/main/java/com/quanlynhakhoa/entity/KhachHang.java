@@ -1,10 +1,15 @@
 package com.quanlynhakhoa.entity;
 
-import com.quanlynhakhoa.util.DinhDang;
 import java.time.LocalDate;
 import java.util.Objects;
 
+import com.quanlynhakhoa.util.DinhDang;
+
+/**
+ * Khách hàng (bệnh nhân) của phòng khám.
+ */
 public class KhachHang {
+
     private String maKH;
     private String tenKH;
     private LocalDate ngaySinh;
@@ -13,9 +18,15 @@ public class KhachHang {
     private String diaChi;
     private String email;
 
+    /**
+     * Tạo đối tượng rỗng.
+     */
     public KhachHang() {
     }
 
+    /**
+     * Tạo đối tượng và kiểm tra dữ liệu đầu vào.
+     */
     public KhachHang(String maKH, String tenKH, LocalDate ngaySinh, boolean gioiTinh, String sdt, String diaChi, String email) {
         setMaKH(maKH);
         setTenKH(tenKH);
@@ -27,8 +38,7 @@ public class KhachHang {
     }
 
     /**
-     * Dựng từ dữ liệu đã lưu, bỏ qua kiểm tra định dạng để không chặn hồ sơ cũ
-     * (ví dụ tên có số do dữ liệu thử nghiệm trước đây).
+     * Dựng từ dữ liệu đã lưu, bỏ qua kiểm tra định dạng để không chặn hồ sơ cũ.
      */
     public static KhachHang tuDuLieu(String maKH, String tenKH, LocalDate ngaySinh,
             boolean gioiTinh, String sdt, String diaChi, String email) {
@@ -43,6 +53,9 @@ public class KhachHang {
         return kh;
     }
 
+    /**
+     * Tạo bản sao từ đối tượng khác.
+     */
     public KhachHang(KhachHang other) {
         this.maKH = other.maKH;
         this.tenKH = other.tenKH;

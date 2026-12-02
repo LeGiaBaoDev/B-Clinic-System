@@ -90,6 +90,22 @@ class DichVuDAOTest {
         return moi;
     }
 
+    @Test
+    void theoRang_luuDocVaCapNhat_vaTinhLaThayDoi() {
+        DichVu dv = new DichVu(null, ma + " Trám theo răng", BigDecimal.valueOf(300_000), 30, null, true,
+                loai(MucThue.THUE_0));
+        dv.setTheoRang(true);
+        assertTrue(dao.them(dv));
+        daTao.add(dv.getMaDV());
+        assertTrue(dao.layTheoMa(dv.getMaDV()).isTheoRang());
+
+        DichVu sua = new DichVu(dao.layTheoMa(dv.getMaDV()));
+        sua.setTheoRang(false);
+        assertTrue(DichVuDAO.moTaThayDoi(dao.layTheoMa(dv.getMaDV()), sua).contains("tắt làm theo từng răng"));
+        assertTrue(dao.capNhat(sua));
+        assertFalse(dao.layTheoMa(dv.getMaDV()).isTheoRang());
+    }
+
     private DichVu themDichVu(String ten, MucThue mucThue) {
         DichVu dv = new DichVu(null, ten, BigDecimal.valueOf(300_000), 30, null, true, loai(mucThue));
         assertTrue(dao.them(dv));
@@ -334,28 +350,6 @@ class DichVuDAOTest {
         assertFalse(dao.layTheoMa(ngung.getMaDV()).isTrangThai());
     }
 
-    @Test
-    void layLoTrinhDaLuu_khongTrung_boRong_moiNhatTruoc() {
-        String a = ma + " Buổi 1: khám\nBuổi 2: điều trị";
-        String b = ma + " Buổi 1: lấy dấu\nBuổi 2: gắn sứ";
-        themDichVuCoLoTrinh(ma + " DV cũ dùng A", a);
-        themDichVuCoLoTrinh(ma + " DV dùng B", b);
-        themDichVuCoLoTrinh(ma + " DV không lộ trình", "   "); // toàn khoảng trắng -> entity lưu NULL
-        themDichVuCoLoTrinh(ma + " DV mới dùng lại A", a);  // A được dùng lại ở dịch vụ mới nhất
-
-        List<String> goiY = dao.layLoTrinhDaLuu();
-        assertEquals(1, goiY.stream().filter(a::equals).count(), "Lộ trình trùng chỉ xuất hiện 1 lần");
-        assertEquals(1, goiY.stream().filter(b::equals).count());
-        assertTrue(goiY.indexOf(a) < goiY.indexOf(b), "A gắn với dịch vụ mới nhất nên đứng trước B");
-        assertTrue(goiY.stream().noneMatch(s -> s == null || s.isBlank()), "Không gợi ý lộ trình rỗng");
-    }
-
-    private void themDichVuCoLoTrinh(String ten, String loTrinh) {
-        DichVu dv = new DichVu(null, ten, BigDecimal.valueOf(200_000), 30, loTrinh, true, loai(MucThue.THUE_0));
-        assertTrue(dao.them(dv));
-        daTao.add(dv.getMaDV());
-    }
-
     /** Bản sao của dịch vụ đã lưu để sửa từng trường, giống cách form gửi xuống DAO. */
     private DichVu banSua(DichVu goc) {
         return new DichVu(dao.layTheoMa(goc.getMaDV()));
@@ -369,7 +363,7 @@ class DichVuDAOTest {
         sua.setDonGia(BigDecimal.valueOf(350_000));
         sua.setThoiLuong(45);
         sua.setLoaiDichVu(new LoaiDichVu(null, LoaiDichVu.THAM_MY, MucThue.THUE_10)); // form chỉ gửi tên loại
-        sua.setLoTrinhDichVu("Buổi 1: trám\nBuổi 2: đánh bóng");
+        sua.setNhieuBuoi(true);
 
         assertTrue(dao.capNhat(sua));
 
@@ -378,7 +372,7 @@ class DichVuDAOTest {
         assertEquals(0, new java.math.BigDecimal("350000").compareTo(doc.getDonGia()));
         assertEquals(45, doc.getThoiLuong());
         assertEquals(MucThue.THUE_10, doc.getLoaiDichVu().getMucThueGTGT(), "Mức thuế đi theo loại mới");
-        assertEquals("Buổi 1: trám\nBuổi 2: đánh bóng", doc.getLoTrinhDichVu());
+        assertTrue(doc.isNhieuBuoi(), "Cột nhieuBuoi được lưu và đọc lại");
         assertTrue(doc.isTrangThai());
         assertEquals(1, DaoTestSupport.dem("SELECT COUNT(*) FROM NhatKyHeThong WHERE hanhDong='CAP_NHAT_DICH_VU'"
                 + " AND noiDungThayDoi LIKE ?", dv.getMaDV() + ": %" + ma + " Trám răng thẩm mỹ%đơn giá 300000 -> 350000%"),

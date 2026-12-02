@@ -1,7 +1,5 @@
 package com.quanlynhakhoa.ui.component;
 
-import static com.quanlynhakhoa.ui.component.UiConstants.BORDER;
-
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Graphics;
@@ -11,18 +9,30 @@ import java.awt.Window;
 import java.awt.event.MouseAdapter;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+
 import javax.swing.BorderFactory;
 import javax.swing.JDialog;
 import javax.swing.JPanel;
 import javax.swing.RootPaneContainer;
 
-/** Biến một JDialog thành thanh trượt bên phải, nền cửa sổ chủ được làm mờ khi mở. */
+import static com.quanlynhakhoa.ui.component.UiConstants.BORDER;
+
+/**
+ * Biến một JDialog thành thanh trượt bên phải, nền cửa sổ chủ được làm mờ khi
+ * mở.
+ */
 public final class ThanhBen {
 
+    /**
+     * Chặn tạo đối tượng vì chỉ có hàm tĩnh.
+     */
     private ThanhBen() {
     }
 
-    /** Gọi trong constructor, sau super(...) và trước khi dialog hiển thị. */
+    /**
+     * Biến dialog thành thanh bên phải; gọi trong constructor trước khi hiển
+     * thị.
+     */
     public static void gan(JDialog dlg, Window owner, int rong) {
         dlg.setUndecorated(true);
         dlg.getRootPane().setBorder(BorderFactory.createMatteBorder(0, 1, 0, 0, BORDER));
@@ -46,7 +56,9 @@ public final class ThanhBen {
         }
     }
 
-    /** Lịch chọn ngày tiếng Việt, bỏ cột số tuần, có nút "Hôm nay". */
+    /**
+     * Lịch chọn ngày tiếng Việt, bỏ cột số tuần, có nút "Hôm nay".
+     */
     public static void kieuLich(com.toedter.calendar.JDateChooser dp) {
         dp.setLocale(java.util.Locale.of("vi", "VN"));
         com.toedter.calendar.JCalendar jc = dp.getJCalendar();
@@ -69,7 +81,10 @@ public final class ThanhBen {
         dp.setDateFormatString("dd/MM/yyyy");
     }
 
-    /** Vùng cuộn dọc bọc nội dung, luôn rộng đúng bằng khung nhìn (không tràn ngang). */
+    /**
+     * Vùng cuộn dọc bọc nội dung, luôn rộng đúng bằng khung nhìn (không tràn
+     * ngang).
+     */
     public static javax.swing.JScrollPane cuon(JPanel noiDung) {
         JPanel theoRong = new JPanel(new java.awt.BorderLayout()) {
             @Override
@@ -91,8 +106,14 @@ public final class ThanhBen {
         return sp;
     }
 
+    /**
+     * Lớp phủ mờ che cửa sổ chủ.
+     */
     private static final class Mo extends JPanel {
 
+        /**
+         * Tạo lớp phủ chặn thao tác chuột.
+         */
         Mo() {
             setOpaque(false);
             addMouseListener(new MouseAdapter() {

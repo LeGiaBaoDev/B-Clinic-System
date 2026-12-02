@@ -61,7 +61,7 @@ class PnlTongQuanQuanLyTest {
             JButton button = (JButton) find(panel, "lamMoiTongQuan");
             assertEquals("Làm mới", button.getText());
             assertTrue(button.isContentAreaFilled());
-            assertTrue(text(panel).contains("Hóa đơn lập hôm nay"));
+            assertTrue(text(panel).contains("Hóa đơn đã thanh toán"));
             button.doClick();
         });
         await(today);

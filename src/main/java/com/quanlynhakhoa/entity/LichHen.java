@@ -1,12 +1,16 @@
 package com.quanlynhakhoa.entity;
 
-import com.quanlynhakhoa.entity.enums.TrangThaiLichHen;
-import com.quanlynhakhoa.util.DinhDang;
-
 import java.time.LocalDateTime;
 import java.util.Objects;
 
+import com.quanlynhakhoa.entity.enums.TrangThaiLichHen;
+import com.quanlynhakhoa.util.DinhDang;
+
+/**
+ * Lịch hẹn khám giữa khách hàng và nha sĩ.
+ */
 public class LichHen {
+
     private String maLH;
     private LocalDateTime ngayGioHen;
     private TrangThaiLichHen trangThai = TrangThaiLichHen.DA_DAT;
@@ -19,9 +23,15 @@ public class LichHen {
     private ChiTietPhieuKham chiTietPhieuKhamNguon;
     private int thoiLuongDuKien;
 
+    /**
+     * Tạo đối tượng rỗng.
+     */
     public LichHen() {
     }
 
+    /**
+     * Tạo đối tượng và kiểm tra dữ liệu đầu vào.
+     */
     public LichHen(String maLH, LocalDateTime ngayGioHen, TrangThaiLichHen trangThai, String ghiChu, String lyDoHuy, KhachHang khachHang, NhanVien nhaSi, DichVu dichVu, PhieuKham phieuKhamNguon) {
         setMaLH(maLH);
         setNgayGioHen(ngayGioHen);
@@ -34,6 +44,9 @@ public class LichHen {
         setPhieuKhamNguon(phieuKhamNguon);
     }
 
+    /**
+     * Tạo bản sao từ đối tượng khác.
+     */
     public LichHen(LichHen other) {
         this.maLH = other.maLH;
         this.ngayGioHen = other.ngayGioHen;
@@ -44,22 +57,34 @@ public class LichHen {
         this.nhaSi = other.nhaSi;
         this.dichVu = other.dichVu;
         this.phieuKhamNguon = other.phieuKhamNguon;
-        this.chiTietPhieuKhamNguon=other.chiTietPhieuKhamNguon;
-        this.thoiLuongDuKien=other.thoiLuongDuKien;
+        this.chiTietPhieuKhamNguon = other.chiTietPhieuKhamNguon;
+        this.thoiLuongDuKien = other.thoiLuongDuKien;
     }
 
     public String getMaLH() {
         return maLH;
     }
 
-    public ChiTietPhieuKham getChiTietPhieuKhamNguon() { return chiTietPhieuKhamNguon; }
-    public void setChiTietPhieuKhamNguon(ChiTietPhieuKham value) {
-        if(value!=null && phieuKhamNguon!=null && !phieuKhamNguon.equals(value.getPhieuKham())) throw new IllegalArgumentException("Dòng điều trị không thuộc phiếu tái khám nguồn.");
-        chiTietPhieuKhamNguon=value;
+    public ChiTietPhieuKham getChiTietPhieuKhamNguon() {
+        return chiTietPhieuKhamNguon;
     }
-    public int getThoiLuongDuKien() { return thoiLuongDuKien; }
+
+    public void setChiTietPhieuKhamNguon(ChiTietPhieuKham value) {
+        if (value != null && phieuKhamNguon != null && !phieuKhamNguon.equals(value.getPhieuKham())) {
+            throw new IllegalArgumentException("Dòng điều trị không thuộc phiếu tái khám nguồn.");
+        }
+        chiTietPhieuKhamNguon = value;
+    }
+
+    public int getThoiLuongDuKien() {
+        return thoiLuongDuKien;
+    }
+
     public void setThoiLuongDuKien(int value) {
-        if(value<=0) throw new IllegalArgumentException("Thời lượng dự kiến phải lớn hơn 0.");thoiLuongDuKien=value;
+        if (value <= 0) {
+            throw new IllegalArgumentException("Thời lượng dự kiến phải lớn hơn 0.");
+        
+        }thoiLuongDuKien = value;
     }
 
     public void setMaLH(String maLH) {
@@ -151,15 +176,24 @@ public class LichHen {
         this.phieuKhamNguon = phieuKhamNguon;
     }
 
+    /**
+     * Tính giờ kết thúc theo thời lượng dịch vụ.
+     */
     public LocalDateTime getGioKetThuc() {
         return ngayGioHen.plusMinutes(dichVu.getThoiLuong());
     }
 
+    /**
+     * Chuyển trạng thái lịch hẹn nếu hợp lệ.
+     */
     public void capNhatTrangThai(TrangThaiLichHen moi) {
         boolean hopLe = switch (moi) {
-            case DA_DEN, DA_HUY -> trangThai == TrangThaiLichHen.DA_DAT;
-            case HOAN_TAT -> trangThai == TrangThaiLichHen.DA_DEN;
-            case DA_DAT -> false;
+            case DA_DEN, DA_HUY ->
+                trangThai == TrangThaiLichHen.DA_DAT;
+            case HOAN_TAT ->
+                trangThai == TrangThaiLichHen.DA_DEN;
+            case DA_DAT ->
+                false;
         };
         if (!hopLe) {
             throw new IllegalStateException("Không thể chuyển lịch hẹn từ " + trangThai + " sang " + moi);
@@ -167,6 +201,9 @@ public class LichHen {
         setTrangThai(moi);
     }
 
+    /**
+     * Hủy lịch hẹn kèm lý do.
+     */
     public void huy(String lyDo) {
         if (lyDo == null || lyDo.isBlank()) {
             throw new IllegalArgumentException("Vui lòng nhập lý do hủy");

@@ -1,12 +1,13 @@
 package com.quanlynhakhoa.ui.panel;
 
-import com.quanlynhakhoa.dao.ThongKeDichVuDAO;
-import com.quanlynhakhoa.dao.ThongKeDichVuDAO.DichVuXepHang;
-import com.quanlynhakhoa.dao.ThongKeDichVuDAO.TieuChi;
-import com.quanlynhakhoa.exception.BusinessException;
-import com.quanlynhakhoa.ui.component.SurfacePanel;
-import static com.quanlynhakhoa.ui.component.UiConstants.*;
-import java.awt.*;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.FontMetrics;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.math.BigDecimal;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
@@ -17,27 +18,54 @@ import java.util.Objects;
 import java.util.concurrent.ExecutionException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import javax.swing.*;
+
+import javax.swing.BorderFactory;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.SwingWorker;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
+import com.quanlynhakhoa.dao.ThongKeDichVuDAO;
+import com.quanlynhakhoa.dao.ThongKeDichVuDAO.DichVuXepHang;
+import com.quanlynhakhoa.dao.ThongKeDichVuDAO.TieuChi;
+import com.quanlynhakhoa.exception.BusinessException;
+import com.quanlynhakhoa.ui.component.SurfacePanel;
+import static com.quanlynhakhoa.ui.component.UiConstants.BORDER;
+import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
+import static com.quanlynhakhoa.ui.component.UiConstants.SURFACE;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEXT;
+import static com.quanlynhakhoa.ui.component.UiConstants.bold;
+import static com.quanlynhakhoa.ui.component.UiConstants.font;
+
 /**
  * Thẻ "Dịch vụ được sử dụng nhiều" trên trang Báo cáo (chỉ Quản lý).
  *
- * <p>Bảng tối đa 10 dịch vụ gồm Hạng, Mã, Dịch vụ, Số lượt, Đơn giá, Doanh thu, luôn xếp theo số lượt
- * (bằng nhau thì xét doanh thu). Không có nút đổi tiêu chí vì cột Doanh thu đã hiện sẵn trong bảng.
- * Doanh thu = số tiền khách thực trả cho dịch vụ (gồm thuế, đã trừ voucher chia theo tỷ lệ), cộng các dịch vụ
- * của một hóa đơn ra đúng tổng tiền hóa đơn; chi tiết cách tính xem {@link ThongKeDichVuDAO}.</p>
+ * <p>
+ * Bảng tối đa 10 dịch vụ gồm Hạng, Mã, Dịch vụ, Số lượt, Đơn giá, Doanh thu,
+ * luôn xếp theo số lượt (bằng nhau thì xét doanh thu). Không có nút đổi tiêu
+ * chí vì cột Doanh thu đã hiện sẵn trong bảng. Doanh thu = số tiền khách thực
+ * trả cho dịch vụ (gồm thuế, đã trừ voucher chia theo tỷ lệ), cộng các dịch vụ
+ * của một hóa đơn ra đúng tổng tiền hóa đơn; chi tiết cách tính xem
+ * {@link ThongKeDichVuDAO}.</p>
  *
- * <p>Khoảng ngày do trang Báo cáo truyền vào qua {@link #taiDuLieu(LocalDate, LocalDate)}. Truy vấn chạy nền
- * bằng SwingWorker. Khi bảng trống (đang tải, không có dữ liệu, lỗi), thông báo hiện ngay giữa bảng.</p>
+ * <p>
+ * Khoảng ngày do trang Báo cáo truyền vào qua
+ * {@link #taiDuLieu(LocalDate, LocalDate)}. Truy vấn chạy nền bằng SwingWorker.
+ * Khi bảng trống (đang tải, không có dữ liệu, lỗi), thông báo hiện ngay giữa
+ * bảng.</p>
  */
 public class PnlThongKeDichVu extends JPanel {
 
-    /** Nguồn dữ liệu xếp hạng; tách ra để test không cần DB. */
+    /**
+     * Nguồn dữ liệu xếp hạng; tách ra để test không cần DB.
+     */
     @FunctionalInterface
     interface XepHang {
+
         List<DichVuXepHang> xepHang(LocalDate tu, LocalDate den, TieuChi tieuChi);
     }
 
@@ -47,7 +75,10 @@ public class PnlThongKeDichVu extends JPanel {
     private static final Color NEN_HEADER = new Color(0xF7F9FB);
 
     private final XepHang nguon;
-    /** Thông báo tình trạng: vẽ giữa bảng khi bảng trống, hiện dưới bảng khi đã có dòng. */
+    /**
+     * Thông báo tình trạng: vẽ giữa bảng khi bảng trống, hiện dưới bảng khi đã
+     * có dòng.
+     */
     final JLabel lblThongBao = new JLabel(" ");
     final DefaultTableModel model = new DefaultTableModel(new String[]{
         "HẠNG", "MÃ", "DỊCH VỤ", "SỐ LƯỢT", "ĐƠN GIÁ", "DOANH THU"}, 0) {
@@ -150,8 +181,9 @@ public class PnlThongKeDichVu extends JPanel {
     }
 
     /**
-     * Đặt thông báo tình trạng. Bảng trống thì thông báo được vẽ giữa bảng (xem {@link #veThongBaoGiuaBang});
-     * bảng có dòng thì hiện ở dòng chữ nhỏ dưới bảng.
+     * Đặt thông báo tình trạng. Bảng trống thì thông báo được vẽ giữa bảng (xem
+     * {@link #veThongBaoGiuaBang}); bảng có dòng thì hiện ở dòng chữ nhỏ dưới
+     * bảng.
      */
     private void baoTinhTrang(String text, Color mau) {
         lblThongBao.setText(text);
@@ -160,7 +192,9 @@ public class PnlThongKeDichVu extends JPanel {
         tblDichVu.repaint();
     }
 
-    /** Vẽ nội dung {@link #lblThongBao} vào giữa vùng bảng (bảng đang trống). */
+    /**
+     * Vẽ nội dung {@link #lblThongBao} vào giữa vùng bảng (bảng đang trống).
+     */
     private void veThongBaoGiuaBang(JTable bang, Graphics g) {
         String text = lblThongBao.getText();
         if (text == null || text.isBlank()) {
@@ -178,14 +212,19 @@ public class PnlThongKeDichVu extends JPanel {
         g2.dispose();
     }
 
-    /** Trang Báo cáo gọi khi đổi khoảng ngày. */
+    /**
+     * Trang Báo cáo gọi khi đổi khoảng ngày.
+     */
     public void taiDuLieu(LocalDate tu, LocalDate den) {
         this.tu = tu;
         this.den = den;
         taiLai();
     }
 
-    /** Trang Báo cáo gọi khi ngày chọn sai (thiếu ngày, ngày tương lai...): xóa bảng, hiện thông báo đỏ. */
+    /**
+     * Trang Báo cáo gọi khi ngày chọn sai (thiếu ngày, ngày tương lai...): xóa
+     * bảng, hiện thông báo đỏ.
+     */
     public void baoLoi(String thongBao) {
         if (worker != null) {
             worker.cancel(true);
@@ -197,7 +236,9 @@ public class PnlThongKeDichVu extends JPanel {
         baoTinhTrang(thongBao, DO);
     }
 
-    /** Tải lại với khoảng ngày hiện tại (chạy nền). */
+    /**
+     * Tải lại với khoảng ngày hiện tại (chạy nền).
+     */
     private void taiLai() {
         if (tu == null || den == null) {
             return; // trang chưa truyền khoảng ngày

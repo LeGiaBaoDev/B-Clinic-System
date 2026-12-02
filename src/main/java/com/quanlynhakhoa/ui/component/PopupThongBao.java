@@ -1,24 +1,58 @@
 package com.quanlynhakhoa.ui.component;
 
-import static com.quanlynhakhoa.ui.component.UiConstants.*;
-import java.awt.*;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Cursor;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.List;
-import javax.swing.*;
+
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
+import javax.swing.SwingConstants;
 import javax.swing.border.EmptyBorder;
 
-/** Popup danh sách thông báo dùng chung cho chuông ở các màn nhân viên. */
+import static com.quanlynhakhoa.ui.component.UiConstants.BORDER;
+import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
+import static com.quanlynhakhoa.ui.component.UiConstants.SURFACE;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEAL;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEAL_LIGHT;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEXT;
+import static com.quanlynhakhoa.ui.component.UiConstants.bold;
+import static com.quanlynhakhoa.ui.component.UiConstants.font;
+
+/**
+ * Popup danh sách thông báo dùng chung cho chuông ở các màn nhân viên.
+ */
 public final class PopupThongBao {
 
-    /** Một dòng thông báo; các trường phụ có thể null/rỗng để ẩn. */
+    /**
+     * Một dòng thông báo; các trường phụ có thể null/rỗng để ẩn.
+     */
     public record Dong(String gio, String ten, String phu, String nhan,
             Color mauNhan, Color nenNhan, Runnable hanhDong) {
+
     }
 
+    /**
+     * Chặn tạo đối tượng vì chỉ có hàm tĩnh.
+     */
     private PopupThongBao() {
     }
 
+    /**
+     * Hiện popup danh sách thông báo dưới nút neo.
+     */
     public static void hien(Component neo, String tieuDe, List<Dong> danhSach, String thongDiepTrong) {
         JPopupMenu popup = new JPopupMenu();
         popup.setBorder(BorderFactory.createLineBorder(BORDER));
@@ -50,6 +84,9 @@ public final class PopupThongBao {
         popup.show(neo, neo.getWidth() - 344, neo.getHeight() + 6);
     }
 
+    /**
+     * Dựng một dòng thông báo, bấm vào thì chạy hành động.
+     */
     private static JPanel taoDong(Dong dong, JPopupMenu popup) {
         JPanel row = new JPanel(new BorderLayout(10, 0));
         row.setBackground(new Color(0xF7F9FB));
@@ -96,6 +133,9 @@ public final class PopupThongBao {
         return row;
     }
 
+    /**
+     * Tạo nhãn với phông và màu chữ.
+     */
     private static JLabel label(String text, Font font, Color color) {
         JLabel lbl = new JLabel(text);
         lbl.setFont(font);
@@ -103,6 +143,9 @@ public final class PopupThongBao {
         return lbl;
     }
 
+    /**
+     * Tạo nhãn bo tròn có màu nền.
+     */
     private static JLabel pill(String text, Color fg, Color bg) {
         JLabel lbl = new JLabel(text, SwingConstants.CENTER) {
             @Override

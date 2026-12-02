@@ -1,12 +1,17 @@
 package com.quanlynhakhoa.entity;
 
-import com.quanlynhakhoa.util.DinhDang;
-import java.util.Objects;
 import java.math.BigDecimal;
+import java.util.Objects;
 import java.util.stream.Stream;
-import com.quanlynhakhoa.entity.enums.LoaiGTGT;
 
+import com.quanlynhakhoa.entity.enums.LoaiGTGT;
+import com.quanlynhakhoa.util.DinhDang;
+
+/**
+ * Một dòng thủ thuật trong phiếu khám (dịch vụ, răng, số lượng, giá).
+ */
 public class ChiTietPhieuKham {
+
     private int maCTPK;
     private String trieuChung;
     private String chanDoan;
@@ -14,15 +19,32 @@ public class ChiTietPhieuKham {
     private int soLuong;
     private String donViTinh;
     private BigDecimal mucThueGTGT = BigDecimal.ZERO;
-    private LoaiGTGT loaiGTGT=LoaiGTGT.KHONG_CHIU_THUE;
+    private LoaiGTGT loaiGTGT = LoaiGTGT.KHONG_CHIU_THUE;
     private String ketQuaDieuTri;
+    /**
+     * Răng số theo FDI ("16,17,26"); số lượng bằng số răng. Null khi thủ thuật
+     * không gắn răng.
+     */
+    private String rangSo;
+    private String tinhTrangRang;
+    /**
+     * Răng của kế hoạch chưa làm hôm nay, hẹn lần sau ("26,27"); không tính vào
+     * số lượng và hóa đơn.
+     */
+    private String rangConLai;
     private PhieuKham phieuKham;
     private DichVu dichVu;
     private NhanVien nhaSi;
 
+    /**
+     * Tạo đối tượng rỗng.
+     */
     public ChiTietPhieuKham() {
     }
 
+    /**
+     * Tạo đối tượng và kiểm tra dữ liệu đầu vào.
+     */
     public ChiTietPhieuKham(int maCTPK, String trieuChung, String chanDoan, BigDecimal donGia, int soLuong, String donViTinh, BigDecimal mucThueGTGT, String ketQuaDieuTri, PhieuKham phieuKham, DichVu dichVu, NhanVien nhaSi) {
         setMaCTPK(maCTPK);
         setTrieuChung(trieuChung);
@@ -37,6 +59,9 @@ public class ChiTietPhieuKham {
         setNhaSi(nhaSi);
     }
 
+    /**
+     * Tạo bản sao từ đối tượng khác.
+     */
     public ChiTietPhieuKham(ChiTietPhieuKham other) {
         this.maCTPK = other.maCTPK;
         this.trieuChung = other.trieuChung;
@@ -45,11 +70,59 @@ public class ChiTietPhieuKham {
         this.soLuong = other.soLuong;
         this.donViTinh = other.donViTinh;
         this.mucThueGTGT = other.mucThueGTGT;
-        this.loaiGTGT=other.loaiGTGT;
+        this.loaiGTGT = other.loaiGTGT;
         this.ketQuaDieuTri = other.ketQuaDieuTri;
+        this.rangSo = other.rangSo;
+        this.tinhTrangRang = other.tinhTrangRang;
+        this.rangConLai = other.rangConLai;
         this.phieuKham = other.phieuKham;
         this.dichVu = other.dichVu;
         this.nhaSi = other.nhaSi;
+    }
+
+    /**
+     * Ghép tên thủ thuật với răng đã làm và răng hẹn lần sau để hiển thị.
+     */
+    public String tenKemRang() {
+        StringBuilder sb = new StringBuilder(dichVu == null ? "—" : dichVu.getTenDV());
+        if (rangSo != null) {
+            sb.append(" (").append(com.quanlynhakhoa.util.SoRang.hienThi(rangSo)).append(')');
+        }
+        if (rangConLai != null) {
+            sb.append(" · lần sau: ").append(com.quanlynhakhoa.util.SoRang.hienThi(rangConLai));
+        }
+        return sb.toString();
+    }
+
+    /**
+     * Ghép tên thủ thuật, răng và tình trạng răng để hiển thị đầy đủ.
+     */
+    public String tenDayDu() {
+        return tinhTrangRang == null ? tenKemRang() : tenKemRang() + " · tình trạng: " + tinhTrangRang;
+    }
+
+    public String getRangConLai() {
+        return rangConLai;
+    }
+
+    public void setRangConLai(String rangConLai) {
+        this.rangConLai = rangConLai == null || rangConLai.isBlank() ? null : rangConLai.trim();
+    }
+
+    public String getRangSo() {
+        return rangSo;
+    }
+
+    public void setRangSo(String rangSo) {
+        this.rangSo = rangSo == null || rangSo.isBlank() ? null : rangSo.trim();
+    }
+
+    public String getTinhTrangRang() {
+        return tinhTrangRang;
+    }
+
+    public void setTinhTrangRang(String tinhTrangRang) {
+        this.tinhTrangRang = tinhTrangRang == null || tinhTrangRang.isBlank() ? null : tinhTrangRang.trim();
     }
 
     public int getMaCTPK() {
@@ -78,10 +151,15 @@ public class ChiTietPhieuKham {
         this.chanDoan = DinhDang.toiDa(chanDoan, DinhDang.NOI_DUNG_TOI_DA, "Chẩn đoán");
     }
 
-    public BigDecimal getDonGia() { return donGia; }
+    public BigDecimal getDonGia() {
+        return donGia;
+    }
+
     public void setDonGia(BigDecimal value) {
-        if(value==null || value.signum()<=0) throw new IllegalArgumentException("Đơn giá phải lớn hơn 0");
-        donGia=ChiTietHoaDon.tien(value);
+        if (value == null || value.signum() <= 0) {
+            throw new IllegalArgumentException("Đơn giá phải lớn hơn 0");
+        }
+        donGia = ChiTietHoaDon.tien(value);
     }
 
     public int getSoLuong() {
@@ -106,10 +184,15 @@ public class ChiTietPhieuKham {
         this.donViTinh = donViTinh.trim();
     }
 
-    public LoaiGTGT getLoaiGTGT() { return loaiGTGT; }
+    public LoaiGTGT getLoaiGTGT() {
+        return loaiGTGT;
+    }
+
     public void setLoaiGTGT(LoaiGTGT value) {
-        if(value==null || value==LoaiGTGT.KHONG_CHIU_THUE && mucThueGTGT.signum()!=0) throw new IllegalArgumentException("Loại GTGT không khớp thuế suất.");
-        loaiGTGT=value;
+        if (value == null || value == LoaiGTGT.KHONG_CHIU_THUE && mucThueGTGT.signum() != 0) {
+            throw new IllegalArgumentException("Loại GTGT không khớp thuế suất.");
+        }
+        loaiGTGT = value;
     }
 
     public BigDecimal getMucThueGTGT() {
@@ -121,7 +204,9 @@ public class ChiTietPhieuKham {
             throw new IllegalArgumentException("Mức thuế GTGT chỉ nhận 0, 5 hoặc 10");
         }
         mucThueGTGT = value;
-        if (value.signum() > 0) loaiGTGT = LoaiGTGT.CHIU_THUE;
+        if (value.signum() > 0) {
+            loaiGTGT = LoaiGTGT.CHIU_THUE;
+        }
     }
 
     public String getKetQuaDieuTri() {

@@ -1,16 +1,24 @@
 package com.quanlynhakhoa.dao;
 
-import com.quanlynhakhoa.dao.support.*;
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.ConcurrentHashMap;
+
+import com.quanlynhakhoa.dao.support.JdbcHelper;
+import com.quanlynhakhoa.dao.support.MaSinh;
+import com.quanlynhakhoa.dao.support.NhatKy;
+import com.quanlynhakhoa.dao.support.PhanQuyen;
 import com.quanlynhakhoa.dao.support.PhanQuyen.Actor;
-import com.quanlynhakhoa.entity.*;
+import com.quanlynhakhoa.entity.NhanVien;
+import com.quanlynhakhoa.entity.TaiKhoan;
 import com.quanlynhakhoa.entity.enums.VaiTro;
 import com.quanlynhakhoa.exception.BusinessException;
 import com.quanlynhakhoa.util.PasswordHasher;
 import com.quanlynhakhoa.util.QuyTacTaiKhoan;
-import java.sql.*;
-import java.time.LocalDateTime;
-import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
 
 public class TaiKhoanDAO {
 
@@ -26,26 +34,87 @@ public class TaiKhoanDAO {
     private static final java.security.SecureRandom NGauNhien = new java.security.SecureRandom();
     private static final ConcurrentHashMap<String, MaOtp> OTP = new ConcurrentHashMap<>();
 
+    /**
+     * Mã OTP quên mật khẩu kèm hạn dùng và số lần nhập sai.
+     */
     private record MaOtp(String ma, LocalDateTime hetHan, int soLanSai) {
+
+        /**
+         * Tạo mã OTP mới chưa nhập sai lần nào.
+         */
         MaOtp(String ma, LocalDateTime hetHan) {
             this(ma, hetHan, 0);
         }
     }
 
-    /** Kết quả tra cứu khi quên mật khẩu: tài khoản và email sẽ nhận mã xác thực. */
+    /**
+     * Kết quả tra cứu quên mật khẩu: tài khoản và email nhận mã xác thực.
+     */
     public record ThongTinDatLai(String maTK, String email) {
+
     }
 
+    /**
+     * shortcut: đếm lần sai trong bộ nhớ của một máy trạm, mất khi tắt app; cần
+     * lưu DB nếu nhiều máy dùng chung.
+     */
+    static final int SO_LAN_SAI_TOI_DA = 5;
+    static final long KHOA_PHUT = 5;
+
+    private record LanSai(int so, LocalDateTime moKhoaLuc) {
+
+    }
+    private static final java.util.concurrent.ConcurrentHashMap<String, LanSai> LAN_SAI = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * Xóa bộ đếm đăng nhập sai, dùng cho kiểm thử.
+     */
+    static void xoaKhoaTam() {
+        LAN_SAI.clear();
+    }
+
+    /**
+     * Báo lỗi nếu tên đăng nhập đang bị khóa tạm.
+     */
+    private static void kiemTraKhoaTam(String khoa) {
+        LanSai l = LAN_SAI.get(khoa);
+        if (l != null && l.moKhoaLuc() != null) {
+            if (LocalDateTime.now().isBefore(l.moKhoaLuc())) {
+                long phut = Math.max(1, java.time.Duration.between(LocalDateTime.now(), l.moKhoaLuc()).toMinutes() + 1);
+                throw new BusinessException("Nhập sai quá nhiều lần. Vui lòng thử lại sau " + phut + " phút.");
+            }
+            LAN_SAI.remove(khoa);
+        }
+    }
+
+    /**
+     * Ghi nhận một lần đăng nhập sai và khóa tạm khi quá giới hạn.
+     */
+    private static void ghiNhanSai(String khoa) {
+        LAN_SAI.merge(khoa, new LanSai(1, null), (cu, moi) -> {
+            int so = cu.so() + 1;
+            return new LanSai(so, so >= SO_LAN_SAI_TOI_DA ? LocalDateTime.now().plusMinutes(KHOA_PHUT) : null);
+        });
+    }
+
+    /**
+     * Đăng nhập, kiểm tra mật khẩu và tài khoản đang hoạt động.
+     */
     public TaiKhoan dangNhap(String tenDangNhap, String matKhauNhap) {
         yeuCau(tenDangNhap != null && !tenDangNhap.isBlank()
                 && matKhauNhap != null && !matKhauNhap.isBlank(),
                 "Vui lòng nhập tên đăng nhập và mật khẩu.");
+        String khoa = tenDangNhap.trim().toLowerCase(Locale.ROOT);
+        kiemTraKhoaTam(khoa);
         return JdbcHelper.transaction(c -> {
             String stored = JdbcHelper.one(c,
                     "SELECT matKhau FROM TaiKhoan WITH(UPDLOCK,HOLDLOCK) WHERE tenTK=?",
                     r -> r.getString(1), tenDangNhap.trim());
-            yeuCau(PasswordHasher.xacMinh(matKhauNhap, stored),
-                    "Tên đăng nhập hoặc mật khẩu chưa chính xác.");
+            if (!PasswordHasher.xacMinh(matKhauNhap, stored)) {
+                ghiNhanSai(khoa);
+                throw new BusinessException("Tên đăng nhập hoặc mật khẩu chưa chính xác.");
+            }
+            LAN_SAI.remove(khoa);
 
             TaiKhoan tk = JdbcHelper.one(c, SQL_SELECT + " WHERE tk.tenTK=?", this::mapRow,
                     tenDangNhap.trim());
@@ -61,8 +130,7 @@ public class TaiKhoanDAO {
     }
 
     /**
-     * Tra tài khoản và email nhận mã theo số điện thoại hoặc email.
-     * Cả hai đều gắn 1–1 với nhân viên nên nhập cách nào cũng về cùng email.
+     * Tìm tài khoản và email nhận mã theo số điện thoại hoặc email.
      */
     public ThongTinDatLai traCuuDatLai(String lienHe) {
         yeuCau(lienHe != null && !lienHe.isBlank(), "Vui lòng nhập số điện thoại hoặc email.");
@@ -79,7 +147,9 @@ public class TaiKhoanDAO {
         return tt;
     }
 
-    /** Sinh OTP 6 số, hiệu lực 5 phút và ghi đè mã cũ của cùng tài khoản. */
+    /**
+     * Tạo OTP 6 số hiệu lực 5 phút, thay mã cũ của tài khoản.
+     */
     public String taoOtp(String maTK) {
         yeuCau(maTK != null && !maTK.isBlank(), "Thiếu tài khoản cần đặt lại mật khẩu.");
         String ma = String.format("%06d", NGauNhien.nextInt(1_000_000));
@@ -89,7 +159,9 @@ public class TaiKhoanDAO {
         return ma;
     }
 
-    /** Đổi mật khẩu sau khi xác thực OTP đã gửi tới email của tài khoản. */
+    /**
+     * Đổi mật khẩu sau khi xác thực OTP gửi tới email.
+     */
     public void doiMatKhau(String maTK, String otp, String matKhauMoi) {
         TaiKhoan.kiemTraMatKhauGoc(matKhauMoi);
         kiemTraOtp(maTK, otp);
@@ -103,12 +175,17 @@ public class TaiKhoanDAO {
         OTP.remove(maTK);
     }
 
-    /** Xác thực OTP ở bước riêng; OTP vẫn còn hiệu lực cho bước đổi mật khẩu kế tiếp. */
+    /**
+     * Kiểm tra OTP ở bước riêng, mã vẫn dùng được cho bước đổi mật khẩu.
+     */
     public void xacThucOtp(String maTK, String otp) {
         yeuCau(maTK != null && !maTK.isBlank(), "Thiếu tài khoản cần xác thực.");
         kiemTraOtp(maTK, otp);
     }
 
+    /**
+     * Kiểm tra OTP đúng, còn hạn và chưa nhập sai quá giới hạn.
+     */
     private void kiemTraOtp(String maTK, String otp) {
         yeuCau(otp != null && !otp.isBlank(), "Vui lòng nhập mã xác thực đã gửi qua email.");
         MaOtp daGui = OTP.get(maTK);
@@ -125,7 +202,10 @@ public class TaiKhoanDAO {
         }
     }
 
-    /** Đổi mật khẩu mặc định trước khi cấp session; luôn kiểm tra lại thông tin xác thực trong transaction. */
+    /**
+     * Đổi mật khẩu mặc định ở lần đăng nhập đầu, kiểm tra lại thông tin xác
+     * thực.
+     */
     public TaiKhoan doiMatKhauLanDau(String maTK, String matKhauHienTai, String matKhauMoi) {
         String loi = com.quanlynhakhoa.util.KiemTraXacThuc.loiDoiMatKhauLanDau(matKhauMoi, matKhauMoi);
         yeuCau(loi == null, loi);
@@ -143,6 +223,9 @@ public class TaiKhoanDAO {
         });
     }
 
+    /**
+     * Lấy tất cả tài khoản, chỉ Quản lý.
+     */
     public List<TaiKhoan> layTatCa() {
         return JdbcHelper.doc(c -> {
             PhanQuyen.quyen(c, VaiTro.QUANLY);
@@ -150,6 +233,9 @@ public class TaiKhoanDAO {
         });
     }
 
+    /**
+     * Lấy tài khoản theo mã.
+     */
     public TaiKhoan layTheoMa(String ma) {
         return JdbcHelper.doc(c -> {
             Actor actor = PhanQuyen.quyen(c);
@@ -159,19 +245,28 @@ public class TaiKhoanDAO {
         });
     }
 
+    /**
+     * Lấy tài khoản theo mã trên kết nối có sẵn.
+     */
     TaiKhoan layTheoMa(Connection c, String ma) throws SQLException {
         return JdbcHelper.one(c, SQL_SELECT + " WHERE tk.maTK=?", this::mapRow, ma);
     }
 
+    /**
+     * Tìm tài khoản theo tên.
+     */
     public List<TaiKhoan> timKiem(String ten) {
         return JdbcHelper.doc(c -> {
             PhanQuyen.quyen(c, VaiTro.QUANLY);
             return JdbcHelper.query(c, SQL_SELECT
-                            + " WHERE tk.tenTK LIKE ? OR nv.hoTenNV LIKE ? ORDER BY tk.maTK",
+                    + " WHERE tk.tenTK LIKE ? OR nv.hoTenNV LIKE ? ORDER BY tk.maTK",
                     this::mapRow, JdbcHelper.tuKhoa(ten), JdbcHelper.tuKhoa(ten));
         });
     }
 
+    /**
+     * Thêm tài khoản mới, chỉ Quản lý.
+     */
     public boolean them(TaiKhoan tk) {
         return JdbcHelper.transaction(c -> {
             PhanQuyen.quyen(c, VaiTro.QUANLY);
@@ -181,7 +276,9 @@ public class TaiKhoanDAO {
         });
     }
 
-    /** Tạo nhân viên và tài khoản trong một transaction; lỗi ở bước sau rollback cả nhân viên. */
+    /**
+     * Tạo nhân viên và tài khoản trong một giao dịch.
+     */
     public boolean taoNhanVienVaTaiKhoan(NhanVien nv, TaiKhoan tk) {
         String maNVCu = nv.getMaNV();
         String maTKCu = tk.getMaTK();
@@ -202,20 +299,29 @@ public class TaiKhoanDAO {
         }
     }
 
+    /**
+     * Cập nhật tài khoản, chỉ Quản lý.
+     */
     public boolean capNhat(TaiKhoan tk) {
         return JdbcHelper.transaction(c -> capNhat(c, tk));
     }
 
-    
+    /**
+     * Cập nhật nhân viên và tài khoản trong một giao dịch.
+     */
     public boolean capNhatNhanVienVaTaiKhoan(NhanVien nv, TaiKhoan tk) {
         return JdbcHelper.transaction(c -> {
             PhanQuyen.quyen(c, VaiTro.QUANLY);
             new NhanVien(nv.getMaNV(), nv.getHoTenNV(), nv.isGioiTinh(), nv.getSdt(), nv.getEmail(), nv.getChuyenMon());
             VaiTro role = switch (nv.getChuyenMon()) {
-                case "Nha sĩ" -> VaiTro.NHASI;
-                case "Lễ tân" -> VaiTro.LETAN;
-                case "Quản lý" -> VaiTro.QUANLY;
-                default -> throw new BusinessException("Vui lòng chọn chuyên môn hợp lệ.");
+                case "Nha sĩ" ->
+                    VaiTro.NHASI;
+                case "Lễ tân" ->
+                    VaiTro.LETAN;
+                case "Quản lý" ->
+                    VaiTro.QUANLY;
+                default ->
+                    throw new BusinessException("Vui lòng chọn chuyên môn hợp lệ.");
             };
             yeuCau(tk.getVaiTro() == role, "Vai trò không khớp chuyên môn.");
             TaiKhoan cu = layTheoMa(c, tk.getMaTK());
@@ -224,44 +330,50 @@ public class TaiKhoanDAO {
             TaiKhoan moi = new TaiKhoan(tk);
             moi.setTenTK(cu.getTenTK());
             yeuCau(capNhat(c, moi), "Không tìm thấy tài khoản nhân viên.");
-            yeuCau(JdbcHelper.update(c,
-                    "UPDATE NhanVien SET hoTenNV=?,gioiTinh=?,sdt=?,email=?,chuyenMon=? WHERE maNV=?",
-                    nv.getHoTenNV(), nv.isGioiTinh(), nv.getSdt(), nv.getEmail(), nv.getChuyenMon(), nv.getMaNV()) == 1,
-                    "Không tìm thấy nhân viên.");
+            yeuCau(new NhanVienDAO().capNhat(c, nv), "Không tìm thấy nhân viên.");
             NhatKy.ghi(c, "CAP_NHAT_NHAN_VIEN_TAI_KHOAN", nv.getMaNV() + " / " + tk.getMaTK());
             return true;
         });
     }
 
+    /**
+     * Cập nhật tài khoản trên kết nối có sẵn.
+     */
     private boolean capNhat(Connection c, TaiKhoan tk) throws SQLException {
-            Actor actor = PhanQuyen.quyen(c, VaiTro.QUANLY);
-            MaSinh.khoa(c, "BClinic:lich");
-            MaSinh.khoa(c, "BClinic:tai-khoan");
-            yeuCau(!(actor.maTK().equals(tk.getMaTK())
-                            && (!tk.isTrangThai() || tk.getVaiTro() != VaiTro.QUANLY)),
-                    "Không được tự khóa hoặc hạ quyền tài khoản đang đăng nhập.");
-            if (!tk.isTrangThai() || tk.getVaiTro() != VaiTro.NHASI) {
-                yeuCau(!JdbcHelper.exists(c, "SELECT 1 FROM LichHen WHERE maNV="
-                                + "(SELECT maNV FROM TaiKhoan WHERE maTK=?)"
-                                + " AND trangThai IN('DA_DAT','DA_DEN')", tk.getMaTK()),
-                        "Nhân viên còn lịch khám chưa xử lý.");
-            }
-            boolean ok = JdbcHelper.update(c,
-                    "UPDATE TaiKhoan SET tenTK=?,vaiTro=?,trangThai=? WHERE maTK=?",
-                    tk.getTenTK(), tk.getVaiTro(), tk.isTrangThai(), tk.getMaTK()) == 1;
-            if (ok) { NhatKy.ghi(c, "CAP_NHAT_TAI_KHOAN", tk.getMaTK()); }
-            return ok;
+        Actor actor = PhanQuyen.quyen(c, VaiTro.QUANLY);
+        MaSinh.khoa(c, "BClinic:lich");
+        MaSinh.khoa(c, "BClinic:tai-khoan");
+        yeuCau(!(actor.maTK().equals(tk.getMaTK())
+                && (!tk.isTrangThai() || tk.getVaiTro() != VaiTro.QUANLY)),
+                "Không được tự khóa hoặc hạ quyền tài khoản đang đăng nhập.");
+        if (!tk.isTrangThai() || tk.getVaiTro() != VaiTro.NHASI) {
+            yeuCau(!JdbcHelper.exists(c, "SELECT 1 FROM LichHen WHERE maNV="
+                    + "(SELECT maNV FROM TaiKhoan WHERE maTK=?)"
+                    + " AND trangThai IN('DA_DAT','DA_DEN')", tk.getMaTK()),
+                    "Nhân viên còn lịch khám chưa xử lý.");
+        }
+        boolean ok = JdbcHelper.update(c,
+                "UPDATE TaiKhoan SET tenTK=?,vaiTro=?,trangThai=? WHERE maTK=?",
+                tk.getTenTK(), tk.getVaiTro(), tk.isTrangThai(), tk.getMaTK()) == 1;
+        if (ok) {
+            NhatKy.ghi(c, "CAP_NHAT_TAI_KHOAN", tk.getMaTK());
+        }
+        return ok;
     }
 
-    public boolean khoaTaiKhoan(String ma) {
+    /**
+     * Xóa tài khoản, thực chất là khóa tài khoản.
+     */
+    public boolean xoa(String ma) {
         TaiKhoan tk = layTheoMa(ma);
         yeuCau(tk != null, "Tài khoản không tồn tại.");
         tk.setTrangThai(false);
         return capNhat(tk);
     }
 
-    public boolean xoa(String ma) { return khoaTaiKhoan(ma); }
-
+    /**
+     * Ghi tài khoản mới trên kết nối có sẵn.
+     */
     private void them(Connection c, TaiKhoan tk) throws SQLException {
         yeuCau(tk.getNhanVien() != null, "Thiếu nhân viên để tạo tài khoản.");
         NhanVien nv = new NhanVienDAO().layTheoMa(c, tk.getNhanVien().getMaNV());
@@ -271,13 +383,16 @@ public class TaiKhoanDAO {
 
         String ma = MaSinh.maMoi(c, MaSinh.Bang.TAI_KHOAN, null);
         JdbcHelper.update(c, "INSERT INTO TaiKhoan(maTK,tenTK,matKhau,vaiTro,trangThai,maNV)"
-                        + " VALUES(?,?,?,?,?,?)",
+                + " VALUES(?,?,?,?,?,?)",
                 ma, ten, PasswordHasher.bam(QuyTacTaiKhoan.MAT_KHAU_MAC_DINH), tk.getVaiTro(),
                 tk.isTrangThai(), tk.getNhanVien().getMaNV());
         tk.setTenTK(ten);
         tk.setMaTK(ma);
     }
 
+    /**
+     * Chuyển một dòng kết quả thành tài khoản.
+     */
     private TaiKhoan mapRow(ResultSet r) throws SQLException {
         NhanVien nv = NhanVien.tuDuLieu(
                 r.getString("maNV"),
@@ -295,7 +410,12 @@ public class TaiKhoanDAO {
                 nv);
     }
 
+    /**
+     * Báo lỗi nghiệp vụ khi điều kiện sai.
+     */
     private static void yeuCau(boolean dieuKien, String message) {
-        if (!dieuKien) { throw new BusinessException(message); }
+        if (!dieuKien) {
+            throw new BusinessException(message);
+        }
     }
 }

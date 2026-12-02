@@ -1,29 +1,5 @@
 package com.quanlynhakhoa.ui.panel;
 
-import static com.quanlynhakhoa.ui.component.UiConstants.BACKGROUND;
-import static com.quanlynhakhoa.ui.component.UiConstants.BORDER;
-import static com.quanlynhakhoa.ui.component.UiConstants.GREEN;
-import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
-import static com.quanlynhakhoa.ui.component.UiConstants.TEAL;
-import static com.quanlynhakhoa.ui.component.UiConstants.TEAL_DARK;
-import static com.quanlynhakhoa.ui.component.UiConstants.TEXT;
-import static com.quanlynhakhoa.ui.component.UiConstants.bold;
-import static com.quanlynhakhoa.ui.component.UiConstants.font;
-
-import com.quanlynhakhoa.dao.LichHenDAO;
-import com.quanlynhakhoa.dao.LichLamViecDAO;
-import com.quanlynhakhoa.dao.PhieuKhamDAO;
-import com.quanlynhakhoa.entity.LichHen;
-import com.quanlynhakhoa.entity.LichLamViec;
-import com.quanlynhakhoa.entity.PhieuKham;
-import com.quanlynhakhoa.entity.TaiKhoan;
-import com.quanlynhakhoa.entity.enums.CaTruc;
-import com.quanlynhakhoa.entity.enums.TrangThaiLichHen;
-import com.quanlynhakhoa.entity.enums.TrangThaiLichLamViec;
-import com.quanlynhakhoa.entity.enums.TrangThaiPhieuKham;
-import com.quanlynhakhoa.ui.component.LineIcon;
-import com.quanlynhakhoa.ui.component.SurfacePanel;
-import com.quanlynhakhoa.ui.dialog.HopThoaiLoi;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -51,6 +27,7 @@ import java.util.Map;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
+
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -68,6 +45,32 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableCellRenderer;
 
+import com.quanlynhakhoa.dao.LichHenDAO;
+import com.quanlynhakhoa.dao.LichLamViecDAO;
+import com.quanlynhakhoa.dao.PhieuKhamDAO;
+import com.quanlynhakhoa.entity.LichHen;
+import com.quanlynhakhoa.entity.LichLamViec;
+import com.quanlynhakhoa.entity.PhieuKham;
+import com.quanlynhakhoa.entity.TaiKhoan;
+import com.quanlynhakhoa.entity.enums.CaTruc;
+import com.quanlynhakhoa.entity.enums.TrangThaiLichHen;
+import com.quanlynhakhoa.entity.enums.TrangThaiPhieuKham;
+import com.quanlynhakhoa.ui.component.LineIcon;
+import com.quanlynhakhoa.ui.component.SurfacePanel;
+import static com.quanlynhakhoa.ui.component.UiConstants.BACKGROUND;
+import static com.quanlynhakhoa.ui.component.UiConstants.BORDER;
+import static com.quanlynhakhoa.ui.component.UiConstants.GREEN;
+import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEAL;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEAL_DARK;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEXT;
+import static com.quanlynhakhoa.ui.component.UiConstants.bold;
+import static com.quanlynhakhoa.ui.component.UiConstants.font;
+import com.quanlynhakhoa.ui.dialog.HopThoaiLoi;
+
+/**
+ * Tổng quan của nha sĩ: lịch cần khám hôm nay, ca trực và bệnh nhân tiếp theo.
+ */
 public class PnlTongQuanNhaSi extends JPanel {
 
     private static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
@@ -137,6 +140,9 @@ public class PnlTongQuanNhaSi extends JPanel {
         lamMoi();
     }
 
+    /**
+     * Tải lại số liệu tổng quan chạy nền.
+     */
     public void lamMoi() {
         LocalDate homNay = LocalDate.now(ZONE);
         lblNgay.setText("Hôm nay, " + homNay.format(NGAY));
@@ -174,6 +180,9 @@ public class PnlTongQuanNhaSi extends JPanel {
         }.execute();
     }
 
+    /**
+     * Dựng toàn bộ giao diện của trang.
+     */
     private void initComponents() {
         JPanel header = new JPanel(new BorderLayout(12, 0));
         header.setOpaque(false);
@@ -211,17 +220,22 @@ public class PnlTongQuanNhaSi extends JPanel {
         add(body, BorderLayout.CENTER);
     }
 
+    /**
+     * Dựng hàng thẻ thống kê.
+     */
     private JPanel taoTheThongKe() {
-        JPanel p = new JPanel(new GridLayout(1, 4, 14, 0));
+        JPanel p = new JPanel(new GridLayout(1, 3, 14, 0));
         p.setOpaque(false);
         p.setPreferredSize(new Dimension(0, 104));
         p.add(the("Lịch hẹn hôm nay", lblLichHen, lblLichHenSub, LineIcon.Type.CALENDAR, moLich));
         p.add(the("Bệnh nhân đã đến", lblDaDen, lblDaDenSub, LineIcon.Type.CHECK, null));
-        p.add(the("Lịch hẹn sắp tới", lblSapToi, lblSapToiSub, LineIcon.Type.CLOCK, moLich));
         p.add(the("Đã hoàn tất", lblHoanTat, lblHoanTatSub, LineIcon.Type.CLOSE, null));
         return p;
     }
 
+    /**
+     * Tạo một thẻ thống kê có biểu tượng, bấm được.
+     */
     private JPanel the(String title, JLabel value, JLabel sub, LineIcon.Type icon, Runnable khiBam) {
         SurfacePanel card = new SurfacePanel(new BorderLayout(0, 4));
         card.setBorder(new EmptyBorder(13, 16, 12, 16));
@@ -243,7 +257,9 @@ public class PnlTongQuanNhaSi extends JPanel {
         return card;
     }
 
-    /** Gắn click cho cả thẻ lẫn các nhãn con vì Swing gửi sự kiện cho component sâu nhất. */
+    /**
+     * Gắn sự kiện bấm cho thẻ và các nhãn con.
+     */
     private static void ganBam(Component c, Runnable khiBam) {
         c.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
         c.addMouseListener(new MouseAdapter() {
@@ -259,6 +275,9 @@ public class PnlTongQuanNhaSi extends JPanel {
         }
     }
 
+    /**
+     * Dựng phần nội dung chính của trang.
+     */
     private JPanel taoNoiDung() {
         JPanel p = new JPanel(new GridBagLayout());
         p.setOpaque(false);
@@ -293,6 +312,9 @@ public class PnlTongQuanNhaSi extends JPanel {
         return p;
     }
 
+    /**
+     * Dựng danh sách lịch cần khám.
+     */
     private JPanel taoDanhSach() {
         SurfacePanel card = new SurfacePanel(new BorderLayout(0, 9));
         card.setBorder(new EmptyBorder(14, 16, 12, 16));
@@ -371,6 +393,9 @@ public class PnlTongQuanNhaSi extends JPanel {
         return card;
     }
 
+    /**
+     * Dựng cột bên phải gồm ca trực, bệnh nhân tiếp theo và lưu ý.
+     */
     private JPanel taoTheoDoi() {
         JPanel p = new JPanel();
         p.setOpaque(false);
@@ -381,6 +406,9 @@ public class PnlTongQuanNhaSi extends JPanel {
         return p;
     }
 
+    /**
+     * Dựng thẻ ca trực.
+     */
     private JPanel taoCa() {
         SurfacePanel card = new SurfacePanel(new BorderLayout(0, 9));
         card.setBorder(new EmptyBorder(13, 16, 13, 16));
@@ -397,6 +425,9 @@ public class PnlTongQuanNhaSi extends JPanel {
         return card;
     }
 
+    /**
+     * Dựng một cột nhãn của thẻ ca trực.
+     */
     private JPanel cotCa(String nhan, JLabel chinh, JLabel phu) {
         JPanel p = new JPanel();
         p.setOpaque(false);
@@ -416,6 +447,9 @@ public class PnlTongQuanNhaSi extends JPanel {
         return p;
     }
 
+    /**
+     * Dựng thẻ bệnh nhân tiếp theo.
+     */
     private JPanel taoTiepTheo() {
         SurfacePanel card = new SurfacePanel(new BorderLayout(0, 9));
         card.setBorder(new EmptyBorder(13, 16, 13, 16));
@@ -469,6 +503,9 @@ public class PnlTongQuanNhaSi extends JPanel {
         return card;
     }
 
+    /**
+     * Dựng thẻ lưu ý khi khám.
+     */
     private JPanel taoLuuY() {
         SurfacePanel card = new SurfacePanel(new BorderLayout(0, 7));
         card.setBackground(new Color(0xFFF8E8));
@@ -488,6 +525,9 @@ public class PnlTongQuanNhaSi extends JPanel {
         return card;
     }
 
+    /**
+     * Gắn sự kiện cho bảng và nút mở phiếu.
+     */
     private void addEvents() {
         btnMoPhieu.addActionListener(e -> moPhieu());
         table.getSelectionModel().addListSelectionListener(e -> {
@@ -505,9 +545,16 @@ public class PnlTongQuanNhaSi extends JPanel {
         });
     }
 
+    /**
+     * Đưa dữ liệu đã tải lên các thẻ, bảng và ca trực.
+     */
     private void hienThi(DuLieu d, LocalDate homNay) {
         dsLich.clear();
-        dsLich.addAll(d.lich());
+        // danh sách chỉ giữ lịch còn cần khám; lịch đã hoàn tất hoặc đã hủy không hiện ở đây (số liệu thẻ vẫn đếm đủ)
+        List<LichHen> canKham = d.lich().stream()
+                .filter(lh -> lh.getTrangThai() == TrangThaiLichHen.DA_DAT
+                        || lh.getTrangThai() == TrangThaiLichHen.DA_DEN).toList();
+        dsLich.addAll(canKham);
         phieuTheoLich.clear();
         for (PhieuKham pk : d.phieu()) {
             if (pk.getLichHen() != null) {
@@ -517,20 +564,20 @@ public class PnlTongQuanNhaSi extends JPanel {
 
         long daDen = d.lich().stream()
                 .filter(lh -> lh.getTrangThai() == TrangThaiLichHen.DA_DEN
-                || lh.getTrangThai() == TrangThaiLichHen.HOAN_TAT).count();
+                        || lh.getTrangThai() == TrangThaiLichHen.HOAN_TAT).count();
         long hoanTat = d.phieu().stream()
                 .filter(pk -> pk.getTrangThai() == TrangThaiPhieuKham.HOAN_TAT).count();
         LocalDateTime bayGio = LocalDateTime.now(ZONE);
         long sapToi = d.lich().stream()
                 .filter(lh -> lh.getTrangThai() == TrangThaiLichHen.DA_DAT
-                && lh.getNgayGioHen().isAfter(bayGio)).count();
+                        && lh.getNgayGioHen().isAfter(bayGio)).count();
         LichHen tiep = timTiepTheo(d.lich());
         LichHen daDenDau = d.lich().stream()
                 .filter(lh -> lh.getTrangThai() == TrangThaiLichHen.DA_DEN)
                 .findFirst().orElse(null);
         lblLichHen.setText(String.valueOf(d.lich().size()));
         String tenBs = taiKhoan.getNhanVien() == null ? "" : taiKhoan.getNhanVien().getHoTenNV();
-        lblListSub.setText(d.lich().size() + " lịch hẹn · BS. " + tenBs);
+        lblListSub.setText(canKham.size() + " lịch cần khám · BS. " + tenBs);
         lblBadge.setText(daDen > 0 ? String.format("%02d bệnh nhân đã đến", daDen) : " ");
         lblBadge.setVisible(daDen > 0);
         lblDaDen.setText(String.valueOf(daDen));
@@ -545,7 +592,7 @@ public class PnlTongQuanNhaSi extends JPanel {
                 : hoanTat + " phiếu đã hoàn tất");
 
         model.setRowCount(0);
-        for (LichHen lh : d.lich()) {
+        for (LichHen lh : canKham) {
             String batDau = lh.getNgayGioHen().format(GIO);
             String ketThuc = lh.getDichVu() == null ? null : lh.getNgayGioHen()
                     .plusMinutes(lh.getDichVu().getThoiLuong()).format(GIO);
@@ -555,8 +602,8 @@ public class PnlTongQuanNhaSi extends JPanel {
                 lh.getDichVu() == null ? "—" : lh.getDichVu().getTenDV(),
                 trangThai(lh.getTrangThai())});
         }
-        if (d.lich().isEmpty()) {
-            lblLoi.setText("Không có lịch hẹn trong ngày.");
+        if (canKham.isEmpty()) {
+            lblLoi.setText(d.lich().isEmpty() ? "Không có lịch hẹn trong ngày." : "Đã khám xong hết lịch trong ngày.");
         } else {
             lblLoi.setText(" ");
         }
@@ -576,6 +623,9 @@ public class PnlTongQuanNhaSi extends JPanel {
         }
     }
 
+    /**
+     * Hiện danh sách ca trực.
+     */
     private void hienCa(List<LichLamViec> ds) {
         if (ds.isEmpty()) {
             lblCa.setText("Chưa có ca làm việc");
@@ -595,6 +645,9 @@ public class PnlTongQuanNhaSi extends JPanel {
         lblLichHenSub.setText(thoiGian);
     }
 
+    /**
+     * Tìm lịch đã đặt gần nhất sắp tới.
+     */
     private static LichHen timTiepTheo(List<LichHen> ds) {
         LocalDateTime bayGio = LocalDateTime.now(ZONE);
         for (LichHen lh : ds) {
@@ -606,6 +659,9 @@ public class PnlTongQuanNhaSi extends JPanel {
         return null;
     }
 
+    /**
+     * Hiện thông tin bệnh nhân tiếp theo.
+     */
     private void hienTiepTheo(LichHen tiep, int soLanHuy) {
         if (tiep == null) {
             lblTiepTheoGio.setText("—");
@@ -650,13 +706,18 @@ public class PnlTongQuanNhaSi extends JPanel {
         }
     }
 
-    /** Bật/tắt nút mở phiếu kèm đổi màu để trạng thái disabled nhìn thấy rõ (xám). */
+    /**
+     * Bật hoặc tắt nút mở phiếu, đổi màu theo trạng thái.
+     */
     private void batNut(boolean bat) {
         btnMoPhieu.setEnabled(bat);
         btnMoPhieu.setBackground(bat ? TEAL : new Color(0xDBE2EA));
         btnMoPhieu.setForeground(bat ? Color.WHITE : new Color(0x9AA6B2));
     }
 
+    /**
+     * Cập nhật nút mở phiếu theo dòng đang chọn.
+     */
     private void capNhatNut() {
         int row = table.getSelectedRow();
         if (row < 0 || row >= dsLich.size()) {
@@ -676,6 +737,9 @@ public class PnlTongQuanNhaSi extends JPanel {
         }
     }
 
+    /**
+     * Mở phiếu khám của lịch đang chọn.
+     */
     private void moPhieu() {
         int row = table.getSelectedRow();
         if (row < 0 || row >= dsLich.size() || moPhieuKham == null) {
@@ -692,27 +756,46 @@ public class PnlTongQuanNhaSi extends JPanel {
         moPhieuKham.accept(lh.getKhachHang().getMaKH());
     }
 
+    /**
+     * Thoát ký tự đặc biệt của HTML.
+     */
     private static String escape(String s) {
         return s == null ? "" : s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
+    /**
+     * Lấy tên hiển thị của ca trực.
+     */
     private static String nhanCa(CaTruc ca) {
         return switch (ca) {
-            case CA_SANG -> "Ca sáng";
-            case CA_CHIEU -> "Ca chiều";
-            case CA_NGAY -> "Ca cả ngày";
+            case CA_SANG ->
+                "Ca sáng";
+            case CA_CHIEU ->
+                "Ca chiều";
+            case CA_NGAY ->
+                "Ca cả ngày";
         };
     }
 
+    /**
+     * Lấy tên hiển thị của trạng thái lịch hẹn.
+     */
     private static String trangThai(TrangThaiLichHen tt) {
         return switch (tt) {
-            case DA_DAT -> "Đã đặt";
-            case DA_DEN -> "Đã đến";
-            case HOAN_TAT -> "Hoàn tất";
-            case DA_HUY -> "Đã hủy";
+            case DA_DAT ->
+                "Đã đặt";
+            case DA_DEN ->
+                "Đã đến";
+            case HOAN_TAT ->
+                "Hoàn tất";
+            case DA_HUY ->
+                "Đã hủy";
         };
     }
 
+    /**
+     * Tạo nhãn với font và màu.
+     */
     private static JLabel label(String text, java.awt.Font f, Color c) {
         JLabel l = new JLabel(text);
         l.setFont(f);
@@ -720,12 +803,22 @@ public class PnlTongQuanNhaSi extends JPanel {
         return l;
     }
 
+    /**
+     * Dữ liệu tải về: lịch hẹn, phiếu khám, ca trực, số lần hủy.
+     */
     private record DuLieu(List<LichHen> lich, List<PhieuKham> phieu, List<LichLamViec> ca,
             int soLanHuy) {
+
     }
 
+    /**
+     * Vẽ ô trạng thái dạng nhãn bo tròn.
+     */
     private static final class PillRenderer extends JLabel implements TableCellRenderer {
 
+        /**
+         * Tạo renderer nhãn bo tròn.
+         */
         PillRenderer() {
             setOpaque(false);
             setHorizontalAlignment(SwingConstants.CENTER);
