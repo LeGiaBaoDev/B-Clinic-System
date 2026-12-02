@@ -22,6 +22,8 @@ public final class AppConfig {
         return p;
     }
     public synchronized String thuMuc() { return doc().getProperty("backup.dir", ""); }
+    /** Công tắc dữ liệu demo: bật khi cài đặt lần đầu trên DB trống. */
+    public synchronized boolean demo() { return Boolean.parseBoolean(doc().getProperty("demo.enabled", "false")); }
     public synchronized Path fileLichSu() {
         String value=doc().getProperty("backup.history.file", "backups/backup-history.csv");
         Path path=Path.of(value);
