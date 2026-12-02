@@ -69,7 +69,7 @@ import javax.swing.table.DefaultTableModel;
 public class PnlThongKeLichHenNhaSi extends JPanel {
 
     static final String KHONG_CO_LICH = "Không có lịch hẹn trong kỳ này";
-    static final int COT_GIO = 0, COT_MA = 1, COT_KHACH = 2, COT_DICH_VU = 3, COT_TRANG_THAI = 4;
+    static final int COT_NGAY = 0, COT_GIO = 1, COT_MA = 2, COT_KHACH = 3, COT_DICH_VU = 4, COT_TRANG_THAI = 5;
 
     private static final Logger LOG = Logger.getLogger(PnlThongKeLichHenNhaSi.class.getName());
     private static final Color DO = new Color(0xC94C48);
@@ -79,6 +79,8 @@ public class PnlThongKeLichHenNhaSi extends JPanel {
     private static final Color XAM = new Color(0x6B7785);
     private static final Color NEN_HEADER = new Color(0xF7F9FB);
     private static final DateTimeFormatter NGAY_GIO = DateTimeFormatter.ofPattern("dd/MM HH:mm");
+    private static final DateTimeFormatter CELL_NGAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final DateTimeFormatter CELL_GIO = DateTimeFormatter.ofPattern("HH:mm");
     private static final DateTimeFormatter NGAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter GIO_NGAY = DateTimeFormatter.ofPattern("HH:mm, dd/MM/yyyy");
     private static final Locale VI = Locale.forLanguageTag("vi-VN");
@@ -119,7 +121,7 @@ public class PnlThongKeLichHenNhaSi extends JPanel {
     final JLabel lblTyLeDaHuy = new JLabel(" ");
     final JLabel lblThongBao = new JLabel(" ");
     final DefaultTableModel model = new DefaultTableModel(new String[]{
-        "NGÀY GIỜ", "MÃ LỊCH", "KHÁCH HÀNG", "DỊCH VỤ", "TRẠNG THÁI"}, 0) {
+        "NGÀY", "GIỜ", "MÃ LỊCH", "KHÁCH HÀNG", "DỊCH VỤ", "TRẠNG THÁI"}, 0) {
         @Override
         public boolean isCellEditable(int row, int column) {
             return false;
@@ -313,7 +315,7 @@ public class PnlThongKeLichHenNhaSi extends JPanel {
                 return this;
             }
         });
-        int[] rong = {120, 130, 230, 240, 120};
+        int[] rong = {110, 70, 130, 230, 240, 120};
         for (int i = 0; i < rong.length; i++) {
             tblLich.getColumnModel().getColumn(i).setPreferredWidth(rong[i]);
         }
@@ -474,7 +476,7 @@ public class PnlThongKeLichHenNhaSi extends JPanel {
         TongHop t = kq.tongHop();
         model.setRowCount(0);
         for (LichHen lh : kq.lich()) {
-            model.addRow(new Object[]{lh.getNgayGioHen().format(NGAY_GIO), lh.getMaLH(),
+            model.addRow(new Object[]{lh.getNgayGioHen().format(CELL_NGAY), lh.getNgayGioHen().format(CELL_GIO), lh.getMaLH(),
                 lh.getKhachHang().getTenKH(), lh.getDichVu().getTenDV(),
                 PnlLichHen.nhanTrangThai(lh.getTrangThai())});
         }

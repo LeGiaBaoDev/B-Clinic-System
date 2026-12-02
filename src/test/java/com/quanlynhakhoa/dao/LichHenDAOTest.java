@@ -277,6 +277,16 @@ class LichHenDAOTest {
     }
 
     @Test
+    void them_tuTachNgayVaGio() throws SQLException {
+        LichHen lh = lich(maKH1, gio(9, 30), "DV998");
+        assertTrue(dao.them(lh));
+
+        assertEquals(lh.getNgayGioHen().toLocalDate().toString(),
+                chuoi("SELECT CONVERT(VARCHAR(10),ngayHen,23) FROM LichHen WHERE maLH=?", lh.getMaLH()));
+        assertEquals("09:30", chuoi("SELECT LEFT(CONVERT(VARCHAR(8),gioHen,108),5) FROM LichHen WHERE maLH=?", lh.getMaLH()));
+    }
+
+    @Test
     void huy_coLyDo_chuyenDaHuyVaLuuLyDo() throws SQLException {
         LichHen lh = lich(maKH1, gio(9, 0), "DV998");
         assertTrue(dao.them(lh));

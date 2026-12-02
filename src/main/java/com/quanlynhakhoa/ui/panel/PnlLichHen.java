@@ -89,11 +89,12 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 
 public class PnlLichHen extends JPanel {
 
-    private static final DateTimeFormatter NGAY_GIO = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+    private static final DateTimeFormatter NGAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final DateTimeFormatter GIO = DateTimeFormatter.ofPattern("HH:mm");
     private static final String THE_BANG = "bang";
     private static final String THE_TRONG = "trong";
     private static final int DONG_MOI_TRANG = 9;
-    private static final String[] COT = {"MÃ LỊCH", "NGÀY GIỜ", "BỆNH NHÂN", "SỐ ĐIỆN THOẠI", "DỊCH VỤ",
+    private static final String[] COT = {"MÃ LỊCH", "NGÀY", "GIỜ", "BỆNH NHÂN", "SỐ ĐIỆN THOẠI", "DỊCH VỤ",
         "NHA SĨ", "TRẠNG THÁI"};
 
     /** Mục lọc trạng thái trong ô chọn (null = tất cả). */
@@ -291,18 +292,18 @@ public class PnlLichHen extends JPanel {
         table.setSelectionForeground(TEXT);
         table.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
         TableColumnModel cot = table.getColumnModel();
-        int[] rong = {105, 125, 180, 110, 180, 150, 110};
+        int[] rong = {105, 90, 55, 180, 110, 180, 150, 110};
         for (int i = 0; i < rong.length; i++) {
             cot.getColumn(i).setPreferredWidth(rong[i]);
         }
-        for (int i = 0; i <= 5; i++) {
-            cot.getColumn(i).setCellRenderer(new PadRenderer(i == 2));
+        for (int i = 0; i <= 6; i++) {
+            cot.getColumn(i).setCellRenderer(new PadRenderer(i == 3));
         }
-        cot.getColumn(6).setCellRenderer(new TrangThaiRenderer());
+        cot.getColumn(7).setCellRenderer(new TrangThaiRenderer());
         DefaultTableCellRenderer left = header(SwingConstants.LEFT, 20);
         DefaultTableCellRenderer center = header(SwingConstants.CENTER, 6);
         for (int i = 0; i < cot.getColumnCount(); i++) {
-            cot.getColumn(i).setHeaderRenderer(i < 6 ? left : center);
+            cot.getColumn(i).setHeaderRenderer(i < 7 ? left : center);
         }
     }
 
@@ -618,7 +619,8 @@ public class PnlLichHen extends JPanel {
         for (LichHen lh : trangHienTai) {
             model.addRow(new Object[] {
                 lh.getMaLH(),
-                lh.getNgayGioHen().format(NGAY_GIO),
+                lh.getNgayGioHen().format(NGAY),
+                lh.getNgayGioHen().format(GIO),
                 lh.getKhachHang().getTenKH(),
                 lh.getKhachHang().getSdt(),
                 lh.getDichVu().getTenDV(),
@@ -690,11 +692,12 @@ public class PnlLichHen extends JPanel {
 
     // ---------------------------------------------------------------- xuất Excel
 
-    private static final String[] TIEU_DE_XUAT = {"Mã lịch", "Ngày giờ", "Bệnh nhân", "Số điện thoại", "Dịch vụ",
+    private static final String[] TIEU_DE_XUAT = {"Mã lịch", "Ngày", "Giờ", "Bệnh nhân", "Số điện thoại", "Dịch vụ",
         "Nha sĩ", "Trạng thái", "Ghi chú"};
 
     private static String[] dongXuat(LichHen lh) {
-        return new String[]{lh.getMaLH(), lh.getNgayGioHen().format(NGAY_GIO), lh.getKhachHang().getTenKH(),
+        return new String[]{lh.getMaLH(), lh.getNgayGioHen().format(NGAY), lh.getNgayGioHen().format(GIO),
+            lh.getKhachHang().getTenKH(),
             lh.getKhachHang().getSdt(), lh.getDichVu().getTenDV(), lh.getNhaSi().getHoTenNV(),
             nhanTrangThai(lh.getTrangThai()), lh.getGhiChu()};
     }
@@ -749,7 +752,7 @@ public class PnlLichHen extends JPanel {
             }
             sheet.createFreezePane(0, 1);
             sheet.setAutoFilter(new CellRangeAddress(0, 0, 0, tieuDe.length - 1));
-            int[] rong = {16, 18, 26, 16, 30, 24, 14, 34};
+            int[] rong = {16, 12, 8, 26, 16, 30, 24, 14, 34};
             for (int i = 0; i < rong.length; i++) {
                 sheet.setColumnWidth(i, rong[i] * 256);
             }

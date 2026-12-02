@@ -104,7 +104,7 @@ public class PnlKham extends JPanel {
     private final List<String> maPhoBien = new ArrayList<>();
     private final Set<DichVu> daChon = new LinkedHashSet<>();
     private final DefaultTableModel modelPhieu = new DefaultTableModel(new String[]{
-        "STT", "Mã phiếu", "Bệnh nhân", "Ngày sinh", "Lịch hẹn", "Dịch vụ", "Trạng thái", "Thao tác"
+        "STT", "Mã phiếu", "Bệnh nhân", "Ngày sinh", "Ngày hẹn", "Giờ hẹn", "Dịch vụ", "Trạng thái", "Thao tác"
     }, 0) {
         @Override
         public boolean isCellEditable(int row, int column) {
@@ -264,14 +264,14 @@ public class PnlKham extends JPanel {
             }
         });
         tblPhieu.setRowSorter(new javax.swing.table.TableRowSorter<>(modelPhieu));
-        int[] rong = {42, 110, 190, 95, 145, 190, 100, 80};
+        int[] rong = {42, 110, 190, 95, 100, 60, 190, 100, 80};
         for (int i = 0; i < rong.length; i++) {
             tblPhieu.getColumnModel().getColumn(i).setPreferredWidth(rong[i]);
         }
         DefaultTableCellRenderer center = new DefaultTableCellRenderer();
         center.setHorizontalAlignment(SwingConstants.CENTER);
         tblPhieu.getColumnModel().getColumn(0).setCellRenderer(center);
-        tblPhieu.getColumnModel().getColumn(6).setCellRenderer(center);
+        tblPhieu.getColumnModel().getColumn(7).setCellRenderer(center);
         tblPhieu.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
@@ -323,7 +323,8 @@ public class PnlKham extends JPanel {
                 pk.getLichHen().getKhachHang().getTenKH(),
                 pk.getLichHen().getKhachHang().getNgaySinh() == null ? ""
                 : pk.getLichHen().getKhachHang().getNgaySinh().format(NGAY),
-                pk.getLichHen().getNgayGioHen().format(NGAY_GIO),
+                pk.getLichHen().getNgayGioHen().format(NGAY),
+                pk.getLichHen().getNgayGioHen().format(DateTimeFormatter.ofPattern("HH:mm")),
                 pk.getLichHen().getDichVu().getTenDV(),
                 pk.getTrangThai() == TrangThaiPhieuKham.CHO_KHAM ? "Chờ khám" : "Đang khám",
                 "Khám"});

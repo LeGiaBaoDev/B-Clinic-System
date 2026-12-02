@@ -38,7 +38,7 @@ public class PnlTongQuanLeTan extends JPanel {
     private static final DateTimeFormatter NGAY = DateTimeFormatter.ofPattern("EEEE, dd/MM/yyyy",
             Locale.of("vi", "VN"));
     private static final DateTimeFormatter GIO = DateTimeFormatter.ofPattern("HH:mm");
-    private static final DateTimeFormatter NGAY_GIO = DateTimeFormatter.ofPattern("dd/MM HH:mm");
+    private static final DateTimeFormatter NGAY_NGAN = DateTimeFormatter.ofPattern("dd/MM");
 
     private final TaiKhoan taiKhoan;
     private final Consumer<String> moTrang;
@@ -74,7 +74,7 @@ public class PnlTongQuanLeTan extends JPanel {
         }
     };
     private final DefaultTableModel modelSapToi = new DefaultTableModel(
-            new String[]{"THỜI GIAN", "BỆNH NHÂN", "NHA SĨ"}, 0) {
+            new String[]{"NGÀY", "GIỜ", "BỆNH NHÂN", "NHA SĨ"}, 0) {
         @Override
         public boolean isCellEditable(int row, int column) {
             return false;
@@ -258,7 +258,8 @@ public class PnlTongQuanLeTan extends JPanel {
             table.getColumnModel().getColumn(2).setPreferredWidth(90);
         }
         if (model == modelSapToi) {
-            table.getColumnModel().getColumn(0).setPreferredWidth(80);
+            table.getColumnModel().getColumn(0).setPreferredWidth(60);
+            table.getColumnModel().getColumn(1).setPreferredWidth(50);
         }
         JScrollPane scr = new JScrollPane(table);
         scr.setBorder(BorderFactory.createLineBorder(BORDER));
@@ -302,7 +303,8 @@ public class PnlTongQuanLeTan extends JPanel {
         modelSapToi.setRowCount(0);
         d.sapToi().stream().sorted((a, b) -> a.ngayGioHen().compareTo(b.ngayGioHen()))
                 .forEach(lh -> modelSapToi.addRow(new Object[]{
-                    lh.ngayGioHen().format(NGAY_GIO),
+                    lh.ngayGioHen().format(NGAY_NGAN),
+                    lh.ngayGioHen().format(GIO),
                     lh.tenKH(),
                     lh.tenNV()}));
     }

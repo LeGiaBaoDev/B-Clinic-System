@@ -393,79 +393,6 @@ public class PnlTiepNhan extends JPanel {
         c.gridwidth = 1;
     }
 
-    private JPanel taoThePhongCho() {
-        SurfacePanel card = new SurfacePanel(new BorderLayout(0, 8));
-        card.setBorder(new EmptyBorder(12, 14, 12, 14));
-
-        JPanel heading = new JPanel(new BorderLayout());
-        heading.setOpaque(false);
-        JLabel tieuDe = new JLabel("Phòng chờ hiện tại");
-        tieuDe.setFont(bold(14));
-        tieuDe.setForeground(TEXT);
-        heading.add(tieuDe, BorderLayout.WEST);
-        JPanel badge = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
-        badge.setOpaque(false);
-        badge.add(lblSoCho);
-        heading.add(badge, BorderLayout.EAST);
-        card.add(heading, BorderLayout.NORTH);
-
-        JPanel giua = new JPanel(new BorderLayout(0, 6));
-        giua.setOpaque(false);
-
-        JPanel tieuDeBang = new JPanel(new BorderLayout());
-        tieuDeBang.setOpaque(true);
-        tieuDeBang.setBackground(new Color(0xF7F9FB));
-        tieuDeBang.setBorder(new EmptyBorder(6, 8, 6, 8));
-        JLabel stt = nhanBang("STT", 42);
-        JLabel benhNhan = nhanBang("BỆNH NHÂN", 0);
-        JLabel gio = nhanBang("GIỜ ĐẾN", 70);
-        gio.setHorizontalAlignment(SwingConstants.RIGHT);
-        tieuDeBang.add(stt, BorderLayout.WEST);
-        tieuDeBang.add(benhNhan, BorderLayout.CENTER);
-        tieuDeBang.add(gio, BorderLayout.EAST);
-        giua.add(tieuDeBang, BorderLayout.NORTH);
-
-        JScrollPane scr = new JScrollPane(pnlCho);
-        scr.setBorder(BorderFactory.createLineBorder(BORDER));
-        scr.getViewport().setBackground(Color.WHITE);
-        pnlCho.setBackground(Color.WHITE);
-        pnlCho.setLayout(new BoxLayout(pnlCho, BoxLayout.Y_AXIS));
-        giua.add(scr, BorderLayout.CENTER);
-        card.add(giua, BorderLayout.CENTER);
-
-        pnlMoi.setOpaque(true);
-        pnlMoi.setBorder(new EmptyBorder(12, 14, 12, 14));
-        pnlMoi.setBackground(new Color(0xEFF6F5));
-        pnlMoi.setVisible(false);
-        JPanel moiText = new JPanel();
-        moiText.setOpaque(false);
-        moiText.setLayout(new BoxLayout(moiText, BoxLayout.Y_AXIS));
-        lblMoi.setFont(bold(13));
-        lblMoi.setForeground(TEXT);
-        lblMoiPhu.setFont(font(10));
-        lblMoiPhu.setForeground(MUTED);
-        moiText.add(lblMoi);
-        moiText.add(Box.createVerticalStrut(3));
-        moiText.add(lblMoiPhu);
-        pnlMoi.add(moiText, BorderLayout.CENTER);
-
-        JLabel ghiChu = new JLabel("<html><div style='width:300px'>Thứ tự gọi khám phụ thuộc "
-                + "lịch hẹn và tình trạng thực tế. Không thay đổi giờ hẹn đã xác nhận.</div></html>");
-        ghiChu.setFont(font(9));
-        ghiChu.setForeground(MUTED);
-        JPanel bottom = new JPanel();
-        bottom.setOpaque(false);
-        bottom.setLayout(new BoxLayout(bottom, BoxLayout.Y_AXIS));
-        pnlMoi.setAlignmentX(LEFT_ALIGNMENT);
-        pnlMoi.setMaximumSize(new Dimension(Integer.MAX_VALUE, 66));
-        ghiChu.setAlignmentX(LEFT_ALIGNMENT);
-        bottom.add(pnlMoi);
-        bottom.add(Box.createVerticalStrut(8));
-        bottom.add(ghiChu);
-        card.add(bottom, BorderLayout.SOUTH);
-        return card;
-    }
-
     private static JLabel nhanBang(String text, int rong) {
         JLabel lbl = new JLabel(text);
         lbl.setFont(bold(9));
@@ -837,33 +764,6 @@ public class PnlTiepNhan extends JPanel {
         }
     }
 
-    /** Panel co giãn theo chiều ngang viewport để không bị cắt hai bên. */
-    private static final class PanelCuon extends JPanel implements javax.swing.Scrollable {
-        @Override
-        public Dimension getPreferredScrollableViewportSize() {
-            return getPreferredSize();
-        }
-
-        @Override
-        public int getScrollableUnitIncrement(Rectangle visibleRect, int orientation, int direction) {
-            return 16;
-        }
-
-        @Override
-        public int getScrollableBlockIncrement(Rectangle visibleRect, int orientation, int direction) {
-            return 120;
-        }
-
-        @Override
-        public boolean getScrollableTracksViewportWidth() {
-            return true;
-        }
-
-        @Override
-        public boolean getScrollableTracksViewportHeight() {
-            return false;
-        }
-    }
 
     private static String nhanTrangThai(LichHen lh) {
         return switch (lh.getTrangThai()) {

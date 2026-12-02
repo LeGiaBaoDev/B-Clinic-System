@@ -71,7 +71,8 @@ class PnlThongKeLichHenNhaSiTest {
             assertEquals("4", trang.lblTong.getText());
             assertEquals("2", trang.lblHoanTat.getText());
             assertEquals("50,0% tổng số lịch", trang.lblTyLeHoanTat.getText());
-            assertEquals("05/11 08:00", trang.model.getValueAt(0, PnlThongKeLichHenNhaSi.COT_GIO));
+            assertEquals("05/11/2026", trang.model.getValueAt(0, PnlThongKeLichHenNhaSi.COT_NGAY));
+            assertEquals("08:00", trang.model.getValueAt(0, PnlThongKeLichHenNhaSi.COT_GIO));
             assertEquals("Nguyễn An", trang.model.getValueAt(0, PnlThongKeLichHenNhaSi.COT_KHACH));
             assertEquals("Hoàn tất", trang.model.getValueAt(0, PnlThongKeLichHenNhaSi.COT_TRANG_THAI));
             assertEquals("Đã đặt", trang.model.getValueAt(1, PnlThongKeLichHenNhaSi.COT_TRANG_THAI));

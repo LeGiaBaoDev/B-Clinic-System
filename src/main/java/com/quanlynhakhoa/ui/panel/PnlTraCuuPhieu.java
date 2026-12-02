@@ -65,7 +65,9 @@ import javax.swing.table.TableCellRenderer;
 public class PnlTraCuuPhieu extends JPanel {
 
     private static final DateTimeFormatter NGAY_GIO = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
-    private static final String[] COT = {"Mã phiếu", "Ngày lập", "Bệnh nhân", "Nha sĩ", "Trạng thái"};
+    private static final DateTimeFormatter CELL_NGAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final DateTimeFormatter CELL_GIO = DateTimeFormatter.ofPattern("HH:mm");
+    private static final String[] COT = {"Mã phiếu", "Ngày lập", "Giờ lập", "Bệnh nhân", "Nha sĩ", "Trạng thái"};
 
     private final PhieuKhamDAO phieuKhamDAO = new PhieuKhamDAO();
     private final ChiTietPhieuKhamDAO chiTietDAO = new ChiTietPhieuKhamDAO();
@@ -193,13 +195,13 @@ public class PnlTraCuuPhieu extends JPanel {
         tblPhieu.setSelectionBackground(new Color(0xEFF6F5));
         tblPhieu.setSelectionForeground(TEXT);
         tblPhieu.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        int[] rong = {110, 150, 190, 170, 110};
+        int[] rong = {110, 100, 60, 190, 170, 110};
         for (int i = 0; i < rong.length; i++) {
             tblPhieu.getColumnModel().getColumn(i).setPreferredWidth(rong[i]);
         }
         DefaultTableCellRenderer center = new DefaultTableCellRenderer();
         center.setHorizontalAlignment(SwingConstants.CENTER);
-        tblPhieu.getColumnModel().getColumn(4).setCellRenderer(center);
+        tblPhieu.getColumnModel().getColumn(5).setCellRenderer(center);
     }
 
     private JPanel taoChiTiet() {
@@ -331,7 +333,8 @@ public class PnlTraCuuPhieu extends JPanel {
                     for (PhieuKham pk : dsPhieu) {
                         modelPhieu.addRow(new Object[]{
                             pk.getMaPK(),
-                            pk.getNgayLap().format(NGAY_GIO),
+                            pk.getNgayLap().format(CELL_NGAY),
+                            pk.getNgayLap().format(CELL_GIO),
                             pk.getLichHen() == null ? "—" : pk.getLichHen().getKhachHang().getTenKH(),
                             pk.getLichHen() == null ? "—" : pk.getLichHen().getNhaSi().getHoTenNV(),
                             nhanTrangThai(pk.getTrangThai())});
