@@ -631,10 +631,8 @@ public class PnlTiepNhan extends JPanel {
         if (lh.getTrangThai() == TrangThaiLichHen.DA_DAT) {
             datBadge("Chờ tiếp nhận", new Color(0x9A6B00), new Color(0xFFF4DE));
         } else {
-            datBadge(nhanTrangThai(lh), lh.getTrangThai() == TrangThaiLichHen.DA_HUY
-                    || lh.getTrangThai() == TrangThaiLichHen.KHONG_DEN ? new Color(0xC0392B) : GREEN,
-                    lh.getTrangThai() == TrangThaiLichHen.DA_HUY
-                    || lh.getTrangThai() == TrangThaiLichHen.KHONG_DEN ? new Color(0xFDECEA) : new Color(0xE7F7EF));
+            datBadge(nhanTrangThai(lh), lh.getTrangThai() == TrangThaiLichHen.DA_HUY ? new Color(0xC0392B) : GREEN,
+                    lh.getTrangThai() == TrangThaiLichHen.DA_HUY ? new Color(0xFDECEA) : new Color(0xE7F7EF));
         }
         capNhatNutXacNhan();
     }
@@ -873,7 +871,6 @@ public class PnlTiepNhan extends JPanel {
             case DA_DEN -> "Đã đến";
             case HOAN_TAT -> "Hoàn tất";
             case DA_HUY -> "Đã hủy";
-            case KHONG_DEN -> "Không đến";
         };
     }
 
