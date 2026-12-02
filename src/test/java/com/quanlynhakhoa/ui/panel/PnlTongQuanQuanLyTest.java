@@ -33,7 +33,7 @@ class PnlTongQuanQuanLyTest {
     }
 
     private TongQuanQuanLy data(LocalDate day, int count) {
-        return new TongQuanQuanLy(day, today.atTime(10, 0), count, count, 0, 0, 0, 0,
+        return new TongQuanQuanLy(day, today.atTime(10, 0), count, count, 0, 0, 0,
                 1, new BigDecimal("200000"), 1, new BigDecimal("300000"),
                 BigDecimal.ZERO, BigDecimal.ZERO, List.of(),
                 List.of(new LichHenTrongNgay("LH261105001", day.atTime(11, 0), "Bệnh nhân", "Nha sĩ", TrangThaiLichHen.DA_DAT, null)),

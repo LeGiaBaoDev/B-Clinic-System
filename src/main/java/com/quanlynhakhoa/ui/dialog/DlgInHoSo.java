@@ -275,7 +275,10 @@ public class DlgInHoSo extends JDialog {
         p.add(dong("• Ngày " + pk.getNgayLap().format(NGAY)
                 + "  —  " + trangThai(pk.getTrangThai()) + "  ·  " + bs, bold(12), TEXT, 0));
         ChiTietPhieuKham ct0 = ds == null || ds.isEmpty() ? null : ds.get(0);
-        if (ct0 != null) {
+        if (pk.getLamSang() != null) {
+            p.add(dong("Triệu chứng: " + pk.getLamSang().moTaTrieuChung(), font(10), MUTED, 12));
+            p.add(dong("Chẩn đoán: " + pk.getLamSang().moTaChanDoan(), font(10), MUTED, 12));
+        } else if (ct0 != null) { // phiếu cũ: chuỗi nối trong dòng thủ thuật
             p.add(dong("Triệu chứng: "
                     + clean(sauNhan(ct0.getTrieuChung(), "Triệu chứng:"), ct0.getTrieuChung()),
                     font(10), MUTED, 12));

@@ -87,14 +87,14 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 public class PnlKhachHang extends JPanel {
 
     private static final DateTimeFormatter NGAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-    private static final DateTimeFormatter NGAY_GIO = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
-    private static final int COT_THAO_TAC = 7;
+    private static final DateTimeFormatter GIO = DateTimeFormatter.ofPattern("HH:mm");
+    private static final int COT_THAO_TAC = 8;
     private static final int LIEN_KET_XEM = 1;
     private static final int LIEN_KET_DAT_LICH = 2;
     private static final String THE_BANG = "bang";
     private static final String THE_TRONG = "trong";
     private static final String[] COT = {"MÃ BỆNH NHÂN", "HỌ VÀ TÊN", "NGÀY SINH", "GIỚI TÍNH",
-        "SỐ ĐIỆN THOẠI", "LỊCH GẦN NHẤT", "HỒ SƠ", "THAO TÁC"};
+        "SỐ ĐIỆN THOẠI", "LỊCH GẦN NHẤT", "GIỜ", "HỒ SƠ", "THAO TÁC"};
     private static final String[] TRANG_THAI = {"Tất cả trạng thái", "Mới", "Đang điều trị", "Theo dõi"};
     private static final Integer[] DONG_MOI_TRANG = {9, 15, 30};
 
@@ -265,19 +265,19 @@ public class PnlKhachHang extends JPanel {
         table.setSelectionForeground(TEXT);
         table.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
         TableColumnModel cot = table.getColumnModel();
-        int[] rong = {115, 190, 100, 80, 120, 130, 105, 140};
+        int[] rong = {115, 190, 100, 80, 120, 100, 60, 105, 140};
         for (int i = 0; i < rong.length; i++) {
             cot.getColumn(i).setPreferredWidth(rong[i]);
         }
-        for (int i = 0; i <= 5; i++) {
+        for (int i = 0; i <= 6; i++) {
             cot.getColumn(i).setCellRenderer(new PadRenderer(i == 1));
         }
-        cot.getColumn(6).setCellRenderer(new HoSoRenderer());
-        cot.getColumn(7).setCellRenderer(new ThaoTacRenderer());
+        cot.getColumn(7).setCellRenderer(new HoSoRenderer());
+        cot.getColumn(8).setCellRenderer(new ThaoTacRenderer());
         DefaultTableCellRenderer left = header(SwingConstants.LEFT, 20);
         DefaultTableCellRenderer center = header(SwingConstants.CENTER, 6);
         for (int i = 0; i < cot.getColumnCount(); i++) {
-            cot.getColumn(i).setHeaderRenderer(i < 6 ? left : center);
+            cot.getColumn(i).setHeaderRenderer(i < 7 ? left : center);
         }
     }
 
@@ -325,6 +325,11 @@ public class PnlKhachHang extends JPanel {
     private void taiDuLieu(String tuKhoa) {
         if (worker != null) {
             worker.cancel(true);
+        }
+        if (tuKhoa == null || tuKhoa.isBlank()) { // chưa tra cứu thì không tải cả danh sách
+            tatCa = new ArrayList<>();
+            apDungLoc();
+            return;
         }
         lblHienThi.setText("Đang tải dữ liệu...");
         worker = new SwingWorker<>() {
@@ -385,19 +390,23 @@ public class PnlKhachHang extends JPanel {
                 kh.getNgaySinh() == null ? "" : kh.getNgaySinh().format(NGAY),
                 kh.isGioiTinh() ? "Nam" : "Nữ",
                 kh.getSdt(),
-                t.lichGanNhat() == null ? "—" : t.lichGanNhat().format(NGAY_GIO),
+                t.lichGanNhat() == null ? "—" : t.lichGanNhat().format(NGAY),
+                t.lichGanNhat() == null ? "—" : t.lichGanNhat().format(GIO),
                 t.trangThaiHoSo(),
                 "Xem · Đặt lịch"});
         }
+        boolean chuaTraCuu = txtTimKiem.getText().isBlank();
         if (tong == 0) {
-            lblKhongCoKetQua.setText("Không tìm thấy bệnh nhân");
+            lblKhongCoKetQua.setText(chuaTraCuu ? "Nhập tên, số điện thoại hoặc mã bệnh nhân để tra cứu"
+                    : "Không tìm thấy bệnh nhân");
             theNoiDung.show(pnlNoiDung, THE_TRONG);
         } else {
             theNoiDung.show(pnlNoiDung, THE_BANG);
         }
-        lblHienThi.setText(tong == 0 ? "Không có bệnh nhân"
+        lblHienThi.setText(tong == 0 ? (chuaTraCuu ? " " : "Không có bệnh nhân")
                 : "Hiển thị " + (tu + 1) + "–" + den + " trong tổng số " + tong + " bệnh nhân");
-        lblTong.setText(tong + " hồ sơ bệnh nhân · Thông tin được bảo mật theo phân quyền nhân viên");
+        lblTong.setText((chuaTraCuu ? "Nhập từ khóa để tra cứu hồ sơ" : tong + " hồ sơ bệnh nhân")
+                + " · Thông tin được bảo mật theo phân quyền nhân viên");
         lblSapXep.setText(chkGanNhat.isSelected()
                 ? "Sắp xếp: Lần khám gần nhất ↓" : "Sắp xếp: Mã bệnh nhân ↑");
         dungSoTrang(soTrang);
@@ -582,8 +591,26 @@ public class PnlKhachHang extends JPanel {
     }
 
     private void xuatExcel() {
+        if (daLoc.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Không có bệnh nhân nào để xuất.", "Xuất Excel",
+                    JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        List<Object[]> xemTruoc = new ArrayList<>();
+        for (TomTat t : daLoc) {
+            KhachHang kh = t.khachHang();
+            xemTruoc.add(new Object[]{kh.getMaKH(), kh.getTenKH(),
+                kh.getNgaySinh() == null ? "" : kh.getNgaySinh().format(NGAY), kh.isGioiTinh() ? "Nam" : "Nữ",
+                kh.getSdt(), t.lichGanNhat() == null ? "" : t.lichGanNhat().format(NGAY),
+                t.lichGanNhat() == null ? "" : t.lichGanNhat().format(GIO), t.trangThaiHoSo()});
+        }
+        if (!com.quanlynhakhoa.ui.dialog.DlgXemTruocXuat.xacNhan(SwingUtilities.getWindowAncestor(this),
+                "Xem trước danh sách bệnh nhân", new String[]{"Mã bệnh nhân", "Họ và tên", "Ngày sinh",
+                    "Giới tính", "Số điện thoại", "Lịch gần nhất", "Giờ", "Hồ sơ"}, xemTruoc)) {
+            return;
+        }
         JFileChooser chon = new JFileChooser();
-        chon.setSelectedFile(new File("benh-nhan.xlsx"));
+        chon.setSelectedFile(new File(com.quanlynhakhoa.util.DinhDang.tenFileXuat("benh-nhan", "xlsx", java.time.LocalDateTime.now())));
         if (chon.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
             return;
         }
@@ -594,7 +621,7 @@ public class PnlKhachHang extends JPanel {
         try (XSSFWorkbook wb = new XSSFWorkbook()) {
             Sheet sheet = wb.createSheet("Bệnh nhân");
             String[] tieuDe = {"Mã bệnh nhân", "Họ và tên", "Ngày sinh", "Giới tính",
-                "Số điện thoại", "Lịch gần nhất", "Hồ sơ"};
+                "Số điện thoại", "Lịch gần nhất", "Giờ", "Hồ sơ"};
             CellStyle header = wb.createCellStyle();
             org.apache.poi.ss.usermodel.Font fontHeader = wb.createFont();
             fontHeader.setBold(true);
@@ -630,12 +657,13 @@ public class PnlKhachHang extends JPanel {
                 datO(r, 2, kh.getNgaySinh() == null ? "" : kh.getNgaySinh().format(NGAY), body);
                 datO(r, 3, kh.isGioiTinh() ? "Nam" : "Nữ", body);
                 datO(r, 4, kh.getSdt(), body);
-                datO(r, 5, t.lichGanNhat() == null ? "" : t.lichGanNhat().format(NGAY_GIO), body);
-                datO(r, 6, t.trangThaiHoSo(), body);
+                datO(r, 5, t.lichGanNhat() == null ? "" : t.lichGanNhat().format(NGAY), body);
+                datO(r, 6, t.lichGanNhat() == null ? "" : t.lichGanNhat().format(GIO), body);
+                datO(r, 7, t.trangThaiHoSo(), body);
             }
             sheet.createFreezePane(0, 1);
             sheet.setAutoFilter(new CellRangeAddress(0, 0, 0, tieuDe.length - 1));
-            int[] rong = {15, 30, 14, 12, 18, 22, 18};
+            int[] rong = {15, 30, 14, 12, 18, 14, 8, 18};
             for (int i = 0; i < rong.length; i++) {
                 sheet.setColumnWidth(i, rong[i] * 256);
             }

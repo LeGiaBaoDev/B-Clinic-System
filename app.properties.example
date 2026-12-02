@@ -7,6 +7,6 @@ backup.auto.period=DAILY
 backup.keep=14
 # Tu dong duoc luu khi Quan ly bam Luu lich tu dong.
 backup.auto.actor=
-# Cong tac du lieu demo: bat = true de Flyway nap them location db/demo (V9)
+# Cong tac du lieu demo: bat = true de Flyway nap them location db/demo (R__du_lieu_demo_nen, migration lặp lại)
 # khi cai dat lan dau tren DB trong. KHONG bat tren DB da co du lieu that.
 demo.enabled=false

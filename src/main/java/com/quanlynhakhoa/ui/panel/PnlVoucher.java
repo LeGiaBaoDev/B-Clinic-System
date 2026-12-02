@@ -373,8 +373,16 @@ public class PnlVoucher extends JPanel {
 
     private void xuat() {
         if (!sanSang() || dangXuat || daLoc.isEmpty()) return;
+        LocalDate homNay = LocalDate.now(clock);
+        List<Object[]> xemTruoc = daLoc.stream().map(v -> new Object[]{v.getMaVoucher(), v.getTenVoucher(),
+            v.isLoaiGiam() ? "Phần trăm (%)" : "Số tiền (₫)", v.getGiaGiam().toPlainString(),
+            v.isLoaiGiam() && v.getGiaTriGiamToiDa().signum() > 0 ? v.getGiaTriGiamToiDa().toPlainString() : "",
+            NGAY.format(v.getNgayBatDau()), NGAY.format(v.getNgayKetThuc()), TRANG_THAI[trangThai(v, homNay)]}).toList();
+        if (!com.quanlynhakhoa.ui.dialog.DlgXemTruocXuat.xacNhan(javax.swing.SwingUtilities.getWindowAncestor(this),
+                "Xem trước danh sách voucher", new String[]{"Mã voucher", "Tên voucher", "Loại giảm", "Giá trị giảm",
+                    "Giảm tối đa (₫)", "Ngày bắt đầu", "Ngày kết thúc", "Trạng thái"}, xemTruoc)) return;
         JFileChooser chooser = new JFileChooser(); chooser.setDialogTitle("Xuất danh sách voucher đang lọc");
-        chooser.setFileFilter(new FileNameExtensionFilter("Excel (*.xlsx)", "xlsx")); chooser.setSelectedFile(new java.io.File("voucher.xlsx"));
+        chooser.setFileFilter(new FileNameExtensionFilter("Excel (*.xlsx)", "xlsx")); chooser.setSelectedFile(new java.io.File(com.quanlynhakhoa.util.DinhDang.tenFileXuat("voucher", "xlsx", LocalDateTime.now(clock))));
         if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) return;
         Path selected = chooser.getSelectedFile().toPath();
         Path file = selected.toString().toLowerCase(Locale.ROOT).endsWith(".xlsx") ? selected : Path.of(selected + ".xlsx");

@@ -69,7 +69,7 @@ public class PnlThongKeLichHenKy {
     static final Nguon NGUON_RONG = new Nguon() {
         @Override
         public TongHop tongHop(java.time.LocalDate tu, java.time.LocalDate den, String maNhaSi) {
-            return new TongHop(0, 0, 0, 0, 0, 0);
+            return new TongHop(0, 0, 0, 0, 0);
         }
 
         @Override
@@ -96,7 +96,7 @@ public class PnlThongKeLichHenKy {
     static String khongCoDuLieu(PnlBaoCao.Ky ky) {
         return "Không có lịch hẹn " + ky.trong() + " này.";
     }
-    static final String[] TRANG_THAI = {"Hoàn tất", "Đã đặt", "Đã đến", "Đã hủy", "Không đến"};
+    static final String[] TRANG_THAI = {"Hoàn tất", "Đã đặt", "Đã đến", "Đã hủy"};
 
     private static final Logger LOG = Logger.getLogger(PnlThongKeLichHenKy.class.getName());
     private static final Color VANG = new Color(0x9A6A12);
@@ -176,7 +176,7 @@ public class PnlThongKeLichHenKy {
     private JPanel taoTheHuyKhongDen() {
         lblHuyKhongDen.setName("soHuyKhongDen");
         lblChiTietHuy.setName("chiTietHuyKhongDen");
-        return theChiSo("Đã hủy / Không đến", LineIcon.Type.CALENDAR, lblHuyKhongDen, lblChiTietHuy,
+        return theChiSo("Đã hủy", LineIcon.Type.CALENDAR, lblHuyKhongDen, lblChiTietHuy,
                 lblHuySoVoiTruoc);
     }
 
@@ -401,13 +401,12 @@ public class PnlThongKeLichHenKy {
         lblChuyenDoi.setText("Chuyển đổi " + phanTram(a.tyLeChuyenDoi()) + " tổng " + a.tong() + " lịch");
         datSoVoiTruoc(lblHoanTatSoVoiTruoc, b.hoanTat(), a.hoanTat(), true, ky);
 
-        long huyVaKhongDen = a.daHuy() + a.khongDen();
-        lblHuyKhongDen.setText(String.valueOf(huyVaKhongDen));
-        lblChiTietHuy.setText("Hủy " + a.daHuy() + " · Không đến " + a.khongDen());
-        datSoVoiTruoc(lblHuySoVoiTruoc, b.daHuy() + b.khongDen(), huyVaKhongDen, false, ky);
+        lblHuyKhongDen.setText(String.valueOf(a.daHuy()));
+        lblChiTietHuy.setText("Hủy " + a.daHuy() + " lịch");
+        datSoVoiTruoc(lblHuySoVoiTruoc, b.daHuy(), a.daHuy(), false, ky);
 
-        long[] soLuong = {a.hoanTat(), a.daDat(), a.daDen(), a.daHuy(), a.khongDen()};
-        double[] tyLe = {a.tyLeHoanTat(), a.tyLeDaDat(), a.tyLeDaDen(), a.tyLeDaHuy(), a.tyLeKhongDen()};
+        long[] soLuong = {a.hoanTat(), a.daDat(), a.daDen(), a.daHuy()};
+        double[] tyLe = {a.tyLeHoanTat(), a.tyLeDaDat(), a.tyLeDaDen(), a.tyLeDaHuy()};
         duLieuBieuDo.clear();
         for (int i = 0; i < TRANG_THAI.length; i++) {
             lblSoLuong[i].setText(soLuong[i] + " · " + phanTram(tyLe[i]));

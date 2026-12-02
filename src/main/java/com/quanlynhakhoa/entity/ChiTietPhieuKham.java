@@ -65,9 +65,7 @@ public class ChiTietPhieuKham {
     }
 
     public void setTrieuChung(String trieuChung) {
-        if (trieuChung == null || trieuChung.isBlank()) {
-            throw new IllegalArgumentException("Vui lòng nhập triệu chứng và chẩn đoán");
-        }
+        // tùy chọn: nội dung lâm sàng nay lưu ở PhieuKham.LamSang; cột này chỉ còn dữ liệu phiếu cũ
         this.trieuChung = DinhDang.toiDa(trieuChung, DinhDang.NOI_DUNG_TOI_DA, "Triệu chứng");
     }
 
@@ -76,9 +74,7 @@ public class ChiTietPhieuKham {
     }
 
     public void setChanDoan(String chanDoan) {
-        if (chanDoan == null || chanDoan.isBlank()) {
-            throw new IllegalArgumentException("Vui lòng nhập triệu chứng và chẩn đoán");
-        }
+        // tùy chọn: nội dung lâm sàng nay lưu ở PhieuKham.LamSang; cột này chỉ còn dữ liệu phiếu cũ
         this.chanDoan = DinhDang.toiDa(chanDoan, DinhDang.NOI_DUNG_TOI_DA, "Chẩn đoán");
     }
 

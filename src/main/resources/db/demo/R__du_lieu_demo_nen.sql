@@ -1,4 +1,4 @@
--- V9 — Dữ liệu demo nền (nhân viên, ca, nghỉ phép, khách, voucher, dịch vụ).
+-- R__ (migration lặp lại) — Dữ liệu demo nền (nhân viên, ca, nghỉ phép, khách, voucher, dịch vụ).
 -- Chỉ được Flyway nạp khi demo.enabled=true (location db/demo, DB trống).
 -- Idempotent: IF NOT EXISTS quanh mọi lần chèn. Mật khẩu demo: Demo@123 (PBKDF2).
 -- Ma NV theo V5 (QL/NS/LT): QL001/NS001/LT001 đã bị seed V2 chiếm sau V5, dùng từ 002.

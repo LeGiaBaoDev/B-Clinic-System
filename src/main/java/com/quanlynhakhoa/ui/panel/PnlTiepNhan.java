@@ -21,7 +21,6 @@ import static com.quanlynhakhoa.ui.component.UiConstants.bold;
 import static com.quanlynhakhoa.ui.component.UiConstants.font;
 import com.quanlynhakhoa.ui.dialog.DlgPhieuTiepNhan;
 import com.quanlynhakhoa.util.SessionManager;
-import com.toedter.calendar.JDateChooser;
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -47,7 +46,6 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.ResolverStyle;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CancellationException;
@@ -63,7 +61,6 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
-import javax.swing.ScrollPaneConstants;
 import javax.swing.KeyStroke;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingConstants;
@@ -86,7 +83,6 @@ public class PnlTiepNhan extends JPanel {
 
     private final LichHenDAO lichHenDAO = new LichHenDAO();
     private final PhieuKhamDAO phieuKhamDAO = new PhieuKhamDAO();
-    private final JDateChooser dpNgay = new JDateChooser();
     private final JButton btnInPhieu = PnlTongQuanQuanLy.button("In phiếu tiếp nhận",
             LineIcon.Type.PRINTER, false);
     private final JButton btnXacNhan = PnlTongQuanQuanLy.button("Xác nhận tiếp nhận",
@@ -98,6 +94,7 @@ public class PnlTiepNhan extends JPanel {
     private final JLabel lblBanner = new JLabel();
     private final JLabel lblBannerPhu = new JLabel();
     private final JPanel pnlBanner = new JPanel(new BorderLayout(10, 0));
+    private final javax.swing.JTextField txtTim = new javax.swing.JTextField();
     private final JLabel lblBadge = pill("Chờ tiếp nhận", MUTED, new Color(0xF0F2F5));
     private final JLabel lblTen = new JLabel("Chưa chọn lịch hẹn");
     private final JLabel lblMaHoSo = new JLabel(" ");
@@ -110,14 +107,9 @@ public class PnlTiepNhan extends JPanel {
     private final JLabel lblGioDen = new JLabel(" ");
     private final JLabel lblNguoiTiepNhan = new JLabel(" ");
     private final JLabel lblSomTre = new JLabel(" ");
-    private final JLabel lblSoCho = pill("0 bệnh nhân", new Color(0x9A6B00), new Color(0xFFF4DE));
-    private final JPanel pnlCho = new JPanel();
-    private final JPanel pnlMoi = new JPanel(new BorderLayout(10, 0));
-    private final JLabel lblMoi = new JLabel(" ");
-    private final JLabel lblMoiPhu = new JLabel(" ");
 
     private final DefaultTableModel modelLich = new DefaultTableModel(
-            new String[]{"GIỜ", "BỆNH NHÂN", "NHA SĨ", "TRẠNG THÁI"}, 0) {
+            new String[]{"GIỜ", "BỆNH NHÂN", "NHA SĨ"}, 0) {
         @Override
         public boolean isCellEditable(int row, int column) {
             return false;
@@ -157,12 +149,7 @@ public class PnlTiepNhan extends JPanel {
     // ---------------------------------------------------------------- giao diện
     private void initComponents() {
         add(taoDau(), BorderLayout.NORTH);
-        JScrollPane cuon = new JScrollPane(taoHaiCot());
-        cuon.setBorder(null);
-        cuon.getViewport().setBackground(BACKGROUND);
-        cuon.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
-        cuon.getVerticalScrollBar().setUnitIncrement(16);
-        add(cuon, BorderLayout.CENTER);
+        add(taoHaiCot(), BorderLayout.CENTER);
     }
 
     private JPanel taoDau() {
@@ -224,134 +211,56 @@ public class PnlTiepNhan extends JPanel {
         card.setAlignmentX(LEFT_ALIGNMENT);
         card.setMaximumSize(new Dimension(Integer.MAX_VALUE, 58));
 
-        JLabel nhan = new JLabel("Ngày xem lịch");
+        JLabel nhan = new JLabel("Hôm nay · " + ngay.format(NGAY_HIEN_THI));
         nhan.setFont(bold(12));
         nhan.setForeground(TEXT);
-        nhan.setPreferredSize(new Dimension(110, 22));
-
-        dpNgay.setDateFormatString("dd/MM/yyyy");
-        LocalDate now = LocalDate.now(ZONE);
-        LocalDate min = LocalDate.of(2000, 1, 1);
-        LocalDate max = now.plusMonths(3);
-        dpNgay.setMinSelectableDate(Date.from(min.atStartOfDay(ZONE).toInstant()));
-        dpNgay.setMaxSelectableDate(Date.from(max.atTime(23, 59, 59).atZone(ZONE).toInstant()));
-        dpNgay.setDate(Date.from(ngay.atStartOfDay(ZONE).toInstant()));
-        dpNgay.setFont(font(13));
-        dpNgay.setOpaque(false);
-        dpNgay.setBorder(null);
-        try {
-            com.toedter.calendar.JCalendar jc = dpNgay.getJCalendar();
-            jc.setLocale(Locale.of("vi", "VN"));
-            jc.setPreferredSize(new Dimension(380, 310));
-            jc.setFont(font(13));
-            jc.setBorder(new EmptyBorder(8, 8, 8, 8));
-            jc.setWeekOfYearVisible(false);
-            jc.setDecorationBackgroundVisible(false);
-            jc.setDecorationBordersVisible(false);
-            jc.setTodayButtonVisible(true);
-            jc.setTodayButtonText("Hôm nay");
-            jc.setNullDateButtonVisible(false);
-            jc.getDayChooser().setFont(font(13));
-            jc.getDayChooser().setBackground(Color.WHITE);
-            jc.getDayChooser().setWeekOfYearVisible(false);
-            jc.getDayChooser().setDecorationBackgroundColor(new Color(0xE7F4F3));
-            jc.getDayChooser().setWeekdayForeground(TEXT);
-            jc.getDayChooser().setSundayForeground(new Color(0xC0392B));
-            jc.getMonthChooser().setFont(bold(14));
-            jc.getYearChooser().setFont(bold(14));
-        } catch (RuntimeException ignored) {
-        }
-        if (dpNgay.getDateEditor().getUiComponent() instanceof javax.swing.JComponent c) {
-            c.setFont(bold(13));
-            c.setForeground(TEXT);
-            c.setBackground(Color.WHITE);
-            c.setOpaque(false);
-            c.setBorder(null);
-            c.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-            c.addMouseListener(new java.awt.event.MouseAdapter() {
-                @Override
-                public void mouseClicked(java.awt.event.MouseEvent e) {
-                    dpNgay.getCalendarButton().doClick();
-                }
-            });
-        }
-        JButton btnLich = dpNgay.getCalendarButton();
-        btnLich.setIcon(null);
-        btnLich.setText("");
-        btnLich.setBorderPainted(false);
-        btnLich.setContentAreaFilled(false);
-        btnLich.setFocusPainted(false);
-        btnLich.setPreferredSize(new Dimension(1, 36));
-        JLabel iconLich = new JLabel(new LineIcon(LineIcon.Type.CALENDAR, MUTED, 16));
-        iconLich.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        iconLich.addMouseListener(new java.awt.event.MouseAdapter() {
-            @Override
-            public void mouseClicked(java.awt.event.MouseEvent e) {
-                btnLich.doClick();
-            }
-        });
-        JPanel oNgay = new JPanel(new BorderLayout(8, 0));
-        oNgay.setBackground(Color.WHITE);
-        oNgay.setPreferredSize(new Dimension(190, 38));
-        oNgay.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(BORDER), new EmptyBorder(0, 11, 0, 9)));
-        oNgay.add(iconLich, BorderLayout.WEST);
-        oNgay.add(dpNgay, BorderLayout.CENTER);
 
         JButton btnLamMoi = PnlTongQuanQuanLy.button("Làm mới", LineIcon.Type.CHART, false);
         btnLamMoi.addActionListener(e -> taiDuLieu());
         JPanel benPhai = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         benPhai.setOpaque(false);
-        benPhai.add(oNgay);
         benPhai.add(btnLamMoi);
+        txtTim.setFont(font(12));
+        txtTim.putClientProperty("JTextField.placeholderText", "Tìm theo tên, số điện thoại, mã lịch hoặc nha sĩ...");
+        txtTim.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+            @Override
+            public void insertUpdate(javax.swing.event.DocumentEvent e) {
+                locLich();
+            }
+
+            @Override
+            public void removeUpdate(javax.swing.event.DocumentEvent e) {
+                locLich();
+            }
+
+            @Override
+            public void changedUpdate(javax.swing.event.DocumentEvent e) {
+                locLich();
+            }
+        });
         card.add(nhan, BorderLayout.WEST);
+        card.add(txtTim, BorderLayout.CENTER);
         card.add(benPhai, BorderLayout.EAST);
         return card;
     }
 
     private JPanel taoHaiCot() {
-        JPanel row = new JPanel(new GridBagLayout());
-        row.setOpaque(false);
-        GridBagConstraints g = new GridBagConstraints();
-        g.gridy = 0;
-        g.fill = GridBagConstraints.BOTH;
-        g.weighty = 1;
-        g.anchor = GridBagConstraints.NORTH;
-        g.gridx = 0;
-        g.weightx = 0.58;
-        g.insets = new Insets(0, 0, 0, 16);
-        row.add(taoTheXacNhan(), g);
-        g.gridx = 1;
-        g.weightx = 0.42;
-        g.insets = new Insets(0, 0, 0, 0);
-        row.add(taoThePhongCho(), g);
-        JPanel haiCot = new PanelCuon();
-        haiCot.setLayout(new GridBagLayout());
-        haiCot.setOpaque(false);
-        GridBagConstraints c = new GridBagConstraints();
-        c.gridx = 0;
-        c.gridy = 0;
-        c.weightx = 1;
-        c.fill = GridBagConstraints.HORIZONTAL;
-        c.anchor = GridBagConstraints.NORTH;
-        c.insets = new Insets(0, 0, 12, 0);
-        haiCot.add(taoDanhSachLich(), c);
-        c.gridy = 1;
-        c.weighty = 1;
-        c.fill = GridBagConstraints.BOTH;
-        c.insets = new Insets(0, 0, 0, 0);
-        haiCot.add(row, c);
-        return haiCot;
+        JPanel hang = new JPanel(new BorderLayout(16, 0));
+        hang.setOpaque(false);
+        hang.add(taoDanhSachLich(), BorderLayout.CENTER);
+        JPanel thanhPhai = taoTheXacNhan();
+        thanhPhai.setPreferredSize(new Dimension(440, 0));
+        hang.add(thanhPhai, BorderLayout.EAST);
+        return hang;
     }
 
     private JPanel taoDanhSachLich() {
         SurfacePanel card = new SurfacePanel(new BorderLayout(0, 8));
         card.setBorder(new EmptyBorder(10, 14, 10, 14));
-        card.setPreferredSize(new Dimension(0, 130));
         lblTieuDeLich.setFont(bold(13));
         lblTieuDeLich.setForeground(TEXT);
         card.add(lblTieuDeLich, BorderLayout.NORTH);
-        tblLich.setRowHeight(28);
+        tblLich.setRowHeight(32);
         tblLich.setFont(font(12));
         tblLich.getTableHeader().setFont(bold(10));
         tblLich.getTableHeader().setBackground(new Color(0xF7F9FB));
@@ -499,96 +408,8 @@ public class PnlTiepNhan extends JPanel {
         c.gridwidth = 1;
     }
 
-    private JPanel taoThePhongCho() {
-        SurfacePanel card = new SurfacePanel(new BorderLayout(0, 8));
-        card.setBorder(new EmptyBorder(12, 14, 12, 14));
-
-        JPanel heading = new JPanel(new BorderLayout());
-        heading.setOpaque(false);
-        JLabel tieuDe = new JLabel("Phòng chờ hiện tại");
-        tieuDe.setFont(bold(14));
-        tieuDe.setForeground(TEXT);
-        heading.add(tieuDe, BorderLayout.WEST);
-        JPanel badge = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
-        badge.setOpaque(false);
-        badge.add(lblSoCho);
-        heading.add(badge, BorderLayout.EAST);
-        card.add(heading, BorderLayout.NORTH);
-
-        JPanel giua = new JPanel(new BorderLayout(0, 6));
-        giua.setOpaque(false);
-
-        JPanel tieuDeBang = new JPanel(new BorderLayout());
-        tieuDeBang.setOpaque(true);
-        tieuDeBang.setBackground(new Color(0xF7F9FB));
-        tieuDeBang.setBorder(new EmptyBorder(6, 8, 6, 8));
-        JLabel stt = nhanBang("STT", 42);
-        JLabel benhNhan = nhanBang("BỆNH NHÂN", 0);
-        JLabel gio = nhanBang("GIỜ ĐẾN", 70);
-        gio.setHorizontalAlignment(SwingConstants.RIGHT);
-        tieuDeBang.add(stt, BorderLayout.WEST);
-        tieuDeBang.add(benhNhan, BorderLayout.CENTER);
-        tieuDeBang.add(gio, BorderLayout.EAST);
-        giua.add(tieuDeBang, BorderLayout.NORTH);
-
-        JScrollPane scr = new JScrollPane(pnlCho);
-        scr.setBorder(BorderFactory.createLineBorder(BORDER));
-        scr.getViewport().setBackground(Color.WHITE);
-        pnlCho.setBackground(Color.WHITE);
-        pnlCho.setLayout(new BoxLayout(pnlCho, BoxLayout.Y_AXIS));
-        giua.add(scr, BorderLayout.CENTER);
-        card.add(giua, BorderLayout.CENTER);
-
-        pnlMoi.setOpaque(true);
-        pnlMoi.setBorder(new EmptyBorder(12, 14, 12, 14));
-        pnlMoi.setBackground(new Color(0xEFF6F5));
-        pnlMoi.setVisible(false);
-        JPanel moiText = new JPanel();
-        moiText.setOpaque(false);
-        moiText.setLayout(new BoxLayout(moiText, BoxLayout.Y_AXIS));
-        lblMoi.setFont(bold(13));
-        lblMoi.setForeground(TEXT);
-        lblMoiPhu.setFont(font(10));
-        lblMoiPhu.setForeground(MUTED);
-        moiText.add(lblMoi);
-        moiText.add(Box.createVerticalStrut(3));
-        moiText.add(lblMoiPhu);
-        pnlMoi.add(moiText, BorderLayout.CENTER);
-
-        JLabel ghiChu = new JLabel("<html><div style='width:300px'>Thứ tự gọi khám phụ thuộc "
-                + "lịch hẹn và tình trạng thực tế. Không thay đổi giờ hẹn đã xác nhận.</div></html>");
-        ghiChu.setFont(font(9));
-        ghiChu.setForeground(MUTED);
-        JPanel bottom = new JPanel();
-        bottom.setOpaque(false);
-        bottom.setLayout(new BoxLayout(bottom, BoxLayout.Y_AXIS));
-        pnlMoi.setAlignmentX(LEFT_ALIGNMENT);
-        pnlMoi.setMaximumSize(new Dimension(Integer.MAX_VALUE, 66));
-        ghiChu.setAlignmentX(LEFT_ALIGNMENT);
-        bottom.add(pnlMoi);
-        bottom.add(Box.createVerticalStrut(8));
-        bottom.add(ghiChu);
-        card.add(bottom, BorderLayout.SOUTH);
-        return card;
-    }
-
-    private static JLabel nhanBang(String text, int rong) {
-        JLabel lbl = new JLabel(text);
-        lbl.setFont(bold(9));
-        lbl.setForeground(MUTED);
-        if (rong > 0) {
-            lbl.setPreferredSize(new Dimension(rong, 18));
-        }
-        return lbl;
-    }
-
     // ---------------------------------------------------------------- sự kiện
     private void addEvents() {
-        dpNgay.addPropertyChangeListener("date", e -> {
-            if (dpNgay.getDate() != null && !dpNgay.getDate().equals(e.getOldValue())) {
-                taiDuLieu();
-            }
-        });
         chkXacNhan.addActionListener(e -> capNhatNutXacNhan());
         tblLich.getSelectionModel().addListSelectionListener(e -> {
             if (e.getValueIsAdjusting() || dangCapNhatLich) {
@@ -616,29 +437,15 @@ public class PnlTiepNhan extends JPanel {
 
     // ---------------------------------------------------------------- dữ liệu
     private void taiDuLieu() {
-        if (dpNgay.getDate() == null) {
-            JOptionPane.showMessageDialog(this, "Vui lòng chọn ngày cần tiếp nhận.",
-                    "Cảnh báo", JOptionPane.WARNING_MESSAGE);
-            return;
-        }
-        LocalDate chon = dpNgay.getDate().toInstant().atZone(ZONE).toLocalDate();
         LocalDate homNay = LocalDate.now(ZONE);
-        if (chon.isAfter(homNay.plusMonths(3))) {
-            JOptionPane.showMessageDialog(this,
-                    "Chỉ được chọn tối đa " + homNay.plusMonths(3).format(NGAY_HIEN_THI) + ".",
-                    "Cảnh báo", JOptionPane.WARNING_MESSAGE);
-            return;
-        }
         if (worker != null) {
             worker.cancel(true);
         }
-        ngay = chon;
+        ngay = homNay;
         worker = new SwingWorker<>() {
             @Override
             protected DuLieu doInBackground() {
-                TrangThaiLichHen loc = ngay.isBefore(LocalDate.now(ZONE))
-                        ? null : TrangThaiLichHen.DA_DAT;
-                return new DuLieu(lichHenDAO.timKiem(ngay, ngay, loc),
+                return new DuLieu(lichHenDAO.timKiem(ngay, ngay, TrangThaiLichHen.DA_DAT),
                         phieuKhamDAO.timKiem(ngay, ngay));
             }
 
@@ -653,10 +460,7 @@ public class PnlTiepNhan extends JPanel {
                             .sorted(Comparator.comparing(PhieuKham::getNgayLap))
                             .toList();
                     locLich();
-                    capNhatPhongCho();
-                    if (dangChon == null && !dsCho.isEmpty()) {
-                        chonPhieu(dsCho.getLast());
-                    }
+                    capNhatSoThuTu();
                 } catch (CancellationException ignored) {
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
@@ -670,6 +474,7 @@ public class PnlTiepNhan extends JPanel {
 
     private void locLich() {
         dsLoc = dsLich.stream()
+                .filter(lh -> khop(lh, txtTim.getText()))
                 .sorted(Comparator.comparing(LichHen::getNgayGioHen))
                 .toList();
         hienDanhSachLich();
@@ -684,8 +489,9 @@ public class PnlTiepNhan extends JPanel {
                 }
             }
         }
-        if (!boQuaChon && (dangChon == null || !dsLoc.contains(dangChon))) {
-            chonLich(dsLoc.isEmpty() ? null : dsLoc.getFirst());
+        if (!boQuaChon && dangChon != null && dsLoc.stream()
+                .noneMatch(l -> l.getMaLH().equals(dangChon.getMaLH()))) {
+            chonLich(null);
         }
     }
 
@@ -696,24 +502,16 @@ public class PnlTiepNhan extends JPanel {
             modelLich.addRow(new Object[]{
                 lh.getNgayGioHen().format(GIO),
                 lh.getKhachHang().getTenKH(),
-                lh.getNhaSi() == null ? "—" : lh.getNhaSi().getHoTenNV(),
-                nhanTrangThai(lh)});
+                lh.getNhaSi() == null ? "—" : lh.getNhaSi().getHoTenNV()});
         }
-        lblTieuDeLich.setText("Lịch hẹn ngày " + ngay.format(NGAY_HIEN_THI)
-                + " · " + dsLoc.size() + " lịch");
-        if (!dsLoc.isEmpty()) {
-            int chon = 0;
-            String ma = maLHCanChon != null ? maLHCanChon
-                    : (dangChon == null ? null : dangChon.getMaLH());
-            if (ma != null) {
-                for (int i = 0; i < dsLoc.size(); i++) {
-                    if (ma.equals(dsLoc.get(i).getMaLH())) {
-                        chon = i;
-                        break;
-                    }
-                }
+        lblTieuDeLich.setText("Chờ tiếp nhận · " + dsLoc.size() + " lịch hẹn");
+        String ma = maLHCanChon != null ? maLHCanChon
+                : (dangChon == null ? null : dangChon.getMaLH());
+        for (int i = 0; ma != null && i < dsLoc.size(); i++) {
+            if (ma.equals(dsLoc.get(i).getMaLH())) {
+                tblLich.setRowSelectionInterval(i, i);
+                break;
             }
-            tblLich.setRowSelectionInterval(chon, chon);
         }
         dangCapNhatLich = false;
     }
@@ -766,25 +564,10 @@ public class PnlTiepNhan extends JPanel {
         if (lh.getTrangThai() == TrangThaiLichHen.DA_DAT) {
             datBadge("Chờ tiếp nhận", new Color(0x9A6B00), new Color(0xFFF4DE));
         } else {
-            datBadge(nhanTrangThai(lh), lh.getTrangThai() == TrangThaiLichHen.DA_HUY
-                    || lh.getTrangThai() == TrangThaiLichHen.KHONG_DEN ? new Color(0xC0392B) : GREEN,
-                    lh.getTrangThai() == TrangThaiLichHen.DA_HUY
-                    || lh.getTrangThai() == TrangThaiLichHen.KHONG_DEN ? new Color(0xFDECEA) : new Color(0xE7F7EF));
+            datBadge(nhanTrangThai(lh), lh.getTrangThai() == TrangThaiLichHen.DA_HUY ? new Color(0xC0392B) : GREEN,
+                    lh.getTrangThai() == TrangThaiLichHen.DA_HUY ? new Color(0xFDECEA) : new Color(0xE7F7EF));
         }
         capNhatNutXacNhan();
-    }
-
-    private void chonPhieu(PhieuKham pk) {
-        dangChon = pk.getLichHen();
-        maPKMoi = pk.getMaPK();
-        gioDen = pk.getNgayLap();
-        chkXacNhan.setSelected(false);
-        chkXacNhan.setEnabled(false);
-        btnInPhieu.setEnabled(true);
-        dienThongTin(dangChon);
-        datBadge("Đã tiếp nhận", GREEN, new Color(0xE7F7EF));
-        capNhatNutXacNhan();
-        capNhatPhongCho();
     }
 
     private void dienThongTin(LichHen lh) {
@@ -865,73 +648,14 @@ public class PnlTiepNhan extends JPanel {
         datBadge("Đã tiếp nhận", GREEN, new Color(0xE7F7EF));
     }
 
-    private void capNhatPhongCho() {
-        pnlCho.removeAll();
-        lblSoCho.setText(dsCho.size() + " bệnh nhân");
-        if (dsCho.isEmpty()) {
-            JLabel trong = new JLabel("Phòng chờ đang trống.", SwingConstants.CENTER);
-            trong.setFont(font(11));
-            trong.setForeground(MUTED);
-            trong.setBorder(new EmptyBorder(20, 0, 20, 0));
-            trong.setAlignmentX(CENTER_ALIGNMENT);
-            pnlCho.add(trong);
-            pnlMoi.setVisible(false);
-        } else {
-            for (int i = 0; i < dsCho.size(); i++) {
-                PhieuKham pk = dsCho.get(i);
-                pnlCho.add(dongCho(i + 1, pk));
-            }
-            PhieuKham moi = dsCho.stream()
-                    .filter(pk -> pk.getMaPK().equals(maPKMoi))
-                    .findFirst().orElse(null);
-            if (moi != null) {
-                int stt = dsCho.indexOf(moi) + 1;
-                lblMoi.setText(String.format("%02d", stt) + "   "
-                        + moi.getLichHen().getKhachHang().getTenKH() + " · Đã đến");
-                lblMoiPhu.setText("Phòng khám B-Clinic · BS. "
-                        + moi.getLichHen().getNhaSi().getHoTenNV());
-                pnlMoi.setVisible(true);
-                lblBanner.setText("Tiếp nhận thành công · Số thứ tự " + String.format("%02d", stt));
-            } else {
-                pnlMoi.setVisible(false);
+    /** Số thứ tự của phiếu vừa tiếp nhận trong hàng chờ hôm nay (in lên phiếu tiếp nhận). */
+    private void capNhatSoThuTu() {
+        for (int i = 0; i < dsCho.size(); i++) {
+            if (dsCho.get(i).getMaPK().equals(maPKMoi)) {
+                lblBanner.setText("Tiếp nhận thành công · Số thứ tự " + String.format("%02d", i + 1));
+                return;
             }
         }
-        pnlCho.revalidate();
-        pnlCho.repaint();
-    }
-
-    private JPanel dongCho(int stt, PhieuKham pk) {
-        boolean chon = pk.getMaPK().equals(maPKMoi);
-        JPanel dong = new JPanel(new BorderLayout(8, 0));
-        dong.setBackground(chon ? new Color(0xEFF6F5) : Color.WHITE);
-        dong.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(0xEDF1F5)),
-                new EmptyBorder(8, 8, 8, 8)));
-        JLabel so = new JLabel(String.format("%02d", stt));
-        so.setFont(bold(11));
-        so.setForeground(chon ? TEAL : TEXT);
-        so.setPreferredSize(new Dimension(42, 20));
-        JLabel ten = new JLabel(pk.getLichHen().getKhachHang().getTenKH());
-        ten.setFont(chon ? bold(11) : font(11));
-        ten.setForeground(TEXT);
-        JLabel gio = new JLabel(pk.getNgayLap().format(GIO));
-        gio.setFont(font(10));
-        gio.setForeground(MUTED);
-        gio.setPreferredSize(new Dimension(70, 20));
-        gio.setHorizontalAlignment(SwingConstants.RIGHT);
-        dong.add(so, BorderLayout.WEST);
-        dong.add(ten, BorderLayout.CENTER);
-        dong.add(gio, BorderLayout.EAST);
-        dong.setAlignmentX(LEFT_ALIGNMENT);
-        dong.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
-        dong.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        dong.addMouseListener(new java.awt.event.MouseAdapter() {
-            @Override
-            public void mouseClicked(java.awt.event.MouseEvent e) {
-                chonPhieu(pk);
-            }
-        });
-        return dong;
     }
 
     private void inPhieuTiepNhan() {
@@ -974,33 +698,6 @@ public class PnlTiepNhan extends JPanel {
         }
     }
 
-    /** Panel co giãn theo chiều ngang viewport để không bị cắt hai bên. */
-    private static final class PanelCuon extends JPanel implements javax.swing.Scrollable {
-        @Override
-        public Dimension getPreferredScrollableViewportSize() {
-            return getPreferredSize();
-        }
-
-        @Override
-        public int getScrollableUnitIncrement(Rectangle visibleRect, int orientation, int direction) {
-            return 16;
-        }
-
-        @Override
-        public int getScrollableBlockIncrement(Rectangle visibleRect, int orientation, int direction) {
-            return 120;
-        }
-
-        @Override
-        public boolean getScrollableTracksViewportWidth() {
-            return true;
-        }
-
-        @Override
-        public boolean getScrollableTracksViewportHeight() {
-            return false;
-        }
-    }
 
     private static String nhanTrangThai(LichHen lh) {
         return switch (lh.getTrangThai()) {
@@ -1008,7 +705,6 @@ public class PnlTiepNhan extends JPanel {
             case DA_DEN -> "Đã đến";
             case HOAN_TAT -> "Hoàn tất";
             case DA_HUY -> "Đã hủy";
-            case KHONG_DEN -> "Không đến";
         };
     }
 

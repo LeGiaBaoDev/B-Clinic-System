@@ -69,7 +69,7 @@ import javax.swing.table.DefaultTableModel;
 public class PnlThongKeLichHenNhaSi extends JPanel {
 
     static final String KHONG_CO_LICH = "Không có lịch hẹn trong kỳ này";
-    static final int COT_GIO = 0, COT_MA = 1, COT_KHACH = 2, COT_DICH_VU = 3, COT_TRANG_THAI = 4;
+    static final int COT_NGAY = 0, COT_GIO = 1, COT_MA = 2, COT_KHACH = 3, COT_DICH_VU = 4, COT_TRANG_THAI = 5;
 
     private static final Logger LOG = Logger.getLogger(PnlThongKeLichHenNhaSi.class.getName());
     private static final Color DO = new Color(0xC94C48);
@@ -79,6 +79,8 @@ public class PnlThongKeLichHenNhaSi extends JPanel {
     private static final Color XAM = new Color(0x6B7785);
     private static final Color NEN_HEADER = new Color(0xF7F9FB);
     private static final DateTimeFormatter NGAY_GIO = DateTimeFormatter.ofPattern("dd/MM HH:mm");
+    private static final DateTimeFormatter CELL_NGAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final DateTimeFormatter CELL_GIO = DateTimeFormatter.ofPattern("HH:mm");
     private static final DateTimeFormatter NGAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter GIO_NGAY = DateTimeFormatter.ofPattern("HH:mm, dd/MM/yyyy");
     private static final Locale VI = Locale.forLanguageTag("vi-VN");
@@ -113,15 +115,13 @@ public class PnlThongKeLichHenNhaSi extends JPanel {
     final JLabel lblDaDen = new JLabel("—");
     final JLabel lblHoanTat = new JLabel("—");
     final JLabel lblDaHuy = new JLabel("—");
-    final JLabel lblKhongDen = new JLabel("—");
     final JLabel lblTyLeDaDat = new JLabel(" ");
     final JLabel lblTyLeDaDen = new JLabel(" ");
     final JLabel lblTyLeHoanTat = new JLabel(" ");
     final JLabel lblTyLeDaHuy = new JLabel(" ");
-    final JLabel lblTyLeKhongDen = new JLabel(" ");
     final JLabel lblThongBao = new JLabel(" ");
     final DefaultTableModel model = new DefaultTableModel(new String[]{
-        "NGÀY GIỜ", "MÃ LỊCH", "KHÁCH HÀNG", "DỊCH VỤ", "TRẠNG THÁI"}, 0) {
+        "NGÀY", "GIỜ", "MÃ LỊCH", "KHÁCH HÀNG", "DỊCH VỤ", "TRẠNG THÁI"}, 0) {
         @Override
         public boolean isCellEditable(int row, int column) {
             return false;
@@ -241,21 +241,19 @@ public class PnlThongKeLichHenNhaSi extends JPanel {
 
     /** 6 thẻ chia đều một hàng: tổng số lịch rồi từng trạng thái. */
     private JPanel taoHangThe() {
-        JPanel hang = new JPanel(new GridLayout(1, 6, 16, 0));
+        JPanel hang = new JPanel(new GridLayout(1, 5, 16, 0));
         hang.setOpaque(false);
         lblTong.setName("tongLichHenNhaSi");
         lblDaDat.setName("soDaDatNhaSi");
         lblDaDen.setName("soDaDenNhaSi");
         lblHoanTat.setName("soHoanTatNhaSi");
         lblDaHuy.setName("soDaHuyNhaSi");
-        lblKhongDen.setName("soKhongDenNhaSi");
         hang.add(theSo("Tổng số lịch", LineIcon.Type.CALENDAR, lblTong, nhan("Trong kỳ đã chọn", font(11), MUTED),
                 TEXT));
         hang.add(theSo("Đã đặt", LineIcon.Type.CLIPBOARD, lblDaDat, lblTyLeDaDat, XANH_DUONG));
         hang.add(theSo("Đã đến", LineIcon.Type.PEOPLE, lblDaDen, lblTyLeDaDen, VANG));
         hang.add(theSo("Hoàn tất", LineIcon.Type.CHECK, lblHoanTat, lblTyLeHoanTat, XANH_LA));
         hang.add(theSo("Đã hủy", LineIcon.Type.CLIPBOARD, lblDaHuy, lblTyLeDaHuy, DO));
-        hang.add(theSo("Không đến", LineIcon.Type.CLIPBOARD, lblKhongDen, lblTyLeKhongDen, XAM));
         return hang;
     }
 
@@ -317,7 +315,7 @@ public class PnlThongKeLichHenNhaSi extends JPanel {
                 return this;
             }
         });
-        int[] rong = {120, 130, 230, 240, 120};
+        int[] rong = {110, 70, 130, 230, 240, 120};
         for (int i = 0; i < rong.length; i++) {
             tblLich.getColumnModel().getColumn(i).setPreferredWidth(rong[i]);
         }
@@ -478,7 +476,7 @@ public class PnlThongKeLichHenNhaSi extends JPanel {
         TongHop t = kq.tongHop();
         model.setRowCount(0);
         for (LichHen lh : kq.lich()) {
-            model.addRow(new Object[]{lh.getNgayGioHen().format(NGAY_GIO), lh.getMaLH(),
+            model.addRow(new Object[]{lh.getNgayGioHen().format(CELL_NGAY), lh.getNgayGioHen().format(CELL_GIO), lh.getMaLH(),
                 lh.getKhachHang().getTenKH(), lh.getDichVu().getTenDV(),
                 PnlLichHen.nhanTrangThai(lh.getTrangThai())});
         }
@@ -487,21 +485,19 @@ public class PnlThongKeLichHenNhaSi extends JPanel {
         lblDaDen.setText(String.valueOf(t.daDen()));
         lblHoanTat.setText(String.valueOf(t.hoanTat()));
         lblDaHuy.setText(String.valueOf(t.daHuy()));
-        lblKhongDen.setText(String.valueOf(t.khongDen()));
-        lblTyLeDaDat.setText(PnlThongKeLichHenNgay.tyLe(t.tyLeDaDat()));
-        lblTyLeDaDen.setText(PnlThongKeLichHenNgay.tyLe(t.tyLeDaDen()));
-        lblTyLeHoanTat.setText(PnlThongKeLichHenNgay.tyLe(t.tyLeHoanTat()));
-        lblTyLeDaHuy.setText(PnlThongKeLichHenNgay.tyLe(t.tyLeDaHuy()));
-        lblTyLeKhongDen.setText(PnlThongKeLichHenNgay.tyLe(t.tyLeKhongDen()));
+        lblTyLeDaDat.setText(tyLe(t.tyLeDaDat()));
+        lblTyLeDaDen.setText(tyLe(t.tyLeDaDen()));
+        lblTyLeHoanTat.setText(tyLe(t.tyLeHoanTat()));
+        lblTyLeDaHuy.setText(tyLe(t.tyLeDaHuy()));
         baoTinhTrang(t.coDuLieu() ? t.tong() + " lịch hẹn trong kỳ đã chọn" : KHONG_CO_LICH, MUTED);
     }
 
     private void hienLoi(String thongBao) {
         model.setRowCount(0);
-        for (JLabel l : new JLabel[]{lblTong, lblDaDat, lblDaDen, lblHoanTat, lblDaHuy, lblKhongDen}) {
+        for (JLabel l : new JLabel[]{lblTong, lblDaDat, lblDaDen, lblHoanTat, lblDaHuy}) {
             l.setText("—");
         }
-        for (JLabel l : new JLabel[]{lblTyLeDaDat, lblTyLeDaDen, lblTyLeHoanTat, lblTyLeDaHuy, lblTyLeKhongDen}) {
+        for (JLabel l : new JLabel[]{lblTyLeDaDat, lblTyLeDaDen, lblTyLeHoanTat, lblTyLeDaHuy}) {
             l.setText(" ");
         }
         baoTinhTrang(thongBao, DO);
@@ -552,5 +548,9 @@ public class PnlThongKeLichHenNhaSi extends JPanel {
         l.setFont(f);
         l.setForeground(mau);
         return l;
+    }
+
+    static String tyLe(double phanTram) {
+        return String.format(java.util.Locale.forLanguageTag("vi-VN"), "%.1f%% tổng số lịch", phanTram);
     }
 }

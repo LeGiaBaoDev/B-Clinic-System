@@ -5,6 +5,7 @@ import com.quanlynhakhoa.entity.KhachHang;
 import com.quanlynhakhoa.exception.BusinessException;
 import com.quanlynhakhoa.exception.DataAccessException;
 import com.quanlynhakhoa.ui.component.SurfacePanel;
+import com.quanlynhakhoa.ui.component.ThanhBen;
 import com.toedter.calendar.JDateChooser;
 import static com.quanlynhakhoa.ui.component.UiConstants.BACKGROUND;
 import static com.quanlynhakhoa.ui.component.UiConstants.BORDER;
@@ -83,9 +84,7 @@ public class DlgKhachHang extends JDialog {
         khoiTao();
         napDuLieu();
         addEvents();
-        pack();
-        setMinimumSize(new Dimension(560, Math.max(560, getHeight())));
-        setLocationRelativeTo(owner);
+        ThanhBen.gan(this, owner, 520);
     }
 
     public static KhachHang themMoi(Window owner) {
@@ -144,14 +143,15 @@ public class DlgKhachHang extends JDialog {
         themDong(form, dong++, "Họ và tên *", txtHoTen);
         dpNgaySinh.setDateFormatString("dd/MM/yyyy");
         dpNgaySinh.setFont(font(13));
-        dpNgaySinh.setPreferredSize(new Dimension(320, 34));
+        ThanhBen.kieuLich(dpNgaySinh);
+        dpNgaySinh.setPreferredSize(new Dimension(100, 34));
         dpNgaySinh.setMaxSelectableDate(Date.from(LocalDate.now().atTime(23, 59, 59)
                 .atZone(ZoneId.systemDefault()).toInstant()));
         themDong(form, dong++, "Ngày sinh *", dpNgaySinh);
         ButtonGroup nhom = new ButtonGroup();
         nhom.add(radNam);
         nhom.add(radNu);
-        JPanel pnlGioiTinh = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
+        JPanel pnlGioiTinh = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 4));
         pnlGioiTinh.setOpaque(false);
         radNam.setOpaque(false);
         radNu.setOpaque(false);
@@ -167,11 +167,14 @@ public class DlgKhachHang extends JDialog {
             txaTienSu.setFont(font(13));
             JScrollPane scr = new JScrollPane(txaTienSu);
             scr.setBorder(BorderFactory.createLineBorder(BORDER));
-            scr.setPreferredSize(new Dimension(320, 70));
+            scr.setPreferredSize(new Dimension(100, 90));
             themDong(form, dong++, "Tiền sử bệnh / dị ứng", scr);
         }
-        card.add(form, BorderLayout.CENTER);
-        root.add(card, BorderLayout.CENTER);
+        card.add(form, BorderLayout.NORTH);
+        JPanel tren = new JPanel(new BorderLayout());
+        tren.setOpaque(false);
+        tren.add(card, BorderLayout.NORTH);
+        root.add(tren, BorderLayout.CENTER);
 
         JPanel pnlNut = new JPanel(new BorderLayout(8, 0));
         pnlNut.setOpaque(false);
@@ -203,22 +206,22 @@ public class DlgKhachHang extends JDialog {
 
     private void themDong(JPanel form, int dong, String nhan, Component truong) {
         GridBagConstraints c = new GridBagConstraints();
-        c.gridy = dong;
-        c.insets = new Insets(5, 0, 5, 12);
+        c.gridx = 0;
+        c.weightx = 1;
+        c.fill = GridBagConstraints.HORIZONTAL;
         c.anchor = GridBagConstraints.NORTHWEST;
         JLabel lbl = new JLabel(nhan);
         lbl.setFont(font(11));
         lbl.setForeground(MUTED);
-        c.gridx = 0;
+        c.gridy = dong * 2;
+        c.insets = new Insets(8, 0, 2, 0);
         form.add(lbl, c);
-        c.gridx = 1;
-        c.weightx = 1;
-        c.fill = GridBagConstraints.HORIZONTAL;
-        c.insets = new Insets(5, 0, 5, 0);
         if (truong instanceof JTextField tf) {
             tf.setFont(font(13));
-            tf.setPreferredSize(new Dimension(320, 34));
+            tf.setPreferredSize(new Dimension(100, 34));
         }
+        c.gridy = dong * 2 + 1;
+        c.insets = new Insets(0, 0, 4, 0);
         form.add(truong, c);
     }
 

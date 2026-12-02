@@ -9,6 +9,40 @@ import java.math.BigDecimal;
 import java.util.Objects;
 
 public class PhieuKham {
+
+    /** Các ô lâm sàng của màn khám, mỗi ô một cột. Quá độ dài thì báo lỗi, không cắt. */
+    public record LamSang(String trieuChung, String thoiGian, String mucDoDau, String dauHieu, String chanDoan,
+            String viTriRang, String kemTheo, java.time.LocalDate ngayTaiKham, java.time.LocalTime gioTaiKham,
+            String noiDungTaiKham, String maNVXacNhanTienSu, LocalDateTime ngayXacNhanTienSu) {
+
+        public LamSang {
+            trieuChung = DinhDang.toiDa(trieuChung, 500, "Triệu chứng");
+            thoiGian = DinhDang.toiDa(thoiGian, 100, "Thời gian xuất hiện");
+            mucDoDau = DinhDang.toiDa(mucDoDau, 50, "Mức độ đau");
+            dauHieu = DinhDang.toiDa(dauHieu, 500, "Dấu hiệu lâm sàng");
+            chanDoan = DinhDang.toiDa(chanDoan, 500, "Chẩn đoán");
+            viTriRang = DinhDang.toiDa(viTriRang, 200, "Vị trí răng");
+            kemTheo = DinhDang.toiDa(kemTheo, 500, "Ghi chú kèm theo");
+            noiDungTaiKham = DinhDang.toiDa(noiDungTaiKham, 500, "Nội dung tái khám");
+        }
+
+        /** Triệu chứng kèm thời gian, mức độ đau và dấu hiệu, để hiển thị một dòng. */
+        public String moTaTrieuChung() {
+            return ghep(trieuChung, thoiGian, mucDoDau == null ? null : "đau " + mucDoDau.toLowerCase(), dauHieu);
+        }
+
+        /** Chẩn đoán kèm vị trí răng và ghi chú kèm theo, để hiển thị một dòng. */
+        public String moTaChanDoan() {
+            return ghep(chanDoan, viTriRang, kemTheo);
+        }
+
+        private static String ghep(String... phan) {
+            return java.util.Arrays.stream(phan).filter(x -> x != null && !x.isBlank())
+                    .collect(java.util.stream.Collectors.joining(" · "));
+        }
+    }
+
+    private LamSang lamSang;
     private String maPK;
     private LocalDateTime ngayLap = LocalDateTime.now();
     private TrangThaiPhieuKham trangThai = TrangThaiPhieuKham.CHO_KHAM;
@@ -38,6 +72,7 @@ public class PhieuKham {
         this.ngayLap = other.ngayLap;
         this.trangThai = other.trangThai;
         this.loiDan = other.loiDan;
+        this.lamSang = other.lamSang;
         this.hoSoBenhAn = other.hoSoBenhAn;
         this.lichHen = other.lichHen;
         this.leTan = other.leTan;
@@ -84,6 +119,15 @@ public class PhieuKham {
 
     public void setLoiDan(String loiDan) {
         this.loiDan = DinhDang.toiDa(loiDan, DinhDang.NOI_DUNG_TOI_DA, "Lời dặn");
+    }
+
+    /** Null với phiếu chưa khám xong hoặc phiếu cũ (khi đó chỉ có chuỗi nối trong ChiTietPhieuKham). */
+    public LamSang getLamSang() {
+        return lamSang;
+    }
+
+    public void setLamSang(LamSang lamSang) {
+        this.lamSang = lamSang;
     }
 
     public HoSoBenhAn getHoSoBenhAn() {

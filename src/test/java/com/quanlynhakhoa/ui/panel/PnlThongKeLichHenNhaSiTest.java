@@ -32,7 +32,7 @@ class PnlThongKeLichHenNhaSiTest {
     private final List<LocalDate[]> daGoi = new ArrayList<>();
     private PnlThongKeLichHenNhaSi trang;
 
-    private static final TongHop MAU = new TongHop(4, 1, 0, 2, 1, 0);
+    private static final TongHop MAU = new TongHop(4, 1, 0, 2, 1);
     private static final List<LichHen> LICH = List.of(
             LichHenMau.lich("LH261105001", HOM_NAY.atTime(8, 0), TrangThaiLichHen.HOAN_TAT,
                     "Nguyễn An", "Cạo vôi răng", "Trần Dũng"),
@@ -71,7 +71,8 @@ class PnlThongKeLichHenNhaSiTest {
             assertEquals("4", trang.lblTong.getText());
             assertEquals("2", trang.lblHoanTat.getText());
             assertEquals("50,0% tổng số lịch", trang.lblTyLeHoanTat.getText());
-            assertEquals("05/11 08:00", trang.model.getValueAt(0, PnlThongKeLichHenNhaSi.COT_GIO));
+            assertEquals("05/11/2026", trang.model.getValueAt(0, PnlThongKeLichHenNhaSi.COT_NGAY));
+            assertEquals("08:00", trang.model.getValueAt(0, PnlThongKeLichHenNhaSi.COT_GIO));
             assertEquals("Nguyễn An", trang.model.getValueAt(0, PnlThongKeLichHenNhaSi.COT_KHACH));
             assertEquals("Hoàn tất", trang.model.getValueAt(0, PnlThongKeLichHenNhaSi.COT_TRANG_THAI));
             assertEquals("Đã đặt", trang.model.getValueAt(1, PnlThongKeLichHenNhaSi.COT_TRANG_THAI));
@@ -120,7 +121,7 @@ class PnlThongKeLichHenNhaSiTest {
 
     @Test
     void khongCoLich_vaLoi() throws Exception {
-        tao((tu, den) -> new TongHop(0, 0, 0, 0, 0, 0));
+        tao((tu, den) -> new TongHop(0, 0, 0, 0, 0));
         PnlThongKeDichVuTest.choDen(() ->
                 trang.lblThongBao.getText().equals(PnlThongKeLichHenNhaSi.KHONG_CO_LICH));
         SwingUtilities.invokeAndWait(() -> assertEquals("0", trang.lblTong.getText()));

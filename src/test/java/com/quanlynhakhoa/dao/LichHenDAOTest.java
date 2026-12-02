@@ -282,9 +282,9 @@ class LichHenDAOTest {
     }
 
     @Test
-    void demSoLanHuyGanDay_chiDemDaHuy_khongDemKhongDen() throws SQLException {
+    void demSoLanHuyGanDay_chiDemDaHuy_khongDemLichKhac() throws SQLException {
         chenLichDaHuy(maKH1, gio(13, 0), 1);
-        chenLich(maKH1, gio(15, 0), "KHONG_DEN", null);
+        chenLich(maKH1, gio(15, 0), "HOAN_TAT", null);
 
         assertEquals(1, dao.demSoLanHuyGanDay(maKH1, NGAY));
     }
@@ -298,6 +298,16 @@ class LichHenDAOTest {
 
         assertEquals(2, dao.demSoLanHuyGanDay(maKH1, NGAY));
         assertEquals(30, LichHenDAO.SO_NGAY_DEM_HUY);
+    }
+
+    @Test
+    void them_tuTachNgayVaGio() throws SQLException {
+        LichHen lh = lich(maKH1, gio(9, 30), "DV998");
+        assertTrue(dao.them(lh));
+
+        assertEquals(lh.getNgayGioHen().toLocalDate().toString(),
+                chuoi("SELECT CONVERT(VARCHAR(10),ngayHen,23) FROM LichHen WHERE maLH=?", lh.getMaLH()));
+        assertEquals("09:30", chuoi("SELECT LEFT(CONVERT(VARCHAR(8),gioHen,108),5) FROM LichHen WHERE maLH=?", lh.getMaLH()));
     }
 
     @Test
@@ -339,24 +349,26 @@ class LichHenDAOTest {
         assertThrows(BusinessException.class, () -> dao.huy(lh.getMaLH(), "Không được"));
     }
 
-    // ------------------------------------------------------------------ R-LH-4 không đến
+    // ------------------------------------------------------------------ R-LH-4 tự hủy quá giờ
 
     @Test
-    void capNhatKhongDen_lichQuaGio_thanhKhongDenVaLichTuongLaiGiuNguyen() throws SQLException {
+    void huyLichQuaGio_lichQuaGioHon1Tieng_thanhDaHuyVaLichTuongLaiGiuNguyen() throws SQLException {
         String qua = chenLichTuongDoi(maKH1, -180, "DA_DAT");
+        String moiTre = chenLichTuongDoi(maKH1, -30, "DA_DAT");
         String sau = chenLich(maKH1, gio(15, 0), "DA_DAT", null);
 
-        assertTrue(dao.capNhatKhongDen() >= 1);
+        assertTrue(dao.huyLichQuaGio() >= 1);
 
-        assertEquals("KHONG_DEN", chuoi("SELECT trangThai FROM LichHen WHERE maLH=?", qua));
+        assertEquals("DA_HUY", chuoi("SELECT trangThai FROM LichHen WHERE maLH=?", qua));
+        assertEquals("DA_DAT", chuoi("SELECT trangThai FROM LichHen WHERE maLH=?", moiTre));
         assertEquals("DA_DAT", chuoi("SELECT trangThai FROM LichHen WHERE maLH=?", sau));
     }
 
     @Test
-    void capNhatKhongDen_vaiTroNhaSi_biChan() {
+    void huyLichQuaGio_vaiTroNhaSi_biChan() {
         DaoTestSupport.dangNhap(VaiTro.NHASI);
 
-        assertThrows(BusinessException.class, dao::capNhatKhongDen);
+        assertThrows(BusinessException.class, dao::huyLichQuaGio);
     }
 
     @Test

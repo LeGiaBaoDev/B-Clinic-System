@@ -11,14 +11,10 @@ import java.util.List;
 public class ThongKeLichHenDAO {
 
     public record TheoNgay(LocalDate ngay, long tong, long daDat, long daDen,
-            long hoanTat, long daHuy, long khongDen) {
+            long hoanTat, long daHuy) {
 
         public double tyLeHuy() {
             return tong == 0 ? 0 : 100.0 * daHuy / tong;
-        }
-
-        public double tyLeKhongDen() {
-            return tong == 0 ? 0 : 100.0 * khongDen / tong;
         }
     }
 
@@ -26,7 +22,7 @@ public class ThongKeLichHenDAO {
      * Tổng hợp lịch hẹn trong một khoảng ngày. Mọi tỷ lệ tính theo phần trăm trên tổng số lịch;
      * tổng bằng 0 thì mọi tỷ lệ bằng 0.
      */
-    public record TongHop(long tong, long daDat, long daDen, long hoanTat, long daHuy, long khongDen) {
+    public record TongHop(long tong, long daDat, long daDen, long hoanTat, long daHuy) {
 
         public boolean coDuLieu() {
             return tong > 0;
@@ -48,10 +44,6 @@ public class ThongKeLichHenDAO {
             return tyLe(daHuy);
         }
 
-        public double tyLeKhongDen() {
-            return tyLe(khongDen);
-        }
-
         /** Tỷ lệ chuyển đổi = số lịch hoàn tất / tổng số lịch (UC029). */
         public double tyLeChuyenDoi() {
             return tyLeHoanTat();
@@ -67,16 +59,14 @@ public class ThongKeLichHenDAO {
             long daDen = 0;
             long hoanTat = 0;
             long daHuy = 0;
-            long khongDen = 0;
             for (TheoNgay n : ds) {
                 tong += n.tong();
                 daDat += n.daDat();
                 daDen += n.daDen();
                 hoanTat += n.hoanTat();
                 daHuy += n.daHuy();
-                khongDen += n.khongDen();
             }
-            return new TongHop(tong, daDat, daDen, hoanTat, daHuy, khongDen);
+            return new TongHop(tong, daDat, daDen, hoanTat, daHuy);
         }
     }
 
@@ -107,14 +97,13 @@ public class ThongKeLichHenDAO {
                     + "SUM(CASE WHEN trangThai='DA_DAT' THEN CAST(1 AS BIGINT) ELSE 0 END),"
                     + "SUM(CASE WHEN trangThai='DA_DEN' THEN CAST(1 AS BIGINT) ELSE 0 END),"
                     + "SUM(CASE WHEN trangThai='HOAN_TAT' THEN CAST(1 AS BIGINT) ELSE 0 END),"
-                    + "SUM(CASE WHEN trangThai='DA_HUY' THEN CAST(1 AS BIGINT) ELSE 0 END),"
-                    + "SUM(CASE WHEN trangThai='KHONG_DEN' THEN CAST(1 AS BIGINT) ELSE 0 END)"
+                    + "SUM(CASE WHEN trangThai='DA_HUY' THEN CAST(1 AS BIGINT) ELSE 0 END)"
                     + " FROM LichHen WHERE ngayGioHen>=? AND ngayGioHen<?"
                     + " AND (? IS NULL OR maNV=?)"
                     + " GROUP BY CAST(ngayGioHen AS DATE)"
                     + " ORDER BY CAST(ngayGioHen AS DATE)",
                     r -> new TheoNgay(r.getObject(1, LocalDate.class), r.getLong(2),
-                            r.getLong(3), r.getLong(4), r.getLong(5), r.getLong(6), r.getLong(7)),
+                            r.getLong(3), r.getLong(4), r.getLong(5), r.getLong(6)),
                     tu.atStartOfDay(), den.plusDays(1).atStartOfDay(), ns, ns);
         });
     }

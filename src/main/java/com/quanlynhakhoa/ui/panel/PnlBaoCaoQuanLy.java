@@ -53,7 +53,6 @@ public class PnlBaoCaoQuanLy extends JPanel {
     private final JLabel lblDichVu = label(" ", font(11), MUTED);
     private final JLabel lblHoanTat = label("Hoàn tất: —", font(12), TEXT);
     private final JLabel lblHuy = label("Đã hủy: —", font(12), TEXT);
-    private final JLabel lblKhongDen = label("Không đến: —", font(12), TEXT);
     private final JLabel lblChenhLech = label(" ", font(11), GREEN);
     private final BieuDoDoanhThu bieuDo = new BieuDoDoanhThu();
     private final ThanhKetQua thanhKetQua = new ThanhKetQua();
@@ -143,7 +142,7 @@ public class PnlBaoCaoQuanLy extends JPanel {
 
     private JPanel taoTheSoLieu() {
         JPanel panel = new JPanel(new GridLayout(1, 3, 14, 0)); panel.setOpaque(false);
-        String[] titles = {"Doanh thu đã thu", "Lịch hẹn hoàn tất", "Đã hủy / Không đến"};
+        String[] titles = {"Doanh thu đã thu", "Lịch hẹn hoàn tất", "Đã hủy"};
         for (int i = 0; i < 3; i++) {
             JPanel card = card(); card.setLayout(new BorderLayout(0, 8));
             card.add(label(titles[i], font(12), MUTED), BorderLayout.NORTH);
@@ -173,7 +172,7 @@ public class PnlBaoCaoQuanLy extends JPanel {
     private JPanel taoKetQua() {
         JPanel panel = card(); panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
         for (JComponent c : new JComponent[]{label("Kết quả lịch hẹn", bold(14), TEXT), lblKetQua, lblTyLe,
-                thanhKetQua, lblHoanTat, lblHuy, lblKhongDen, lblChiTietLich}) {
+                thanhKetQua, lblHoanTat, lblHuy, lblChiTietLich}) {
             c.setAlignmentX(LEFT_ALIGNMENT); panel.add(c); panel.add(Box.createVerticalStrut(6));
         }
         thanhKetQua.setPreferredSize(new Dimension(250, 15)); thanhKetQua.setMaximumSize(new Dimension(Integer.MAX_VALUE, 15));
@@ -249,7 +248,7 @@ public class PnlBaoCaoQuanLy extends JPanel {
         for (int i = 0; i < 3; i++) { lblGiaTri[i].setText("—"); lblGhiChu[i].setText("Đang tải…"); }
         modelDichVu.setRowCount(0); modelSoSanh.setRowCount(0); bieuDo.setData(List.of(), List.of());
         thanhKetQua.setData(KetQuaLich.TRONG); lblKetQua.setText("Đang tải…"); lblTyLe.setText("—");
-        lblHoanTat.setText("Hoàn tất: —"); lblHuy.setText("Đã hủy: —"); lblKhongDen.setText("Không đến: —");
+        lblHoanTat.setText("Hoàn tất: —"); lblHuy.setText("Đã hủy: —");
         lblChiTietLich.setText(" "); lblDichVu.setText(" "); lblChenhLech.setText(" ");
     }
 
@@ -263,12 +262,12 @@ public class PnlBaoCaoQuanLy extends JPanel {
         var current = data.lichHienTai(); var old = data.lichKyTruoc();
         lblGiaTri[1].setText(Long.toString(current.hoanTat()));
         lblGhiChu[1].setText("Kỳ trước: " + old.hoanTat() + " · Chênh lệch: " + (current.hoanTat() - old.hoanTat()));
-        lblGiaTri[2].setText(current.daHuy() + " / " + current.khongDen());
-        lblGhiChu[2].setText("Kỳ trước: " + old.daHuy() + " hủy / " + old.khongDen() + " không đến");
+        lblGiaTri[2].setText(Long.toString(current.daHuy()));
+        lblGhiChu[2].setText("Kỳ trước: " + old.daHuy() + " hủy");
         bieuDo.setData(data.hienTai(), data.kyTruoc()); thanhKetQua.setData(current);
         lblKetQua.setText(current.daKetThuc() + " lịch đã kết thúc / " + current.tong() + " tổng lịch");
         lblTyLe.setText(so(BigDecimal.valueOf(current.tyLeHoanTat()), "0.#") + "% hoàn tất");
-        lblHoanTat.setText("Hoàn tất: " + current.hoanTat()); lblHuy.setText("Đã hủy: " + current.daHuy()); lblKhongDen.setText("Không đến: " + current.khongDen());
+        lblHoanTat.setText("Hoàn tất: " + current.hoanTat()); lblHuy.setText("Đã hủy: " + current.daHuy());
         lblChiTietLich.setText(current.daDat() + " đã đặt · " + current.daDen() + " đã đến");
         for (var service : data.dichVu()) modelDichVu.addRow(new Object[]{service.maDV(), service.tenDV(), service.soLuong(), service.tienTruocGiam()});
         lblDichVu.setText(data.dichVu().isEmpty() ? "Chưa có dịch vụ trên hóa đơn đã thanh toán." : "Hóa đơn đã trả · tiền dịch vụ sau thuế, trước giảm voucher");
@@ -277,7 +276,6 @@ public class PnlBaoCaoQuanLy extends JPanel {
         modelSoSanh.addRow(new Object[]{"Chuyển khoản", tien(tong(data.kyTruoc(), false)), tien(data.chuyenKhoan())});
         modelSoSanh.addRow(new Object[]{"Hoàn tất", Long.toString(old.hoanTat()), Long.toString(current.hoanTat())});
         modelSoSanh.addRow(new Object[]{"Đã hủy", Long.toString(old.daHuy()), Long.toString(current.daHuy())});
-        modelSoSanh.addRow(new Object[]{"Không đến", Long.toString(old.khongDen()), Long.toString(current.khongDen())});
         double delta = current.tyLeHoanTat() - old.tyLeHoanTat();
         lblChenhLech.setText("Hoàn tất: " + (delta > 0 ? "+" : "") + so(BigDecimal.valueOf(delta), "0.#") + " điểm % so với kỳ trước");
         lblChenhLech.setForeground(delta < 0 ? new Color(0xC94C48) : GREEN);
@@ -301,7 +299,7 @@ public class PnlBaoCaoQuanLy extends JPanel {
         if (duLieu == null || exportWorker != null) return;
         BaoCao snapshot = duLieu;
         JFileChooser chooser = new JFileChooser(); chooser.setFileFilter(new FileNameExtensionFilter("Excel (*.xlsx)", "xlsx"));
-        chooser.setSelectedFile(new java.io.File("BaoCao_" + snapshot.ky().hienTai().tu() + "_" + snapshot.ky().hienTai().den() + ".xlsx"));
+        chooser.setSelectedFile(new java.io.File(com.quanlynhakhoa.util.DinhDang.tenFileXuat("bao-cao_" + snapshot.ky().hienTai().tu() + "_" + snapshot.ky().hienTai().den(), "xlsx", java.time.LocalDateTime.now())));
         if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) return;
         Path file = chooser.getSelectedFile().toPath().toAbsolutePath();
         if (!file.toString().toLowerCase(Locale.ROOT).endsWith(".xlsx")) file = Path.of(file + ".xlsx");
@@ -337,7 +335,6 @@ public class PnlBaoCaoQuanLy extends JPanel {
                 row(summary, 8, null, number, "Đã đến", old.daDen(), current.daDen());
                 row(summary, 9, null, number, "Hoàn tất", old.hoanTat(), current.hoanTat());
                 row(summary, 10, null, number, "Đã hủy", old.daHuy(), current.daHuy());
-                row(summary, 11, null, number, "Không đến", old.khongDen(), current.khongDen());
                 row(summary, 12, null, number, "% hoàn tất trên lịch kết thúc", old.tyLeHoanTat(), current.tyLeHoanTat());
                 row(summary, 14, null, number, "Quy tắc", "Doanh thu theo ngày thanh toán", "Lịch theo ngày hẹn");
                 dailySheet(book.createSheet("Doanh thu kỳ này"), data.hienTai(), heading, number);
@@ -394,7 +391,7 @@ public class PnlBaoCaoQuanLy extends JPanel {
         protected void paintComponent(Graphics graphics) {
             super.paintComponent(graphics); Graphics2D g = (Graphics2D) graphics.create();
             g.setColor(BORDER); g.fillRoundRect(0, 0, getWidth(), getHeight(), 4, 4);
-            if (data.daKetThuc() > 0) { int x = 0; long[] values = {data.hoanTat(), data.daHuy(), data.khongDen()}; Color[] colors = {TEAL_DARK, new Color(0xA46A00), new Color(0xCC4248)}; for (int i = 0; i < 3; i++) { int width = i == 2 ? getWidth() - x : (int) Math.round(getWidth() * values[i] / (double) data.daKetThuc()); g.setColor(colors[i]); g.fillRect(x, 0, width, getHeight()); x += width; } } g.dispose();
+            if (data.daKetThuc() > 0) { int x = 0; long[] values = {data.hoanTat(), data.daHuy()}; Color[] colors = {TEAL_DARK, new Color(0xCC4248)}; for (int i = 0; i < 2; i++) { int width = i == 1 ? getWidth() - x : (int) Math.round(getWidth() * values[i] / (double) data.daKetThuc()); g.setColor(colors[i]); g.fillRect(x, 0, width, getHeight()); x += width; } } g.dispose();
         }
     }
 

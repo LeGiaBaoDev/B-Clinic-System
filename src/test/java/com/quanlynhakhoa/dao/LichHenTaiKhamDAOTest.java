@@ -33,7 +33,7 @@ class LichHenTaiKhamDAOTest {
     private static final String NV = "NS001";
     private static final LocalDate HOM_NAY = LocalDate.now();
     private static final DateTimeFormatter YYMMDD = DateTimeFormatter.ofPattern("yyMMdd");
-    /** Mặc định tái khám 7–14 ngày kể từ ngày lập phiếu. */
+    /** Mặc định tái khám 5–30 ngày kể từ ngày lập phiếu. */
     private static final LocalDate NGAY = HOM_NAY.plusDays(10);
 
     private final LichHenDAO dao = new LichHenDAO();
@@ -66,10 +66,10 @@ class LichHenTaiKhamDAOTest {
                     + " VALUES('LDV98',N'Điều trị bệnh lý',0.00)");
             JdbcHelper.update(c, "IF NOT EXISTS(SELECT 1 FROM DichVu WHERE maDV='DV998')"
                     + " INSERT INTO DichVu(maDV,maLoaiDV,tenDV,donGia,thoiLuong,loTrinhDichVu,trangThai)"
-                    + " VALUES('DV998','LDV98',N'Dịch vụ kiểm thử tái khám A',100000,30,N'Tái khám sau 7–14 ngày',1)");
+                    + " VALUES('DV998','LDV98',N'Dịch vụ kiểm thử tái khám A',100000,30,N'Tái khám sau 5–30 ngày',1)");
             JdbcHelper.update(c, "IF NOT EXISTS(SELECT 1 FROM DichVu WHERE maDV='DV997')"
                     + " INSERT INTO DichVu(maDV,maLoaiDV,tenDV,donGia,thoiLuong,loTrinhDichVu,trangThai)"
-                    + " VALUES('DV997','LDV98',N'Dịch vụ kiểm thử tái khám B',200000,45,N'Tái khám sau 7–14 ngày',1)");
+                    + " VALUES('DV997','LDV98',N'Dịch vụ kiểm thử tái khám B',200000,45,N'Tái khám sau 5–30 ngày',1)");
             JdbcHelper.update(c, "INSERT INTO KhachHang(maKH,tenKH,gioiTinh,sdt) VALUES(?,N'Zxqv Tái Khám',1,?)",
                     maKH, sdt);
             JdbcHelper.update(c, "INSERT INTO HoSoBenhAn(maHSBA,maKH) VALUES(?,?)", maHS, maKH);
@@ -79,7 +79,7 @@ class LichHenTaiKhamDAOTest {
             JdbcHelper.update(c, "INSERT INTO PhieuKham(maPK,maHSBA,maLH,maNV_LapPhieu,ngayLap,trangThai,loiDan)"
                     + " VALUES(?,?,?,?,?,'HOAN_TAT',N'Tái khám sau 10 ngày')", maPK, maHS, maLHNguon, NV,
                     LocalDateTime.now().withNano(0));
-            for (int ngay : new int[]{3, 6, 7, 10, 14, 15, 30}) {
+            for (int ngay : new int[]{4, 5, 7, 10, 14, 30, 31}) {
                 themCa(c, HOM_NAY.plusDays(ngay));
             }
         }
@@ -125,28 +125,28 @@ class LichHenTaiKhamDAOTest {
     }
 
     @Test
-    void taoTaiKham_ngayDauKhoang_7Ngay_hopLe() {
-        assertNotNull(dao.taoTaiKham(maPK, HOM_NAY.plusDays(7).atTime(9, 0), null).getMaLH());
+    void taoTaiKham_ngayDauKhoang_5Ngay_hopLe() {
+        assertNotNull(dao.taoTaiKham(maPK, HOM_NAY.plusDays(5).atTime(9, 0), null).getMaLH());
     }
 
     @Test
-    void taoTaiKham_ngayCuoiKhoang_14Ngay_hopLe() {
-        assertNotNull(dao.taoTaiKham(maPK, HOM_NAY.plusDays(14).atTime(9, 0), null).getMaLH());
+    void taoTaiKham_ngayCuoiKhoang_30Ngay_hopLe() {
+        assertNotNull(dao.taoTaiKham(maPK, HOM_NAY.plusDays(30).atTime(9, 0), null).getMaLH());
     }
 
     @Test
-    void taoTaiKham_truocKhoang_6Ngay_nemLoi() throws SQLException {
+    void taoTaiKham_truocKhoang_4Ngay_nemLoi() throws SQLException {
         BusinessException ex = assertThrows(BusinessException.class,
-                () -> dao.taoTaiKham(maPK, HOM_NAY.plusDays(6).atTime(9, 0), null));
+                () -> dao.taoTaiKham(maPK, HOM_NAY.plusDays(4).atTime(9, 0), null));
 
         assertEquals("Ngày tái khám ngoài khoảng cho phép.", ex.getMessage());
         assertEquals(0, soTaiKham());
     }
 
     @Test
-    void taoTaiKham_sauKhoang_15Ngay_nemLoi() {
+    void taoTaiKham_sauKhoang_31Ngay_nemLoi() {
         BusinessException ex = assertThrows(BusinessException.class,
-                () -> dao.taoTaiKham(maPK, HOM_NAY.plusDays(15).atTime(9, 0), null));
+                () -> dao.taoTaiKham(maPK, HOM_NAY.plusDays(31).atTime(9, 0), null));
 
         assertEquals("Ngày tái khám ngoài khoảng cho phép.", ex.getMessage());
     }
@@ -248,7 +248,7 @@ class LichHenTaiKhamDAOTest {
     @Test
     void doiLichTaiKham_raNgoaiKhoang_nemLoi() {
         LichHen lh = dao.taoTaiKham(maPK, NGAY.atTime(9, 0), null);
-        lh.setNgayGioHen(HOM_NAY.plusDays(30).atTime(9, 0));
+        lh.setNgayGioHen(HOM_NAY.plusDays(31).atTime(9, 0));
 
         BusinessException ex = assertThrows(BusinessException.class, () -> dao.capNhat(lh));
 
@@ -270,8 +270,8 @@ class LichHenTaiKhamDAOTest {
     void khoangNgayTaiKham_tinhTuNgayLapPhieu() {
         LichHenDAO.KhoangNgay k = dao.khoangNgayTaiKham(maPK);
 
-        assertEquals(HOM_NAY.plusDays(7), k.tu());
-        assertEquals(HOM_NAY.plusDays(14), k.den());
+        assertEquals(HOM_NAY.plusDays(5), k.tu());
+        assertEquals(HOM_NAY.plusDays(30), k.den());
     }
 
     @Test
@@ -300,7 +300,7 @@ class LichHenTaiKhamDAOTest {
     @Test
     void goiYKhungTrongTaiKham_ngoaiKhoang_nemLoi() {
         BusinessException ex = assertThrows(BusinessException.class,
-                () -> dao.goiYKhungTrongTaiKham(maPK, HOM_NAY.plusDays(30)));
+                () -> dao.goiYKhungTrongTaiKham(maPK, HOM_NAY.plusDays(31)));
 
         assertEquals("Ngày tái khám ngoài khoảng cho phép.", ex.getMessage());
     }

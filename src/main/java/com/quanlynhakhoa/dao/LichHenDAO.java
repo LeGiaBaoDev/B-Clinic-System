@@ -334,7 +334,7 @@ public class LichHenDAO {
             LocalDateTime start, LocalDateTime end, String boQua) throws SQLException {
         return JdbcHelper.exists(c, "SELECT 1 FROM LichHen lh WITH(UPDLOCK,HOLDLOCK)"
                 + " JOIN DichVu dv ON dv.maDV=lh.maDV"
-                + " WHERE lh.maLH<>? AND lh.trangThai NOT IN('DA_HUY','KHONG_DEN')"
+                + " WHERE lh.maLH<>? AND lh.trangThai<>'DA_HUY'"
                 + " AND ((lh.maKH=? AND lh.ngayGioHen<?"
                 + " AND DATEADD(MINUTE,dv.thoiLuong,lh.ngayGioHen)>?)"
                 + " OR (lh.maNV=? AND lh.ngayGioHen<?"
@@ -391,14 +391,15 @@ public class LichHenDAO {
     }
 
     /**
-     * Gọi khi tải danh sách hoặc từ job; chỉ xử lý lịch chưa đến sau thời gian
-     * cho phép trễ.
+     * Gọi khi tải danh sách hoặc từ job: lịch vẫn "đã đặt" quá số phút cho phép sau giờ hẹn
+     * (mặc định 60) thì tự chuyển sang đã hủy.
      */
-    public int capNhatKhongDen() {
+    public int huyLichQuaGio() {
         return JdbcHelper.transaction(c -> {
             PhanQuyen.quyen(c, VaiTro.LETAN, VaiTro.QUANLY);
             MaSinh.khoa(c, "BClinic:lich");
-            return JdbcHelper.update(c, "UPDATE LichHen SET trangThai='KHONG_DEN'"
+            return JdbcHelper.update(c, "UPDATE LichHen SET trangThai='DA_HUY',"
+                    + "lyDoHuy=N'Tự động hủy: quá giờ hẹn mà bệnh nhân chưa đến'"
                     + " WHERE trangThai='DA_DAT' AND ngayGioHen<?",
                     LocalDateTime.now().minusMinutes(quyDinh.treToiDaPhut()));
         });
@@ -458,7 +459,7 @@ public class LichHenDAO {
                     SELECT nv.maNV,
                            (SELECT COUNT(*) FROM LichHen lh WHERE lh.maNV=nv.maNV
                               AND lh.ngayGioHen>=? AND lh.ngayGioHen<?
-                              AND lh.trangThai NOT IN('DA_HUY','KHONG_DEN') AND lh.maLH<>?) AS soLich
+                              AND lh.trangThai<>'DA_HUY' AND lh.maLH<>?) AS soLich
                     FROM NhanVien nv
                     JOIN TaiKhoan tk ON tk.maNV=nv.maNV AND tk.vaiTro='NHASI' AND tk.trangThai=1
                     WHERE EXISTS(SELECT 1 FROM LichLamViec l WHERE l.maNV=nv.maNV
@@ -497,7 +498,7 @@ public class LichHenDAO {
                 "SELECT lh.maKH,lh.maNV,lh.ngayGioHen,DATEADD(MINUTE,dv.thoiLuong,lh.ngayGioHen)"
                 + " FROM LichHen lh JOIN DichVu dv ON dv.maDV=lh.maDV"
                 + " WHERE (lh.maKH=? OR lh.maNV=?) AND lh.ngayGioHen>=?"
-                + " AND lh.ngayGioHen<? AND lh.trangThai NOT IN('DA_HUY','KHONG_DEN')"
+                + " AND lh.ngayGioHen<? AND lh.trangThai<>'DA_HUY'"
                 + " AND lh.maLH<>?",
                 r -> new Khoang(r.getString(1), r.getString(2),
                         r.getObject(3, LocalDateTime.class), r.getObject(4, LocalDateTime.class)),

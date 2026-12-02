@@ -4,6 +4,5 @@ public enum TrangThaiLichHen {
     DA_DAT,
     DA_DEN,
     HOAN_TAT,
-    DA_HUY,
-    KHONG_DEN
+    DA_HUY
 }

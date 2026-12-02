@@ -111,7 +111,8 @@ class PnlDanhSachHoaDonTest {
             assertEquals("HD261016042", panel.model.getValueAt(0, PnlDanhSachHoaDon.COT_MA));
             assertEquals("Nguyễn Minh Anh", panel.model.getValueAt(0, PnlDanhSachHoaDon.COT_KHACH));
             assertEquals("KH01284", panel.model.getValueAt(0, PnlDanhSachHoaDon.COT_MA_KHACH));
-            assertEquals("16/10/2026 10:08", panel.model.getValueAt(0, PnlDanhSachHoaDon.COT_NGAY_LAP));
+            assertEquals("16/10/2026", panel.model.getValueAt(0, PnlDanhSachHoaDon.COT_NGAY_LAP));
+            assertEquals("10:08", panel.model.getValueAt(0, PnlDanhSachHoaDon.COT_GIO_LAP));
             assertEquals("1.250.000 ₫", panel.model.getValueAt(0, PnlDanhSachHoaDon.COT_TONG));
             assertEquals("Chờ thanh toán", panel.model.getValueAt(0, PnlDanhSachHoaDon.COT_TRANG_THAI));
             assertEquals("Xem · Thanh toán", panel.model.getValueAt(0, PnlDanhSachHoaDon.COT_THAO_TAC));

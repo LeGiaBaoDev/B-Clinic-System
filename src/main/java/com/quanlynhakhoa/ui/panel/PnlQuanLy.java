@@ -39,6 +39,7 @@ public class PnlQuanLy extends JPanel {
     private final JLabel lblDongBo = label("Đang tải dữ liệu...", font(10), MUTED);
     private final JLabel lblDongHo = label("", font(10), MUTED);
     private final javax.swing.Timer dongHo = new javax.swing.Timer(1000, e -> capNhatDongHo());
+    private final javax.swing.Timer huyQuaGio = com.quanlynhakhoa.util.TuHuyLichQuaGio.tao();
     private JButton btnLamMoi, btnThongBao;
 
     public PnlQuanLy(TaiKhoan taiKhoan, Runnable dangXuat) {
@@ -284,11 +285,13 @@ public class PnlQuanLy extends JPanel {
     public void addNotify() {
         super.addNotify();
         dongHo.start();
+        huyQuaGio.start();
     }
 
     @Override
     public void removeNotify() {
         dongHo.stop();
+        huyQuaGio.stop();
         super.removeNotify();
     }
 

@@ -152,7 +152,7 @@ public class DlgChiTietLichHen extends JDialog {
                 AMBER;
             case DA_DEN, HOAN_TAT ->
                 GREEN;
-            case DA_HUY, KHONG_DEN ->
+            case DA_HUY ->
                 RED;
         };
     }
@@ -164,7 +164,7 @@ public class DlgChiTietLichHen extends JDialog {
                 new Color(0xFFF4DE);
             case DA_DEN, HOAN_TAT ->
                 new Color(0xE7F7EF);
-            case DA_HUY, KHONG_DEN ->
+            case DA_HUY ->
                 new Color(0xFDECEA);
         };
         JLabel lbl = new JLabel(nhanTrangThai(trangThai), SwingConstants.CENTER) {
@@ -206,8 +206,6 @@ public class DlgChiTietLichHen extends JDialog {
                 "Đã hoàn tất khám";
             case DA_HUY ->
                 "Đã hủy";
-            case KHONG_DEN ->
-                "Không đến";
         };
     }
 
@@ -221,8 +219,6 @@ public class DlgChiTietLichHen extends JDialog {
                 "Hoàn tất";
             case DA_HUY ->
                 "Đã hủy";
-            case KHONG_DEN ->
-                "Không đến";
         };
     }
 

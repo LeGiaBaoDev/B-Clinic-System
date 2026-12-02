@@ -529,7 +529,8 @@ public class PnlTraCuuHoSo extends JPanel {
         dong.setFont(bold(12));
         dong.setForeground(TEXT);
         dong.setAlignmentX(LEFT_ALIGNMENT);
-        String chanDoan = ct == null ? "—" : chanDoanNgan(ct.getChanDoan());
+        String chanDoan = pk.getLamSang() != null ? pk.getLamSang().chanDoan()
+                : ct == null ? "—" : chanDoanNgan(ct.getChanDoan());
         JLabel benh = new JLabel("Bệnh: " + chanDoan);
         benh.setFont(font(11));
         benh.setForeground(MUTED);
@@ -850,7 +851,6 @@ public class PnlTraCuuHoSo extends JPanel {
             case DA_DAT -> pill("Đã đặt", TEAL, TEAL_LIGHT);
             case DA_DEN -> pill("Đã đến", TEAL, TEAL_LIGHT);
             case DA_HUY -> pill("Đã hủy", new Color(0xB42318), new Color(0xFDECEA));
-            case KHONG_DEN -> pill("Không đến", AMBER, AMBER_BG);
         };
     }
 

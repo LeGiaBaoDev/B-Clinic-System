@@ -72,8 +72,6 @@ public class PnlLeTan extends JPanel {
     private PnlTiepNhan pnlTiepNhan;
     private PnlLichCaNhan pnlLichCaNhan;
     private PnlDoanhThuNgay pnlDoanhThuNgay;
-    private PnlThongKeLichHenNgay pnlThongKeLich; // UC032, tạo khi mở lần đầu
-    private PnlTraCuuPhieu pnlPhieuKham;
     private PnlLichHen pnlLichHen;
     private PnlHoaDon pnlHoaDon;
     private final CardLayout cards = new CardLayout();
@@ -82,6 +80,7 @@ public class PnlLeTan extends JPanel {
     private final JLabel lblTrang = new JLabel("Bệnh nhân");
     private final JLabel lblDongHo = new JLabel();
     private final javax.swing.Timer dongHo = new javax.swing.Timer(1000, e -> capNhatDongHo());
+    private final javax.swing.Timer huyQuaGio = com.quanlynhakhoa.util.TuHuyLichQuaGio.tao();
     private JButton btnThongBao;
 
     public PnlLeTan(TaiKhoan taiKhoan, Runnable dangXuat) {
@@ -156,13 +155,10 @@ public class PnlLeTan extends JPanel {
         top.add(Box.createVerticalStrut(5));
         top.add(menuItem("Tiếp nhận", LineIcon.Type.CLIPBOARD, () -> moTrang("Tiếp nhận")));
         top.add(Box.createVerticalStrut(5));
-        top.add(menuItem("Phiếu khám", LineIcon.Type.INVOICE, () -> moTrang("Phiếu khám")));
         top.add(Box.createVerticalStrut(5));
         top.add(menuItem("Hóa đơn", LineIcon.Type.INVOICE, () -> moTrang("Hóa đơn")));
         top.add(Box.createVerticalStrut(5));
         top.add(menuItem("Báo cáo", LineIcon.Type.CHART, () -> moTrang("Báo cáo"))); // doanh thu trong ngày
-        top.add(Box.createVerticalStrut(5));
-        top.add(menuItem("Thống kê lịch", LineIcon.Type.CHART, () -> moTrang("Thống kê lịch"))); // UC032
         JScrollPane scrollMenu=new JScrollPane(top);
         scrollMenu.setBorder(BorderFactory.createEmptyBorder());
         scrollMenu.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
@@ -245,7 +241,6 @@ public class PnlLeTan extends JPanel {
             case "Tổng quan" -> { if (pnlTongQuan == null) { pnlTongQuan = new PnlTongQuanLeTan(taiKhoan, this::moTrang); pnlCards.add(pnlTongQuan,trang); moi = true; } }
             case "Bệnh nhân" -> { if (pnlKhachHang == null) { pnlKhachHang = new PnlKhachHang(VaiTro.LETAN); pnlCards.add(pnlKhachHang,trang); } }
             case "Tiếp nhận" -> { if (pnlTiepNhan == null) { pnlTiepNhan = new PnlTiepNhan(); pnlCards.add(pnlTiepNhan,trang); moi = true; } }
-            case "Phiếu khám" -> { if (pnlPhieuKham == null) { pnlPhieuKham = new PnlTraCuuPhieu(taiKhoan); pnlCards.add(pnlPhieuKham,trang); moi = true; } }
             case "Lịch hẹn" -> { if (pnlLichHen == null) { pnlLichHen = new PnlLichHen(); pnlCards.add(pnlLichHen,trang); moi = true; } }
             case "Hóa đơn" -> { if (pnlHoaDon == null) { pnlHoaDon = new PnlHoaDon(); pnlCards.add(pnlHoaDon,trang); moi = true; } }
         }
@@ -258,16 +253,10 @@ public class PnlLeTan extends JPanel {
             if (pnlDoanhThuNgay == null) { pnlDoanhThuNgay = new PnlDoanhThuNgay(); pnlCards.add(pnlDoanhThuNgay, trang); }
             pnlDoanhThuNgay.lamMoi();
         }
-        if ("Thống kê lịch".equals(trang)) { // UC032: lịch hẹn trong ngày theo trạng thái
-            if (pnlThongKeLich == null) { pnlThongKeLich = new PnlThongKeLichHenNgay(); pnlCards.add(pnlThongKeLich, trang); }
-            pnlThongKeLich.lamMoi();
-        }
         cards.show(pnlCards, trang);
         lblTrang.setText(trang);
         if ("Tiếp nhận".equals(trang) && !moi) {
             pnlTiepNhan.lamMoi();
-        } else if ("Phiếu khám".equals(trang) && !moi) {
-            pnlPhieuKham.lamMoi();
         } else if ("Hóa đơn".equals(trang) && !moi) {
             pnlHoaDon.lamMoi();
         }
@@ -299,7 +288,7 @@ public class PnlLeTan extends JPanel {
                 LineIcon.Type.CLIPBOARD;
             case "Hóa đơn" ->
                 LineIcon.Type.INVOICE;
-            case "Báo cáo", "Thống kê lịch" ->
+            case "Báo cáo" ->
                 LineIcon.Type.CHART;
             default ->
                 LineIcon.Type.SETTINGS;
@@ -470,16 +459,12 @@ public class PnlLeTan extends JPanel {
             pnlTiepNhan.lamMoi();
         } else if ("Lịch của tôi".equals(trang) && pnlLichCaNhan != null) {
             pnlLichCaNhan.lamMoiDuLieu();
-        } else if ("Phiếu khám".equals(trang) && pnlPhieuKham != null) {
-            pnlPhieuKham.lamMoi();
         } else if ("Lịch hẹn".equals(trang) && pnlLichHen != null) {
             pnlLichHen.lamMoi();
         } else if ("Hóa đơn".equals(trang) && pnlHoaDon != null) {
             pnlHoaDon.lamMoi();
         } else if ("Báo cáo".equals(trang) && pnlDoanhThuNgay != null) {
             pnlDoanhThuNgay.lamMoi();
-        } else if ("Thống kê lịch".equals(trang) && pnlThongKeLich != null) {
-            pnlThongKeLich.lamMoi();
         }
     }
 
@@ -506,11 +491,13 @@ public class PnlLeTan extends JPanel {
     public void addNotify() {
         super.addNotify();
         dongHo.start();
+        huyQuaGio.start();
     }
 
     @Override
     public void removeNotify() {
         dongHo.stop();
+        huyQuaGio.stop();
         super.removeNotify();
     }
 }

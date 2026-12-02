@@ -17,6 +17,7 @@ import com.quanlynhakhoa.ui.component.LineIcon;
 import com.quanlynhakhoa.ui.component.SurfacePanel;
 import com.quanlynhakhoa.ui.dialog.DlgHoSoKhachHang;
 import com.quanlynhakhoa.ui.dialog.HopThoaiLoi;
+import com.quanlynhakhoa.util.DinhDang;
 import static com.quanlynhakhoa.ui.component.UiConstants.BACKGROUND;
 import static com.quanlynhakhoa.ui.component.UiConstants.BORDER;
 import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
@@ -78,6 +79,9 @@ public class PnlKham extends JPanel {
     private static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     private static final DateTimeFormatter NGAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter NGAY_GIO = DateTimeFormatter.ofPattern("dd/MM/yyyy · HH:mm");
+    /** Gợi ý dịch vụ: tính trên 90 ngày gần nhất, hiện tối đa 10 dịch vụ. */
+    private static final int SO_NGAY_PHO_BIEN = 90;
+    private static final int SO_DICH_VU_PHO_BIEN = 10;
     private static final String THE_DANH_SACH = "danh-sach";
     private static final String THE_KHAM = "kham";
     private static final String THE1 = "buoc1";
@@ -96,9 +100,11 @@ public class PnlKham extends JPanel {
     private final List<PhieuKham> dsPhieu = new ArrayList<>();
     private final List<DichVu> dsDichVu = new ArrayList<>();
     private final List<DichVu> dsHienThi = new ArrayList<>();
+    /** Mã dịch vụ hay dùng nhất (đã sắp), hiện khi chưa gõ từ khóa. */
+    private final List<String> maPhoBien = new ArrayList<>();
     private final Set<DichVu> daChon = new LinkedHashSet<>();
     private final DefaultTableModel modelPhieu = new DefaultTableModel(new String[]{
-        "STT", "Mã phiếu", "Bệnh nhân", "Ngày sinh", "Lịch hẹn", "Dịch vụ", "Trạng thái", "Thao tác"
+        "STT", "Mã phiếu", "Bệnh nhân", "Ngày sinh", "Ngày hẹn", "Giờ hẹn", "Dịch vụ", "Trạng thái", "Thao tác"
     }, 0) {
         @Override
         public boolean isCellEditable(int row, int column) {
@@ -258,14 +264,14 @@ public class PnlKham extends JPanel {
             }
         });
         tblPhieu.setRowSorter(new javax.swing.table.TableRowSorter<>(modelPhieu));
-        int[] rong = {42, 110, 190, 95, 145, 190, 100, 80};
+        int[] rong = {42, 110, 190, 95, 100, 60, 190, 100, 80};
         for (int i = 0; i < rong.length; i++) {
             tblPhieu.getColumnModel().getColumn(i).setPreferredWidth(rong[i]);
         }
         DefaultTableCellRenderer center = new DefaultTableCellRenderer();
         center.setHorizontalAlignment(SwingConstants.CENTER);
         tblPhieu.getColumnModel().getColumn(0).setCellRenderer(center);
-        tblPhieu.getColumnModel().getColumn(6).setCellRenderer(center);
+        tblPhieu.getColumnModel().getColumn(7).setCellRenderer(center);
         tblPhieu.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
@@ -317,7 +323,8 @@ public class PnlKham extends JPanel {
                 pk.getLichHen().getKhachHang().getTenKH(),
                 pk.getLichHen().getKhachHang().getNgaySinh() == null ? ""
                 : pk.getLichHen().getKhachHang().getNgaySinh().format(NGAY),
-                pk.getLichHen().getNgayGioHen().format(NGAY_GIO),
+                pk.getLichHen().getNgayGioHen().format(NGAY),
+                pk.getLichHen().getNgayGioHen().format(DateTimeFormatter.ofPattern("HH:mm")),
                 pk.getLichHen().getDichVu().getTenDV(),
                 pk.getTrangThai() == TrangThaiPhieuKham.CHO_KHAM ? "Chờ khám" : "Đang khám",
                 "Khám"});
@@ -589,7 +596,8 @@ public class PnlKham extends JPanel {
         JPanel loc = new JPanel(new BorderLayout(8, 0));
         loc.setOpaque(false);
         txtTimDichVu.setFont(font(11));
-        txtTimDichVu.putClientProperty("JTextField.placeholderText", "Tìm mã hoặc tên dịch vụ...");
+        txtTimDichVu.putClientProperty("JTextField.placeholderText",
+                "Dịch vụ hay dùng · gõ tên hoặc mã để tìm (không cần dấu)");
         txtTimDichVu.putClientProperty("JTextField.leadingIcon", new LineIcon(LineIcon.Type.SEARCH, MUTED, 15));
         txtTimDichVu.addActionListener(e -> locDichVu());
         txtTimDichVu.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
@@ -1005,17 +1013,22 @@ public class PnlKham extends JPanel {
     }
 
     private void taiDichVu() {
-        new SwingWorker<List<DichVu>, Void>() {
+        record DuLieuDichVu(List<DichVu> ds, List<String> phoBien) { }
+        new SwingWorker<DuLieuDichVu, Void>() {
             @Override
-            protected List<DichVu> doInBackground() {
-                return dichVuDAO.timKiem("", true);
+            protected DuLieuDichVu doInBackground() {
+                return new DuLieuDichVu(dichVuDAO.timKiem("", true),
+                        dichVuDAO.layMaPhoBien(SO_NGAY_PHO_BIEN, SO_DICH_VU_PHO_BIEN));
             }
 
             @Override
             protected void done() {
                 try {
+                    DuLieuDichVu dl = get();
                     dsDichVu.clear();
-                    dsDichVu.addAll(get());
+                    dsDichVu.addAll(dl.ds());
+                    maPhoBien.clear();
+                    maPhoBien.addAll(dl.phoBien());
                     napLoaiDichVu();
                     chonDichVuGoc();
                     dungBangDichVu();
@@ -1042,16 +1055,15 @@ public class PnlKham extends JPanel {
     }
 
     private void dungBangDichVu() {
-        String khoa = txtTimDichVu.getText() == null ? "" : txtTimDichVu.getText().trim().toLowerCase(Locale.ROOT);
+        String khoa = txtTimDichVu.getText() == null ? "" : txtTimDichVu.getText();
         Object loaiSel = cboLoaiDichVu.getSelectedItem();
         String loai = loaiSel == null || cboLoaiDichVu.getSelectedIndex() <= 0 ? null : loaiSel.toString();
         dangDungBang = true;
         modelDichVu.setRowCount(0);
         dsHienThi.clear();
-        for (DichVu dv : dsDichVu) {
+        for (DichVu dv : nguonDichVu(khoa.isBlank() && loai == null)) {
             boolean hopKhoa = khoa.isBlank()
-                    || dv.getTenDV().toLowerCase(Locale.ROOT).contains(khoa)
-                    || (dv.getMaDV() != null && dv.getMaDV().toLowerCase(Locale.ROOT).contains(khoa));
+                    || DinhDang.khopTuKhoa(dv.getTenDV() + " " + dv.getMaDV(), khoa);
             boolean hopLoai = loai == null || (dv.getLoaiDichVu() != null
                     && loai.equals(dv.getLoaiDichVu().getTenLoaiDV()));
             if (hopKhoa && hopLoai) {
@@ -1077,6 +1089,26 @@ public class PnlKham extends JPanel {
 
     private void locDichVu() {
         dungBangDichVu();
+    }
+
+    /**
+     * Chưa gõ từ khóa và chưa chọn danh mục: chỉ các dịch vụ hay dùng, cộng dịch vụ đã chọn để còn bỏ chọn
+     * được. Còn lại: toàn bộ danh mục để lọc.
+     */
+    private List<DichVu> nguonDichVu(boolean chiPhoBien) {
+        if (!chiPhoBien) {
+            return dsDichVu;
+        }
+        List<DichVu> kq = new ArrayList<>();
+        for (String ma : maPhoBien) {
+            dsDichVu.stream().filter(dv -> ma.equals(dv.getMaDV())).findFirst().ifPresent(kq::add);
+        }
+        for (DichVu dv : daChon) {
+            if (!kq.contains(dv)) {
+                kq.add(dv);
+            }
+        }
+        return kq;
     }
 
     private void dongBoChon() {
@@ -1116,6 +1148,19 @@ public class PnlKham extends JPanel {
             trong.setForeground(MUTED);
             trong.setAlignmentX(LEFT_ALIGNMENT);
             pnlDongTomTat.add(trong);
+        }
+        // lịch hẹn chỉ giữ chỗ theo dịch vụ khám mặc định; chọn nhiều dịch vụ có thể vượt khung đó
+        if (dangKham != null && dangKham.getLichHen() != null) {
+            int tong = daChon.stream().mapToInt(DichVu::getThoiLuong).sum();
+            int giuCho = dangKham.getLichHen().getDichVu().getThoiLuong();
+            if (tong > giuCho) {
+                JLabel canhBao = new JLabel("<html>Tổng " + tong + " phút, vượt khung hẹn " + giuCho
+                        + " phút. Báo lễ tân kiểm tra lịch kế tiếp của nha sĩ.</html>");
+                canhBao.setFont(bold(11));
+                canhBao.setForeground(new Color(0xB26B00));
+                canhBao.setAlignmentX(LEFT_ALIGNMENT);
+                pnlDongTomTat.add(canhBao);
+            }
         }
         boolean nhieuBuoi = coNhieuBuoi();
         if (nhieuBuoi && dpTaiKham.getDate() == null) {
@@ -1173,24 +1218,23 @@ public class PnlKham extends JPanel {
                 return;
             }
         }
-        String trieuChung = cat(500, "Triệu chứng: " + tcTrieuChung.giaTri()
-                + "\nThời gian: " + txtThoiGian.getText()
-                + "\nMức độ: " + cboMucDo.getSelectedItem()
-                + "\nDấu hiệu: " + tcDauHieu.giaTri());
-        String chanDoan = cat(500, "Chẩn đoán: " + tcChanDoan.giaTri()
-                + "\nVị trí: " + giaTriViTri()
-                + "\nKèm theo: " + txtKemTheo.getText());
-        String ketQua = null;
-        String ngayTK = ngayTaiKham();
-        String loiDan = cat(500, txtLoiDan.getText()
-                + (ngayTK.isBlank() ? "" : "\nTái khám: " + ngayTK + gioTaiKham())
-                + (txtNoiDungTaiKham.getText().isBlank() ? "" : "\nNội dung: " + txtNoiDungTaiKham.getText()));
+        Object muc = cboMucDo.getSelectedItem();
+        Object gio = cboGioTaiKham.getSelectedItem();
+        LocalDate ngayTK = dpTaiKham.getDate() == null ? null
+                : dpTaiKham.getDate().toInstant().atZone(ZONE).toLocalDate();
         List<ChiTietPhieuKham> chiTiet = new ArrayList<>();
         try {
-            dangKham.setLoiDan(loiDan);
+            dangKham.setLoiDan(txtLoiDan.getText());
+            dangKham.setLamSang(new PhieuKham.LamSang(tcTrieuChung.giaTri(), txtThoiGian.getText(),
+                    muc == null ? null : muc.toString(), tcDauHieu.giaTri(), tcChanDoan.giaTri(), giaTriViTri(),
+                    txtKemTheo.getText(), ngayTK,
+                    ngayTK == null || gio == null || "—".equals(gio.toString()) ? null
+                            : java.time.LocalTime.parse(gio.toString()),
+                    txtNoiDungTaiKham.getText(),
+                    chkXacNhan.isSelected() ? taiKhoan.getNhanVien().getMaNV() : null, null));
             for (DichVu dv : daChon) {
-                chiTiet.add(new ChiTietPhieuKham(0, trieuChung, chanDoan, dv.getDonGia(), 1, "Lần", BigDecimal.ZERO,
-                        ketQua, dangKham, dv, taiKhoan.getNhanVien()));
+                chiTiet.add(new ChiTietPhieuKham(0, null, null, dv.getDonGia(), 1, "Lần", BigDecimal.ZERO,
+                        null, dangKham, dv, taiKhoan.getNhanVien()));
             }
         } catch (IllegalArgumentException ex) {
             JOptionPane.showMessageDialog(this, ex.getMessage(), "Cảnh báo", JOptionPane.WARNING_MESSAGE);
@@ -1238,14 +1282,6 @@ public class PnlKham extends JPanel {
 
     private static String escapeHtml(String s) {
         return s == null ? "" : s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
-    }
-
-    private static String cat(int max, String text) {
-        if (text == null) {
-            return "";
-        }
-        String s = text.trim();
-        return s.length() <= max ? s : s.substring(0, max);
     }
 
     private static String initials(String name) {
@@ -1343,16 +1379,6 @@ public class PnlKham extends JPanel {
         oNgay.add(dpTaiKham, BorderLayout.CENTER);
         oNgay.add(icon, BorderLayout.EAST);
         return oNgay;
-    }
-
-    private String ngayTaiKham() {
-        Date d = dpTaiKham.getDate();
-        return d == null ? "" : d.toInstant().atZone(ZONE).toLocalDate().format(NGAY);
-    }
-
-    private String gioTaiKham() {
-        Object gio = cboGioTaiKham.getSelectedItem();
-        return gio == null || "—".equals(gio) ? "" : " " + gio;
     }
 
     /**

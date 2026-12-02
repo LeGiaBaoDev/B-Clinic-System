@@ -60,6 +60,19 @@ class DichVuDAOTest {
         }
     }
 
+    @Test
+    void layMaPhoBien_toiDaGioiHan_khongTrung_chiDichVuDangCungCap() {
+        List<String> ds = dao.layMaPhoBien(90, 10);
+        assertTrue(ds.size() <= 10);
+        assertEquals(ds.size(), ds.stream().distinct().count(), "không lặp mã");
+        for (String maDV : ds) {
+            assertTrue(dao.layTheoMa(maDV).isTrangThai(), maDV + " phải đang cung cấp");
+        }
+        assertThrows(BusinessException.class, () -> dao.layMaPhoBien(0, 10));
+        assertThrows(BusinessException.class, () -> dao.layMaPhoBien(90, 0));
+        assertThrows(BusinessException.class, () -> dao.layMaPhoBien(90, 51));
+    }
+
     /** Lấy loại theo mức thuế; DB test trống thì tạo (3 loại cố định theo Bảng 4.5). */
     private LoaiDichVu loai(MucThue mucThue) {
         for (LoaiDichVu l : loaiDao.layTatCa()) {

@@ -17,10 +17,10 @@ public class FlywayMigration {
                 .baselineVersion("0")
                 .validateOnMigrate(true);
         if (demo) {
-            // Công tắc demo: nạp thêm migration dữ liệu demo (V9) cho DB trống.
+            // Công tắc demo: nạp thêm migration lặp lại dữ liệu demo (R__, không có số phiên bản nên không trùng V9 thật) cho DB trống.
             config.locations("classpath:db/migration", "classpath:db/demo");
         } else {
-            // Nếu từng bật demo rồi tắt, V9 đã nằm trong lịch sử nhưng không được nạp
+            // Nếu từng bật demo rồi tắt, bản demo đã nằm trong lịch sử nhưng không được nạp
             // (9 > V5 nên bị coi là "future"); bỏ qua để không lỗi validate.
             config.ignoreMigrationPatterns("*:missing", "*:future");
         }

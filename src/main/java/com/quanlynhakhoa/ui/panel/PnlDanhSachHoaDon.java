@@ -64,14 +64,16 @@ public class PnlDanhSachHoaDon extends JPanel {
     /** Thứ tự tab như ảnh: Chờ thanh toán (mặc định) → Đã thanh toán → Tất cả. */
     static final TraCuuHoaDon.TrangThai[] THU_TU_TAB = {TraCuuHoaDon.TrangThai.CHO_THANH_TOAN,
         TraCuuHoaDon.TrangThai.DA_THANH_TOAN, TraCuuHoaDon.TrangThai.TAT_CA};
-    static final int COT_MA = 0, COT_KHACH = 1, COT_MA_KHACH = 2, COT_NGAY_LAP = 3, COT_TONG = 4,
-            COT_TRANG_THAI = 5, COT_THAO_TAC = 6;
+    static final int COT_MA = 0, COT_KHACH = 1, COT_MA_KHACH = 2, COT_NGAY_LAP = 3, COT_GIO_LAP = 4, COT_TONG = 5,
+            COT_TRANG_THAI = 6, COT_THAO_TAC = 7;
     static final String LINK_XEM = "linkXem";
     static final String LINK_THU_TIEN = "linkThuTien";
     static final String LINK_IN = "linkIn";
 
     private static final Logger LOG = Logger.getLogger(PnlDanhSachHoaDon.class.getName());
     private static final DateTimeFormatter NGAY_GIO = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+    private static final DateTimeFormatter CELL_NGAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final DateTimeFormatter CELL_GIO = DateTimeFormatter.ofPattern("HH:mm");
     private static final Color DO = new Color(0xC94C48);
     private static final Color NEN_HEADER = new Color(0xF7F9FB);
     private static final Color XANH_NHAT = new Color(0xE3F4EA);
@@ -95,7 +97,7 @@ public class PnlDanhSachHoaDon extends JPanel {
 
     // --- Bảng + dòng cuối ---
     final DefaultTableModel model = new DefaultTableModel(new String[]{
-        "MÃ HÓA ĐƠN", "KHÁCH HÀNG", "MÃ KHÁCH HÀNG", "NGÀY LẬP", "TỔNG TIỀN", "TRẠNG THÁI", "THAO TÁC"}, 0) {
+        "MÃ HÓA ĐƠN", "KHÁCH HÀNG", "MÃ KHÁCH HÀNG", "NGÀY LẬP", "GIỜ LẬP", "TỔNG TIỀN", "TRẠNG THÁI", "THAO TÁC"}, 0) {
         @Override
         public boolean isCellEditable(int row, int column) {
             return false;
@@ -290,7 +292,7 @@ public class PnlDanhSachHoaDon extends JPanel {
         tblHoaDon.setDefaultRenderer(Object.class, thuong);
         tblHoaDon.getColumnModel().getColumn(COT_TRANG_THAI).setCellRenderer(new NhanTrangThai());
         tblHoaDon.getColumnModel().getColumn(COT_THAO_TAC).setCellRenderer(new ThaoTac());
-        int[] rong = {130, 220, 120, 140, 130, 140, 140};
+        int[] rong = {130, 220, 120, 110, 70, 130, 140, 140};
         for (int i = 0; i < rong.length; i++) {
             tblHoaDon.getColumnModel().getColumn(i).setPreferredWidth(rong[i]);
         }
@@ -474,7 +476,8 @@ public class PnlDanhSachHoaDon extends JPanel {
             HoaDon hd = d.hoaDon();
             KhachHang kh = d.khachHang();
             model.addRow(new Object[]{hd.getMaHD(), kh == null ? "—" : kh.getTenKH(), kh == null ? "—" : kh.getMaKH(),
-                hd.getNgayLap() == null ? "—" : hd.getNgayLap().format(NGAY_GIO), tien(d.tongThanhToan()),
+                hd.getNgayLap() == null ? "—" : hd.getNgayLap().format(CELL_NGAY),
+                hd.getNgayLap() == null ? "—" : hd.getNgayLap().format(CELL_GIO), tien(d.tongThanhToan()),
                 TraCuuHoaDon.tenTrangThai(hd), hd.isTrangThai() ? "Xem · In hóa đơn" : "Xem · Thanh toán"});
         }
         veTab();

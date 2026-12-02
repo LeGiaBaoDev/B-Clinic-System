@@ -78,16 +78,14 @@ class ThongKeLichHenDAOTest {
         lichNgay(NGAY, 3, "HOAN_TAT");
         lichNgay(NGAY, 4, "HOAN_TAT");
         lichNgay(NGAY, 5, "DA_HUY");
-        lichNgay(NGAY, 6, "KHONG_DEN");
 
         TongHop t = dao.tongHop(NGAY, NGAY, null);
 
-        assertEquals(6, t.tong());
+        assertEquals(5, t.tong());
         assertEquals(1, t.daDat());
         assertEquals(1, t.daDen());
         assertEquals(2, t.hoanTat());
         assertEquals(1, t.daHuy());
-        assertEquals(1, t.khongDen());
         assertTrue(t.coDuLieu());
     }
 
@@ -96,15 +94,14 @@ class ThongKeLichHenDAOTest {
         lichNgay(NGAY, 1, "HOAN_TAT");
         lichNgay(NGAY, 2, "HOAN_TAT");
         lichNgay(NGAY, 3, "DA_HUY");
-        lichNgay(NGAY, 4, "KHONG_DEN");
+        lichNgay(NGAY, 4, "DA_DAT");
 
         TongHop t = dao.tongHop(NGAY, NGAY, null);
 
         assertEquals(50.0, t.tyLeHoanTat(), 1e-9);
         assertEquals(50.0, t.tyLeChuyenDoi(), 1e-9);
         assertEquals(25.0, t.tyLeDaHuy(), 1e-9);
-        assertEquals(25.0, t.tyLeKhongDen(), 1e-9);
-        assertEquals(0.0, t.tyLeDaDat(), 1e-9);
+        assertEquals(25.0, t.tyLeDaDat(), 1e-9);
         assertEquals(0.0, t.tyLeDaDen(), 1e-9);
     }
 

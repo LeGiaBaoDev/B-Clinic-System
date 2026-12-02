@@ -51,8 +51,10 @@ import javax.swing.table.DefaultTableModel;
 public class PnlThanhToan extends JPanel {
 
     private static final DateTimeFormatter NGAY_GIO = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+    private static final DateTimeFormatter CELL_NGAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final DateTimeFormatter CELL_GIO = DateTimeFormatter.ofPattern("HH:mm");
     private static final String[] COT = {"MÃ HÓA ĐƠN", "BỆNH NHÂN", "SỐ ĐIỆN THOẠI",
-        "NGÀY LẬP", "TỔNG TIỀN", "TRẠNG THÁI"};
+        "NGÀY LẬP", "GIỜ LẬP", "TỔNG TIỀN", "TRẠNG THÁI"};
 
     private record DongHoaDon(HoaDon hoaDon, BigDecimal tong) {
     }
@@ -158,17 +160,17 @@ public class PnlThanhToan extends JPanel {
         table.setSelectionBackground(new Color(0xEFF6F5));
         table.setSelectionForeground(TEXT);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        int[] rong = {120, 190, 120, 140, 120, 110};
+        int[] rong = {120, 190, 120, 100, 60, 120, 110};
         for (int i = 0; i < rong.length; i++) {
             table.getColumnModel().getColumn(i).setPreferredWidth(rong[i]);
         }
         DefaultTableCellRenderer center = new DefaultTableCellRenderer();
         center.setHorizontalAlignment(SwingConstants.CENTER);
         table.getColumnModel().getColumn(0).setCellRenderer(center);
-        table.getColumnModel().getColumn(5).setCellRenderer(center);
+        table.getColumnModel().getColumn(6).setCellRenderer(center);
         DefaultTableCellRenderer right = new DefaultTableCellRenderer();
         right.setHorizontalAlignment(SwingConstants.RIGHT);
-        table.getColumnModel().getColumn(4).setCellRenderer(right);
+        table.getColumnModel().getColumn(5).setCellRenderer(right);
     }
 
     private JPanel taoChan() {
@@ -249,7 +251,8 @@ public class PnlThanhToan extends JPanel {
                             hd.getMaHD(),
                             kh == null ? "—" : kh.getTenKH(),
                             kh == null ? "—" : kh.getSdt(),
-                            hd.getNgayLap().format(NGAY_GIO),
+                            hd.getNgayLap().format(CELL_NGAY),
+                            hd.getNgayLap().format(CELL_GIO),
                             money(tong),
                             "Chờ thanh toán"});
                     }

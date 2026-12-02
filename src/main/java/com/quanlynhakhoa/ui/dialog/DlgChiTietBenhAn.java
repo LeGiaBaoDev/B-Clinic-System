@@ -256,9 +256,11 @@ public class DlgChiTietBenhAn extends JDialog {
                 + "  ·  " + bs, font(10), MUTED, 0));
         panel.add(Box.createVerticalStrut(4));
         ChiTietPhieuKham ct0 = chiTiet == null || chiTiet.isEmpty() ? null : chiTiet.get(0);
-        panel.add(hang("Triệu chứng ghi nhận",
-                ct0 == null ? "—" : clean(sauNhan(ct0.getTrieuChung(), "Triệu chứng:"), ct0.getTrieuChung())));
-        panel.add(hang("Chẩn đoán", ct0 == null ? "—" : chanDoanText(ct0.getChanDoan())));
+        PhieuKham.LamSang ls = phieu.getLamSang();
+        panel.add(hang("Triệu chứng ghi nhận", ls != null ? ls.moTaTrieuChung()
+                : ct0 == null ? "—" : clean(sauNhan(ct0.getTrieuChung(), "Triệu chứng:"), ct0.getTrieuChung())));
+        panel.add(hang("Chẩn đoán", ls != null ? ls.moTaChanDoan()
+                : ct0 == null ? "—" : chanDoanText(ct0.getChanDoan())));
         if (ct0 != null && ct0.getKetQuaDieuTri() != null && !ct0.getKetQuaDieuTri().isBlank()) {
             panel.add(hang("Kết quả điều trị", motDong(ct0.getKetQuaDieuTri())));
         }

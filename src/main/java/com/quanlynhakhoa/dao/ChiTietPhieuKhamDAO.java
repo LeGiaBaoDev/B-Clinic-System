@@ -44,20 +44,6 @@ public class ChiTietPhieuKhamDAO {
 
     }
 
-    public List<DongThanhToan> layDongThanhToan(String maPK) {
-        return JdbcHelper.doc(c -> {
-            PhanQuyen.quyen(c, VaiTro.LETAN, VaiTro.QUANLY);
-            return JdbcHelper.query(c, "SELECT ct.maCTPK,ct.maDV,dv.tenDV,ct.donViTinh,"
-                    + "ct.soLuong,ct.donGia,ct.mucThueGTGT,ct.thanhTien,"
-                    + "ROUND(ct.thanhTien*ct.mucThueGTGT/100,0) AS tienThue"
-                    + " FROM ChiTietPhieuKham ct JOIN DichVu dv ON dv.maDV=ct.maDV"
-                    + " WHERE ct.maPK=? ORDER BY ct.maCTPK",
-                    r -> new DongThanhToan(r.getInt(1), r.getString(2), r.getString(3),
-                            r.getString(4), r.getInt(5), r.getBigDecimal(6), r.getBigDecimal(7),
-                            r.getBigDecimal(8), r.getBigDecimal(9)), maPK);
-        });
-    }
-
     public boolean them(ChiTietPhieuKham ct) {
         yeuCau(ct != null && ct.getPhieuKham() != null, "Thiếu phiếu khám.");
         return JdbcHelper.transaction(c -> {
@@ -76,10 +62,8 @@ public class ChiTietPhieuKhamDAO {
         yeuCau(pk.getTrangThai() == TrangThaiPhieuKham.DANG_KHAM,
                 "Chỉ thêm điều trị khi phiếu đang khám.");
         yeuCau(ct.getDichVu() != null && ct.getSoLuong() > 0
-                && ct.getDonViTinh() != null && !ct.getDonViTinh().isBlank()
-                && ct.getTrieuChung() != null && !ct.getTrieuChung().isBlank()
-                && ct.getChanDoan() != null && !ct.getChanDoan().isBlank(),
-                "Chi tiết khám thiếu dịch vụ, triệu chứng, chẩn đoán hoặc số lượng.");
+                && ct.getDonViTinh() != null && !ct.getDonViTinh().isBlank(),
+                "Chi tiết khám thiếu dịch vụ, đơn vị tính hoặc số lượng.");
 
         DichVu dv = new DichVuDAO().layTheoMa(c, ct.getDichVu().getMaDV());
         yeuCau(dv != null && dv.isTrangThai(), "Dịch vụ không hoạt động.");
@@ -120,10 +104,6 @@ public class ChiTietPhieuKhamDAO {
     public static BigDecimal tinhTongThanhTien(List<ChiTietPhieuKham> ds) {
         return ds.stream().map(ct -> tinhThanhTien(ct.getDonGia(), ct.getSoLuong()))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-    }
-
-    public static BigDecimal tinhTongDongThanhToan(List<DongThanhToan> ds) {
-        return ds.stream().map(DongThanhToan::thanhTien).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     /** Thuế của một khoản tiền theo thuế suất phần trăm, làm tròn tới đồng. */

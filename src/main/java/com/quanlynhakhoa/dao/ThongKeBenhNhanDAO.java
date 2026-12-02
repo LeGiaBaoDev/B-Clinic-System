@@ -34,8 +34,8 @@ public class ThongKeBenhNhanDAO {
                     WITH LanKham AS (
                         SELECT kh.maKH,kh.tenKH,kh.ngaySinh,kh.gioiTinh,kh.sdt,kh.diaChi,
                                pk.maPK,pk.ngayLap,nv.hoTenNV,
-                               (SELECT TOP 1 ct.chanDoan FROM ChiTietPhieuKham ct
-                                WHERE ct.maPK=pk.maPK ORDER BY ct.maCTPK) AS chanDoan,
+                               COALESCE(pk.chanDoan,(SELECT TOP 1 ct.chanDoan FROM ChiTietPhieuKham ct
+                                WHERE ct.maPK=pk.maPK ORDER BY ct.maCTPK)) AS chanDoan,
                                ROW_NUMBER() OVER(PARTITION BY kh.maKH
                                    ORDER BY pk.ngayLap DESC,pk.maPK DESC) AS rn
                         FROM PhieuKham pk
