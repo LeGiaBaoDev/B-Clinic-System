@@ -121,6 +121,33 @@ class PnlNhanVienTest {
     }
 
     @Test
+    void chuaNhapTuKhoa_khongTaiDanhSach_xoaTuKhoaThiBangTrongLai() throws Exception {
+        AtomicBoolean called = new AtomicBoolean();
+        SwingUtilities.invokeAndWait(() -> {
+            panel = new PnlNhanVien(keyword -> { called.set(true); return List.of(an); },
+                    () -> { called.set(true); return List.of(); });
+            panel.lamMoiDuLieu();
+        });
+        choKetQua("Nhập mã, họ tên hoặc số điện thoại");
+        assertFalse(called.get(), "Chưa nhập từ khóa thì không gọi DB");
+        SwingUtilities.invokeAndWait(() -> {
+            assertEquals(0, ((JTable) tim("danhSachNhanVien")).getRowCount());
+            JTextField search = (JTextField) tim("timNhanVien");
+            search.setText("An");
+            search.postActionEvent();
+        });
+        choKetQua("Tìm thấy 1");
+        SwingUtilities.invokeAndWait(() -> {
+            JTextField search = (JTextField) tim("timNhanVien");
+            search.setText("  ");
+            search.postActionEvent();
+        });
+        choKetQua("Nhập mã, họ tên hoặc số điện thoại");
+        SwingUtilities.invokeAndWait(() ->
+                assertEquals(0, ((JTable) tim("danhSachNhanVien")).getRowCount(), "Xóa từ khóa thì bảng trống lại"));
+    }
+
+    @Test
     void khongPhaiQuanLy_khongGoiNguonDuLieu() throws Exception {
         AtomicBoolean called = new AtomicBoolean();
         SessionManager.getInstance().login(taiKhoan(binh, VaiTro.NHASI, true));
