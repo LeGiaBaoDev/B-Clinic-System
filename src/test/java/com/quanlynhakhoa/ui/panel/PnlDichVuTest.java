@@ -54,9 +54,45 @@ class PnlDichVuTest {
         }));
     }
 
+    /** Từ khóa dùng khi test cần có danh sách (màn hình chỉ tải sau khi nhập từ khóa). */
+    private static final String TU_KHOA = "răng";
+
     private void taiVaCho(String ketQua) throws Exception {
-        SwingUtilities.invokeAndWait(panel::lamMoiDuLieu);
+        SwingUtilities.invokeAndWait(() -> {
+            JTextField txt = (JTextField) tim("timDichVu");
+            if (txt.getText().isBlank()) {
+                txt.setText(TU_KHOA);
+            }
+            panel.lamMoiDuLieu();
+        });
         choKetQua(ketQua);
+    }
+
+    @Test
+    void chuaNhapTuKhoa_khongTaiDanhSach_xoaTuKhoaThiBangTrongLai() throws Exception {
+        taoPanel((k, t, m) -> List.of(caoVoi, niengRang));
+        SwingUtilities.invokeAndWait(panel::lamMoiDuLieu);
+        choKetQua(PnlDichVu.CHUA_TRA_CUU);
+        assertTrue(daGoi.isEmpty(), "Chưa nhập từ khóa thì không gọi DB");
+        SwingUtilities.invokeAndWait(() -> {
+            assertEquals(0, bang().getRowCount());
+            assertEquals("Tất cả (0)", ((JButton) tim("tabTatCa")).getText());
+            ((JButton) tim("tabTatCa")).doClick();
+            assertTrue(((JLabel) tim("ketQuaDichVu")).getText().contains(PnlDichVu.CHUA_TRA_CUU),
+                    "Đổi tab vẫn giữ hướng dẫn tra cứu");
+        });
+
+        taiVaCho("2 dịch vụ");
+        assertEquals(1, daGoi.size());
+        SwingUtilities.invokeAndWait(() -> {
+            assertEquals(2, bang().getRowCount());
+            JTextField txt = (JTextField) tim("timDichVu");
+            txt.setText("   ");
+            txt.postActionEvent();
+        });
+        choKetQua(PnlDichVu.CHUA_TRA_CUU);
+        assertEquals(1, daGoi.size(), "Xóa từ khóa không tải lại danh mục");
+        SwingUtilities.invokeAndWait(() -> assertEquals(0, bang().getRowCount()));
     }
 
     @Test
@@ -69,7 +105,7 @@ class PnlDichVuTest {
         taiVaCho("1 dịch vụ");
 
         assertTrue(ngoaiEdt.get());
-        assertEquals(new DieuKien("", null, null), daGoi.getLast(), "Lấy mọi trạng thái để đếm 3 tab");
+        assertEquals(new DieuKien(TU_KHOA, null, null), daGoi.getLast(), "Lấy mọi trạng thái để đếm 3 tab");
         SwingUtilities.invokeAndWait(() -> {
             assertEquals("Tất cả (2)", ((JButton) tim("tabTatCa")).getText());
             assertEquals("Đang cung cấp (1)", ((JButton) tim("tabDangCungCap")).getText());
@@ -207,6 +243,7 @@ class PnlDichVuTest {
     @Test
     void xoaLoc_duaVeMacDinh_vaChiTaiMotLan() throws Exception {
         taoPanel((k, t, m) -> List.of(caoVoi, niengRang));
+        taiVaCho("1 dịch vụ");
         SwingUtilities.invokeAndWait(() -> {
             ((JComboBox<?>) tim("locDanhMuc")).setSelectedIndex(2);
             ((JButton) tim("tabTatCa")).doClick();
@@ -215,15 +252,14 @@ class PnlDichVuTest {
         int truoc = daGoi.size();
 
         SwingUtilities.invokeAndWait(() -> ((JButton) tim("xoaLocDichVu")).doClick());
-        choKetQua("1 dịch vụ");
-        assertEquals(truoc + 1, daGoi.size(), "Đặt lại nhiều điều kiện chỉ tải một lần");
-        assertEquals(new DieuKien("", null, null), daGoi.getLast());
+        choKetQua(PnlDichVu.CHUA_TRA_CUU);
+        assertEquals(truoc, daGoi.size(), "Xóa lọc làm trống từ khóa nên không tải lại cả danh mục");
         SwingUtilities.invokeAndWait(() -> {
             assertEquals("", ((JTextField) tim("timDichVu")).getText());
             assertEquals(0, ((JComboBox<?>) tim("locDanhMuc")).getSelectedIndex());
             assertEquals(1, ((JComboBox<?>) tim("locTrangThai")).getSelectedIndex(), "Về Đang cung cấp");
-            assertEquals("Đang cung cấp (1)", ((JButton) tim("tabDangCungCap")).getText());
-            assertEquals(1, bang().getRowCount(), "Về tab mặc định Đang cung cấp");
+            assertEquals("Đang cung cấp (0)", ((JButton) tim("tabDangCungCap")).getText());
+            assertEquals(0, bang().getRowCount(), "Chưa tra cứu thì bảng trống");
         });
     }
 

@@ -591,6 +591,10 @@ public class PnlDichVu extends JPanel {
     /**
      * Tải lại danh sách dịch vụ theo bộ lọc hiện tại.
      */
+    /** Chưa nhập từ khóa: bảng trống, chỉ hiện hướng dẫn tra cứu. */
+    static final String CHUA_TRA_CUU = "Nhập mã hoặc tên dịch vụ để tra cứu.";
+    private boolean chuaTraCuu = true;
+
     public void lamMoiDuLieu() {
         if (!SwingUtilities.isEventDispatchThread()) {
             SwingUtilities.invokeLater(this::lamMoiDuLieu);
@@ -601,6 +605,16 @@ public class PnlDichVu extends JPanel {
             worker.cancel(true); // bỏ kết quả của lần tìm trước nếu chưa xong
         }
         String tuKhoa = txtTimKiem.getText().trim();
+        if (tuKhoa.isEmpty()) { // chỉ hiện danh sách khi đã nhập từ khóa tra cứu, không tải cả danh mục
+            worker = null;
+            chuaTraCuu = true;
+            tatCa = List.of();
+            trang = 0;
+            hienThiTrang();
+            datDangTai(false);
+            return;
+        }
+        chuaTraCuu = false;
         MucThue mucThue = GIA_TRI_DANH_MUC[Math.max(0, cboDanhMuc.getSelectedIndex())];
         datDangTai(true);
         lblKetQua.setForeground(MUTED);
@@ -663,7 +677,7 @@ public class PnlDichVu extends JPanel {
         veTab();
 
         lblKetQua.setForeground(MUTED);
-        lblKetQua.setText(theoTab.isEmpty() ? "Không tìm thấy dịch vụ phù hợp."
+        lblKetQua.setText(theoTab.isEmpty() ? (chuaTraCuu ? CHUA_TRA_CUU : "Không tìm thấy dịch vụ phù hợp.")
                 : theoTab.size() + " dịch vụ · Bảng giá tháng "
                 + LocalDate.now().format(DateTimeFormatter.ofPattern("MM/yyyy")));
         lblPhanTrang.setText(theoTab.isEmpty() ? " "
