@@ -28,10 +28,12 @@ public class PnlHoaDon extends JPanel {
 
     private final PnlDanhSachHoaDon pnlDanhSach;
 
+    /** Tạo trang hóa đơn dùng danh sách thật. */
     public PnlHoaDon() {
         this(new PnlDanhSachHoaDon());
     }
 
+    /** Tạo trang hóa đơn với danh sách tùy ý, dùng cho test. */
     PnlHoaDon(PnlDanhSachHoaDon pnlDanhSach) {
         super(new BorderLayout(0, 18));
         this.pnlDanhSach = pnlDanhSach;
@@ -42,6 +44,7 @@ public class PnlHoaDon extends JPanel {
         add(pnlDanhSach, BorderLayout.CENTER);
     }
 
+    /** Dựng tiêu đề trang. */
     private JPanel taoTieuDe() {
         JPanel chu = new JPanel();
         chu.setOpaque(false);
@@ -58,9 +61,7 @@ public class PnlHoaDon extends JPanel {
         return chu;
     }
 
-    /**
-     * Tải lại danh sách (thanh nav gọi mỗi khi mở trang).
-     */
+    /** Tải lại danh sách khi mở trang. */
     public void lamMoi() {
         pnlDanhSach.lamMoiDuLieu();
     }

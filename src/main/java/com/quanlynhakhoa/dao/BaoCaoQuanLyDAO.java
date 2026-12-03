@@ -270,6 +270,7 @@ public class BaoCaoQuanLyDAO {
     private static void kiemTra(boolean condition, String message) {
         if (!condition) {
             throw new BusinessException(message);
-    
-        }}
+
+        }
+    }
 }

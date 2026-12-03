@@ -66,6 +66,7 @@ public final class PnlSaoLuu extends JPanel {
     private BackupDAO.ThongTinBanSaoLuu checkedInfo;
     private final Runnable sauKhoiPhuc;
 
+    /** Tạo trang sao lưu và khôi phục dữ liệu. */
     public PnlSaoLuu(Runnable sauKhoiPhuc) {
         this.sauKhoiPhuc = sauKhoiPhuc;
         setName("Sao lưu");
@@ -257,6 +258,7 @@ public final class PnlSaoLuu extends JPanel {
         });
     }
 
+    /** Tạo khung trắng chứa các điều khiển của một tab. */
     private JPanel box() {
         var p = new JPanel();
         p.setBackground(Color.WHITE);
@@ -265,6 +267,7 @@ public final class PnlSaoLuu extends JPanel {
         return p;
     }
 
+    /** Tải lịch sử sao lưu lên bảng. */
     private void loadHistory() {
         run(dao::lichSu, rows -> {
             model.setRowCount(0);
@@ -293,11 +296,13 @@ public final class PnlSaoLuu extends JPanel {
         });
     }
 
+    /** Hiện hộp thông báo lỗi. */
     private void error(Exception e) {
         Throwable cause = e instanceof java.util.concurrent.ExecutionException ? e.getCause() : e;
         JOptionPane.showMessageDialog(this, cause.getMessage(), "Không hoàn tất thao tác", JOptionPane.ERROR_MESSAGE);
     }
 
+    /** Chạy tác vụ nền, khóa nút trong lúc xử lý rồi trả kết quả. */
     private <T> void run(Callable<T> action, java.util.function.Consumer<T> done) {
         if (busy) {
             return;
