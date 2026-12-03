@@ -101,6 +101,7 @@ public class PnlTiepNhan extends JPanel {
     private final JLabel lblBannerPhu = new JLabel();
     private final JPanel pnlBanner = new JPanel(new BorderLayout(10, 0));
     private final javax.swing.JTextField txtTim = new javax.swing.JTextField();
+    private final Avatar avatar = new Avatar();
     private final JLabel lblBadge = pill("Chờ tiếp nhận", MUTED, new Color(0xF0F2F5));
     private final JLabel lblTen = new JLabel("Chưa chọn lịch hẹn");
     private final JLabel lblMaHoSo = new JLabel(" ");
@@ -115,7 +116,7 @@ public class PnlTiepNhan extends JPanel {
     private final JLabel lblSomTre = new JLabel(" ");
 
     private final DefaultTableModel modelLich = new DefaultTableModel(
-            new String[]{"GIỜ", "BỆNH NHÂN", "NHA SĨ"}, 0) {
+            new String[]{"GIỜ", "BỆNH NHÂN", "DỊCH VỤ", "NHA SĨ", "TRẠNG THÁI"}, 0) {
         @Override
         public boolean isCellEditable(int row, int column) {
             return false;
@@ -284,20 +285,36 @@ public class PnlTiepNhan extends JPanel {
         lblTieuDeLich.setFont(bold(13));
         lblTieuDeLich.setForeground(TEXT);
         card.add(lblTieuDeLich, BorderLayout.NORTH);
-        tblLich.setRowHeight(32);
+        tblLich.setRowHeight(42);
         tblLich.setFont(font(12));
+        tblLich.setIntercellSpacing(new Dimension(0, 1));
         tblLich.getTableHeader().setFont(bold(10));
         tblLich.getTableHeader().setBackground(new Color(0xF7F9FB));
         tblLich.getTableHeader().setForeground(MUTED);
+        tblLich.getTableHeader().setPreferredSize(new Dimension(0, 34));
+        tblLich.getTableHeader().setReorderingAllowed(false);
         tblLich.setShowVerticalLines(false);
         tblLich.setGridColor(new Color(0xEDF1F5));
         tblLich.setSelectionBackground(new Color(0xEFF6F5));
         tblLich.setSelectionForeground(TEXT);
         tblLich.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        tblLich.getColumnModel().getColumn(0).setPreferredWidth(60);
-        DefaultTableCellRenderer center = new DefaultTableCellRenderer();
-        center.setHorizontalAlignment(SwingConstants.CENTER);
-        tblLich.getColumnModel().getColumn(0).setCellRenderer(center);
+        int[] rong = {70, 190, 190, 170, 130};
+        for (int i = 0; i < rong.length; i++) {
+            tblLich.getColumnModel().getColumn(i).setPreferredWidth(rong[i]);
+        }
+        DefaultTableCellRenderer gio = new DefaultTableCellRenderer();
+        gio.setHorizontalAlignment(SwingConstants.CENTER);
+        gio.setFont(bold(13));
+        tblLich.getColumnModel().getColumn(0).setCellRenderer(gio);
+        DefaultTableCellRenderer ten = new DefaultTableCellRenderer();
+        ten.setFont(bold(12));
+        ten.setBorder(new EmptyBorder(0, 6, 0, 6));
+        tblLich.getColumnModel().getColumn(1).setCellRenderer(ten);
+        DefaultTableCellRenderer thuong = new DefaultTableCellRenderer();
+        thuong.setBorder(new EmptyBorder(0, 6, 0, 6));
+        tblLich.getColumnModel().getColumn(2).setCellRenderer(thuong);
+        tblLich.getColumnModel().getColumn(3).setCellRenderer(thuong);
+        tblLich.getColumnModel().getColumn(4).setCellRenderer(new TrangThaiRenderer());
         JScrollPane scr = new JScrollPane(tblLich);
         scr.setBorder(BorderFactory.createLineBorder(BORDER));
         scr.getViewport().setBackground(Color.WHITE);
@@ -328,18 +345,37 @@ public class PnlTiepNhan extends JPanel {
         noiDung.setOpaque(false);
         noiDung.setLayout(new BoxLayout(noiDung, BoxLayout.Y_AXIS));
 
-        JPanel thongTin = new JPanel(new GridBagLayout());
-        thongTin.setOpaque(false);
-        GridBagConstraints c = new GridBagConstraints();
-        c.anchor = GridBagConstraints.NORTHWEST;
-        c.fill = GridBagConstraints.HORIZONTAL;
-        c.insets = new Insets(0, 0, 10, 16);
-        themCot(thongTin, c, 0, 0, "Bệnh nhân · Mã hồ sơ", lblTen, lblMaHoSo);
-        themCot(thongTin, c, 2, 0, "Ngày sinh · Số điện thoại", lblNgaySinh, lblSdt);
-        themCot(thongTin, c, 0, 1, "Lịch hẹn · Bác sĩ", lblLichHen, lblBacSi);
-        themCot(thongTin, c, 2, 1, "Dịch vụ · Phòng khám", lblDichVu, lblPhong);
-        noiDung.add(thongTin);
-        noiDung.add(Box.createVerticalStrut(2));
+        JPanel benhNhan = new JPanel(new BorderLayout(12, 0));
+        benhNhan.setOpaque(false);
+        benhNhan.setAlignmentX(LEFT_ALIGNMENT);
+        benhNhan.setMaximumSize(new Dimension(Integer.MAX_VALUE, 56));
+        JPanel tenVaMa = new JPanel();
+        tenVaMa.setOpaque(false);
+        tenVaMa.setLayout(new BoxLayout(tenVaMa, BoxLayout.Y_AXIS));
+        lblTen.setFont(bold(17));
+        lblTen.setForeground(TEXT);
+        lblMaHoSo.setFont(font(12));
+        lblMaHoSo.setForeground(MUTED);
+        tenVaMa.add(Box.createVerticalGlue());
+        tenVaMa.add(lblTen);
+        tenVaMa.add(Box.createVerticalStrut(3));
+        tenVaMa.add(lblMaHoSo);
+        tenVaMa.add(Box.createVerticalGlue());
+        benhNhan.add(avatar, BorderLayout.WEST);
+        benhNhan.add(tenVaMa, BorderLayout.CENTER);
+        noiDung.add(benhNhan);
+        noiDung.add(Box.createVerticalStrut(12));
+
+        JPanel chiTiet = new FieldPanel(new GridBagLayout());
+        chiTiet.setBorder(new EmptyBorder(10, 14, 10, 14));
+        chiTiet.setAlignmentX(LEFT_ALIGNMENT);
+        chiTiet.setMaximumSize(new Dimension(Integer.MAX_VALUE, 130));
+        dongChiTiet(chiTiet, 0, "Giờ hẹn", lblLichHen);
+        dongChiTiet(chiTiet, 1, "Bác sĩ", lblBacSi);
+        dongChiTiet(chiTiet, 2, "Dịch vụ", lblDichVu);
+        dongChiTiet(chiTiet, 3, "Phòng khám", lblPhong);
+        noiDung.add(chiTiet);
+        noiDung.add(Box.createVerticalStrut(12));
 
         JPanel dongNhap = new JPanel(new GridLayout(1, 2, 14, 0));
         dongNhap.setOpaque(false);
@@ -383,6 +419,7 @@ public class PnlTiepNhan extends JPanel {
         lblSomTre.setForeground(MUTED);
         lblNguoiTiepNhan.setFont(font(10));
         lblNguoiTiepNhan.setForeground(MUTED);
+        ghiChu.setMaximumSize(new Dimension(Integer.MAX_VALUE, 20));
         ghiChu.add(lblSomTre, BorderLayout.WEST);
         ghiChu.add(lblNguoiTiepNhan, BorderLayout.EAST);
         noiDung.add(ghiChu);
@@ -397,6 +434,10 @@ public class PnlTiepNhan extends JPanel {
         nut.add(btnInPhieu);
         nut.add(btnXacNhan);
         noiDung.add(nut);
+        noiDung.add(Box.createVerticalGlue());
+        for (java.awt.Component con : noiDung.getComponents()) {
+            ((javax.swing.JComponent) con).setAlignmentX(LEFT_ALIGNMENT);
+        }
         card.add(noiDung, BorderLayout.CENTER);
         return card;
     }
@@ -430,27 +471,60 @@ public class PnlTiepNhan extends JPanel {
     }
 
     /**
-     * Thêm một ô vào lưới ở vị trí cho trước.
+     * Thêm một dòng nhãn và giá trị vào khung chi tiết.
      */
-    private static void themCot(JPanel luoi, GridBagConstraints c, int x, int y,
-            String nhan, JLabel dong1, JLabel dong2) {
-        JPanel p = new JPanel();
-        p.setOpaque(false);
-        p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
+    private static void dongChiTiet(JPanel khung, int y, String nhan, JLabel giaTri) {
         JLabel lbl = new JLabel(nhan);
-        lbl.setFont(font(10));
+        lbl.setFont(font(11));
         lbl.setForeground(MUTED);
-        dong1.setFont(bold(12));
-        dong1.setForeground(TEXT);
-        p.add(lbl);
-        p.add(Box.createVerticalStrut(4));
-        p.add(dong1);
-        c.gridx = x;
+        giaTri.setFont(bold(12));
+        giaTri.setForeground(TEXT);
+        GridBagConstraints c = new GridBagConstraints();
         c.gridy = y;
-        c.gridwidth = 2;
-        c.weightx = 0.5;
-        luoi.add(p, c);
-        c.gridwidth = 1;
+        c.anchor = GridBagConstraints.WEST;
+        c.insets = new Insets(3, 0, 3, 16);
+        c.gridx = 0;
+        c.ipadx = 54;
+        khung.add(lbl, c);
+        c.gridx = 1;
+        c.ipadx = 0;
+        c.weightx = 1;
+        c.fill = GridBagConstraints.HORIZONTAL;
+        khung.add(giaTri, c);
+    }
+
+    /**
+     * Ô tròn hiện chữ cái đầu tên bệnh nhân.
+     */
+    private static final class Avatar extends JPanel {
+
+        private String chu = "?";
+
+        Avatar() {
+            setOpaque(false);
+            setPreferredSize(new Dimension(48, 48));
+        }
+
+        void datTen(String ten) {
+            String t = ten == null ? "" : ten.trim();
+            int i = t.lastIndexOf(' ');
+            chu = t.isEmpty() ? "?" : t.substring(i + 1, i + 2).toUpperCase(Locale.ROOT);
+            repaint();
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(new Color(0xE3F4EF));
+            g2.fillOval(0, 0, getWidth() - 1, getHeight() - 1);
+            g2.setColor(GREEN);
+            g2.setFont(bold(18));
+            FontMetrics fm = g2.getFontMetrics();
+            g2.drawString(chu, (getWidth() - fm.stringWidth(chu)) / 2,
+                    (getHeight() - fm.getHeight()) / 2 + fm.getAscent());
+            g2.dispose();
+        }
     }
 
     // ---------------------------------------------------------------- sự kiện
@@ -559,7 +633,9 @@ public class PnlTiepNhan extends JPanel {
             modelLich.addRow(new Object[]{
                 lh.getNgayGioHen().format(GIO),
                 lh.getKhachHang().getTenKH(),
-                lh.getNhaSi() == null ? "—" : lh.getNhaSi().getHoTenNV()});
+                lh.getDichVu() == null ? "—" : lh.getDichVu().getTenDV(),
+                lh.getNhaSi() == null ? "—" : lh.getNhaSi().getHoTenNV(),
+                trangThaiDong(lh)});
         }
         lblTieuDeLich.setText("Chờ tiếp nhận · " + dsLoc.size() + " lịch hẹn");
         String ma = maLHCanChon != null ? maLHCanChon
@@ -618,6 +694,7 @@ public class PnlTiepNhan extends JPanel {
         btnInPhieu.setEnabled(false);
         if (lh == null) {
             lblTen.setText("Chưa chọn lịch hẹn");
+            avatar.datTen("");
             lblMaHoSo.setText(" ");
             lblNgaySinh.setText(" ");
             lblSdt.setText(" ");
@@ -642,19 +719,72 @@ public class PnlTiepNhan extends JPanel {
     }
 
     /**
+     * Tính nhãn trạng thái của một dòng theo giờ hẹn so với hiện tại.
+     */
+    private static String trangThaiDong(LichHen lh) {
+        long phut = Duration.between(LocalDateTime.now(ZONE), lh.getNgayGioHen()).toMinutes();
+        if (phut < 0) {
+            return "Trễ " + Math.abs(phut) + " phút";
+        }
+        return phut <= 30 ? "Sắp tới" : "Chờ tiếp nhận";
+    }
+
+    /**
+     * Vẽ ô trạng thái dạng nhãn bo góc, màu theo mức độ.
+     */
+    private static final class TrangThaiRenderer extends DefaultTableCellRenderer {
+
+        private Color nen = new Color(0xF0F2F5);
+
+        TrangThaiRenderer() {
+            setHorizontalAlignment(SwingConstants.CENTER);
+            setFont(bold(11));
+            setOpaque(false);
+        }
+
+        @Override
+        public java.awt.Component getTableCellRendererComponent(JTable t, Object v, boolean sel,
+                boolean focus, int row, int col) {
+            super.getTableCellRendererComponent(t, v, sel, false, row, col);
+            String chu = String.valueOf(v);
+            if (chu.startsWith("Trễ")) {
+                setForeground(new Color(0xC0392B));
+                nen = new Color(0xFDECEA);
+            } else if (chu.startsWith("Sắp")) {
+                setForeground(new Color(0x9A6B00));
+                nen = new Color(0xFFF4DE);
+            } else {
+                setForeground(MUTED);
+                nen = new Color(0xF0F2F5);
+            }
+            return this;
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            int rong = Math.min(getWidth() - 8, g2.getFontMetrics(getFont()).stringWidth(getText()) + 22);
+            g2.setColor(nen);
+            g2.fill(new RoundRectangle2D.Double((getWidth() - rong) / 2.0, (getHeight() - 22) / 2.0, rong, 22, 22, 22));
+            g2.dispose();
+            super.paintComponent(g);
+        }
+    }
+
+    /**
      * Điền thông tin lịch hẹn vào thẻ xác nhận.
      */
     private void dienThongTin(LichHen lh) {
-        lblTen.setText(lh.getKhachHang().getTenKH() + "  -  " + lh.getKhachHang().getMaKH());
-        lblMaHoSo.setText(" ");
-        lblNgaySinh.setText((lh.getKhachHang().getNgaySinh() == null ? "—"
+        lblTen.setText(lh.getKhachHang().getTenKH());
+        avatar.datTen(lh.getKhachHang().getTenKH());
+        lblMaHoSo.setText(lh.getKhachHang().getMaKH() + "  ·  "
+                + (lh.getKhachHang().getNgaySinh() == null ? "—"
                 : lh.getKhachHang().getNgaySinh().format(NGAY_HIEN_THI))
                 + "  ·  " + lh.getKhachHang().getSdt());
-        lblSdt.setText(" ");
-        lblLichHen.setText(lh.getNgayGioHen().format(GIO) + "–"
-                + lh.getGioKetThuc().format(GIO) + "  ·  BS. " + lh.getNhaSi().getHoTenNV());
-        lblBacSi.setText(" ");
-        lblDichVu.setText(lh.getDichVu().getTenDV() + "  ·  Phòng khám B-Clinic");
+        lblLichHen.setText(lh.getNgayGioHen().format(GIO) + " – " + lh.getGioKetThuc().format(GIO));
+        lblBacSi.setText("BS. " + lh.getNhaSi().getHoTenNV());
+        lblDichVu.setText(lh.getDichVu().getTenDV());
         lblGioDen.setText(gioDen.format(GIO));
         lblNguoiTiepNhan.setText("Tiếp nhận bởi " + tenNguoiDung());
         long phut = Duration.between(gioDen, lh.getNgayGioHen()).toMinutes();

@@ -14,6 +14,7 @@ import com.quanlynhakhoa.dao.support.PhanQuyen;
 import com.quanlynhakhoa.entity.enums.VaiTro;
 import com.quanlynhakhoa.exception.BusinessException;
 
+/** Quản lý phạm vi dịch vụ được áp voucher. */
 public class VoucherDichVuDAO {
 
     /**

@@ -131,10 +131,12 @@ public class PnlBaoCaoQuanLy extends JPanel {
     private SwingWorker<BaoCao, Void> worker;
     private SwingWorker<Void, Void> exportWorker;
 
+    /** Tạo trang báo cáo dùng DAO thật. */
     public PnlBaoCaoQuanLy() {
         this(new BaoCaoQuanLyDAO()::taiBaoCao, Clock.system(ZONE));
     }
 
+    /** Tạo trang báo cáo với nguồn dữ liệu và đồng hồ tùy ý. */
     public PnlBaoCaoQuanLy(Function<KyBaoCao, BaoCao> nguon, Clock dongHo) {
         super(new BorderLayout());
         this.nguon = Objects.requireNonNull(nguon);
@@ -176,6 +178,7 @@ public class PnlBaoCaoQuanLy extends JPanel {
         });
     }
 
+    /** Dựng tiêu đề trang và nút xuất Excel. */
     private JPanel taoTieuDe() {
         JPanel panel = new JPanel(new BorderLayout(16, 4));
         panel.setOpaque(false);
@@ -193,6 +196,7 @@ public class PnlBaoCaoQuanLy extends JPanel {
         return panel;
     }
 
+    /** Dựng thanh bộ lọc kỳ báo cáo. */
     private JPanel taoBoLoc() {
         JPanel panel = new JPanel(new BorderLayout(12, 10));
         panel.setOpaque(false);
@@ -246,6 +250,7 @@ public class PnlBaoCaoQuanLy extends JPanel {
         return panel;
     }
 
+    /** Dựng hàng thẻ số liệu tổng hợp. */
     private JPanel taoTheSoLieu() {
         JPanel panel = new JPanel(new GridLayout(1, 3, 14, 0));
         panel.setOpaque(false);
@@ -265,6 +270,7 @@ public class PnlBaoCaoQuanLy extends JPanel {
         return panel;
     }
 
+    /** Dựng thẻ biểu đồ doanh thu. */
     private JPanel taoBieuDo() {
         JPanel panel = card();
         panel.setLayout(new BorderLayout(0, 8));
@@ -288,6 +294,7 @@ public class PnlBaoCaoQuanLy extends JPanel {
         return panel;
     }
 
+    /** Dựng thẻ kết quả lịch hẹn. */
     private JPanel taoKetQua() {
         JPanel panel = card();
         panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
@@ -303,6 +310,7 @@ public class PnlBaoCaoQuanLy extends JPanel {
         return panel;
     }
 
+    /** Dựng thẻ dịch vụ được dùng nhiều. */
     private JPanel taoDichVu() {
         JPanel panel = card();
         panel.setLayout(new BorderLayout(0, 9));
@@ -323,6 +331,7 @@ public class PnlBaoCaoQuanLy extends JPanel {
         return panel;
     }
 
+    /** Dựng thẻ so sánh với kỳ trước. */
     private JPanel taoSoSanh() {
         JPanel panel = card();
         panel.setLayout(new BorderLayout(0, 9));
@@ -333,6 +342,7 @@ public class PnlBaoCaoQuanLy extends JPanel {
         return panel;
     }
 
+    /** Đánh dấu bộ lọc đã đổi và chờ bấm xem báo cáo. */
     private void danhDauBoLoc() {
         if (dangGanNgay) {
             return;
@@ -347,6 +357,7 @@ public class PnlBaoCaoQuanLy extends JPanel {
         }
     }
 
+    /** Tải báo cáo theo bộ lọc hiện tại chạy nền. */
     public void lamMoiDuLieu() {
         if (!SwingUtilities.isEventDispatchThread()) {
             SwingUtilities.invokeLater(this::lamMoiDuLieu);
@@ -409,6 +420,7 @@ public class PnlBaoCaoQuanLy extends JPanel {
         worker.execute();
     }
 
+    /** Xóa số liệu đang hiện. */
     private void clear() {
         for (int i = 0; i < 3; i++) {
             lblGiaTri[i].setText("—");
@@ -427,6 +439,7 @@ public class PnlBaoCaoQuanLy extends JPanel {
         lblChenhLech.setText(" ");
     }
 
+    /** Đưa báo cáo đã tải lên các thẻ và bảng. */
     private void hienThi(BaoCao data) {
         duLieu = data;
         lblCapNhat.setText(khoang(data.ky().hienTai()) + " · Dữ liệu lúc " + data.capNhatLuc().format(DateTimeFormatter.ofPattern("HH:mm dd/MM/yyyy")));
@@ -473,6 +486,7 @@ public class PnlBaoCaoQuanLy extends JPanel {
         super.removeNotify();
     }
 
+    /** Tìm kiếm theo từ khóa trong báo cáo. */
     public void timKiem(String keyword) {
         @SuppressWarnings("unchecked")
         TableRowSorter<DefaultTableModel> sorter = (TableRowSorter<DefaultTableModel>) tblDichVu.getRowSorter();
@@ -480,6 +494,7 @@ public class PnlBaoCaoQuanLy extends JPanel {
                 : RowFilter.regexFilter("(?iu)" + java.util.regex.Pattern.quote(keyword.trim()), 0, 1));
     }
 
+    /** Chọn file rồi xuất báo cáo ra Excel. */
     private void chonFileXuat() {
         if (duLieu == null || exportWorker != null) {
             return;
@@ -522,6 +537,7 @@ public class PnlBaoCaoQuanLy extends JPanel {
         exportWorker.execute();
     }
 
+    /** Ghi báo cáo ra file Excel. */
     static void xuatExcel(BaoCao data, Path output) throws java.io.IOException {
         Path absolute = output.toAbsolutePath();
         Path temporary = Files.createTempFile(absolute.getParent(), ".baocao-", ".xlsx");
@@ -580,6 +596,7 @@ public class PnlBaoCaoQuanLy extends JPanel {
         }
     }
 
+    /** Ghi bảng doanh thu từng ngày vào một sheet. */
     private static void dailySheet(Sheet sheet, List<DoanhThuNgay> values, CellStyle head, CellStyle number) {
         row(sheet, 0, head, number, "Ngày thanh toán", "Số hóa đơn", "Đã thu sau voucher", "Tiền mặt", "Chuyển khoản");
         int i = 1;
@@ -588,6 +605,7 @@ public class PnlBaoCaoQuanLy extends JPanel {
         }
     }
 
+    /** Ghi một dòng giá trị vào sheet. */
     private static void row(Sheet sheet, int index, CellStyle heading, CellStyle number, Object... values) {
         Row row = sheet.createRow(index);
         for (int i = 0; i < values.length; i++) {
@@ -604,6 +622,7 @@ public class PnlBaoCaoQuanLy extends JPanel {
             }}
     }
 
+    /** Điền khoảng ngày vào hai ô chọn ngày. */
     private void ganKhoangNgay(KhoangNgay range) {
         dangGanNgay = true;
         try {
@@ -614,10 +633,12 @@ public class PnlBaoCaoQuanLy extends JPanel {
         }
     }
 
+    /** Đọc ngày từ ô chọn ngày. */
     private static LocalDate docNgay(com.toedter.calendar.JDateChooser picker) {
         return picker.getDate() == null ? null : picker.getDate().toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
     }
 
+    /** Tạo ô chọn ngày có tên. */
     private static com.toedter.calendar.JDateChooser datePicker(String name) {
         var picker = new com.toedter.calendar.JDateChooser();
         picker.setName(name);
@@ -628,22 +649,27 @@ public class PnlBaoCaoQuanLy extends JPanel {
         return picker;
     }
 
+    /** Tính tổng doanh thu tiền mặt hoặc không tiền mặt. */
     private static BigDecimal tong(List<DoanhThuNgay> days, boolean cash) {
         return days.stream().map(d -> cash ? d.tienMat() : d.chuyenKhoan()).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
+    /** Tạo chuỗi hiển thị khoảng ngày. */
     private static String khoang(KhoangNgay range) {
         return DATE.format(range.tu()) + " – " + DATE.format(range.den());
     }
 
+    /** Định dạng số theo mẫu. */
     private static String so(BigDecimal value, String pattern) {
         return new DecimalFormat(pattern, DecimalFormatSymbols.getInstance(Locale.forLanguageTag("vi-VN"))).format(value);
     }
 
+    /** Định dạng số tiền hiển thị. */
     private static String tien(BigDecimal value) {
         return so(value, "#,##0") + " ₫";
     }
 
+    /** Tạo nhãn văn bản với font và màu. */
     private static JLabel label(String text, java.awt.Font font, Color color) {
         JLabel label = new JLabel(text);
         label.setFont(font);
@@ -651,16 +677,19 @@ public class PnlBaoCaoQuanLy extends JPanel {
         return label;
     }
 
+    /** Tạo nút có biểu tượng, chính hoặc phụ. */
     private static JButton nut(String title, LineIcon.Type icon, boolean primary) {
         return PnlTongQuanQuanLy.button(title, icon, primary);
     }
 
+    /** Tạo thẻ trắng bo góc. */
     private static JPanel card() {
         JPanel panel = new SurfacePanel(new BorderLayout());
         panel.setBorder(new EmptyBorder(14, 15, 14, 15));
         return panel;
     }
 
+    /** Tạo model bảng không cho sửa ô. */
     private static DefaultTableModel model(String[] names, Class<?>[] types) {
         return new DefaultTableModel(names, 0) {
             public boolean isCellEditable(int r, int c) {
@@ -673,6 +702,7 @@ public class PnlBaoCaoQuanLy extends JPanel {
         };
     }
 
+    /** Tạo bảng với kiểu chung. */
     private static JTable table(DefaultTableModel model) {
         JTable table = new JTable(model);
         table.setRowHeight(30);
@@ -687,12 +717,14 @@ public class PnlBaoCaoQuanLy extends JPanel {
         return table;
     }
 
+    /** Bọc bảng trong khung cuộn. */
     private static JScrollPane tableScroll(JTable table) {
         JScrollPane scroll = new JScrollPane(table);
         scroll.setColumnHeaderView(table.getTableHeader());
         return scroll;
     }
 
+    /** Thêm thành phần vào lưới theo hàng và trọng số. */
     private static void addRow(JPanel panel, Component component, int row, double weight) {
         GridBagConstraints g = new GridBagConstraints();
         g.gridx = 0;
@@ -704,6 +736,7 @@ public class PnlBaoCaoQuanLy extends JPanel {
         panel.add(component, g);
     }
 
+    /** Đặt hai thành phần cạnh nhau. */
     private static void pair(JPanel panel, Component left, Component right) {
         left.setMinimumSize(new Dimension(0, 0));
         right.setMinimumSize(new Dimension(0, 0));
@@ -721,10 +754,12 @@ public class PnlBaoCaoQuanLy extends JPanel {
         panel.add(right, g);
     }
 
+    /** Vẽ thanh phân bố kết quả lịch hẹn. */
     private static final class ThanhKetQua extends JComponent {
 
         private KetQuaLich data = KetQuaLich.TRONG;
 
+        /** Đặt dữ liệu thanh kết quả và vẽ lại. */
         void setData(KetQuaLich value) {
             data = value;
             repaint();
@@ -750,16 +785,19 @@ public class PnlBaoCaoQuanLy extends JPanel {
         }
     }
 
+    /** Vẽ biểu đồ doanh thu theo ngày, cuộn ngang. */
     private static final class BieuDoDoanhThu extends JComponent implements Scrollable {
 
         private List<DoanhThuNgay> current = List.of(), old = List.of();
 
+        /** Tạo biểu đồ doanh thu. */
         BieuDoDoanhThu() {
             setOpaque(true);
             setBackground(SURFACE);
             setToolTipText("");
         }
 
+        /** Đặt dữ liệu kỳ này và kỳ trước rồi vẽ lại. */
         void setData(List<DoanhThuNgay> current, List<DoanhThuNgay> old) {
             this.current = current;
             this.old = old;
@@ -768,6 +806,7 @@ public class PnlBaoCaoQuanLy extends JPanel {
             repaint();
         }
 
+        /** Đếm số cột cần vẽ. */
         private int count() {
             return Math.max(1, Math.max(current.size(), old.size()));
         }

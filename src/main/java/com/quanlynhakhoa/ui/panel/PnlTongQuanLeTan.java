@@ -106,6 +106,7 @@ public class PnlTongQuanLeTan extends JPanel {
         }
     };
 
+    /** Tạo trang tổng quan cho lễ tân đang đăng nhập. */
     public PnlTongQuanLeTan(TaiKhoan taiKhoan, Consumer<String> moTrang) {
         super(new BorderLayout(0, 14));
         this.taiKhoan = taiKhoan;
@@ -117,6 +118,7 @@ public class PnlTongQuanLeTan extends JPanel {
         lamMoi();
     }
 
+    /** Tải lại số liệu tổng quan chạy nền. */
     public void lamMoi() {
         lblNgay.setText("Hôm nay, " + LocalDate.now().format(NGAY));
         lblLoi.setText(" ");
@@ -160,6 +162,7 @@ public class PnlTongQuanLeTan extends JPanel {
         }.execute();
     }
 
+    /** Dựng phần đầu trang gồm lời chào và nút nhanh. */
     private JPanel taoDau() {
         JPanel dau = new JPanel(new BorderLayout(16, 0));
         dau.setOpaque(false);
@@ -184,6 +187,7 @@ public class PnlTongQuanLeTan extends JPanel {
         return dau;
     }
 
+    /** Dựng phần nội dung chính của trang. */
     private JPanel taoNoiDung() {
         JPanel body = new JPanel(new BorderLayout(0, 14));
         body.setOpaque(false);
@@ -192,6 +196,7 @@ public class PnlTongQuanLeTan extends JPanel {
         return body;
     }
 
+    /** Dựng hàng thẻ số liệu. */
     private JPanel taoTheSoLieu() {
         JPanel p = new JPanel(new GridLayout(1, 5, 12, 0));
         p.setOpaque(false);
@@ -204,6 +209,7 @@ public class PnlTongQuanLeTan extends JPanel {
         return p;
     }
 
+    /** Tạo một thẻ số liệu có biểu tượng. */
     private JPanel the(String title, JLabel value, JLabel sub, LineIcon.Type icon) {
         SurfacePanel card = new SurfacePanel(new BorderLayout(0, 4));
         card.setBorder(new EmptyBorder(12, 14, 10, 14));
@@ -224,6 +230,7 @@ public class PnlTongQuanLeTan extends JPanel {
         return card;
     }
 
+    /** Dựng thẻ tiến độ trong ngày. */
     private JPanel theTienDo() {
         SurfacePanel card = new SurfacePanel(new BorderLayout(0, 4));
         card.setBorder(new EmptyBorder(12, 14, 10, 14));
@@ -240,6 +247,7 @@ public class PnlTongQuanLeTan extends JPanel {
         return card;
     }
 
+    /** Tạo ô hiển thị một số kèm tên. */
     private JPanel oSo(JLabel value, String ten, Color mau) {
         JPanel p = new JPanel(new BorderLayout(0, 0));
         p.setOpaque(false);
@@ -253,6 +261,7 @@ public class PnlTongQuanLeTan extends JPanel {
         return p;
     }
 
+    /** Dựng hai cột bảng lịch và bảng việc cần xử lý. */
     private JPanel taoHaiCot() {
         JPanel row = new JPanel(new GridBagLayout());
         row.setOpaque(false);
@@ -278,6 +287,7 @@ public class PnlTongQuanLeTan extends JPanel {
         return row;
     }
 
+    /** Tạo thẻ chứa bảng có tiêu đề. */
     private JPanel taoBang(String tieuDe, DefaultTableModel model) {
         SurfacePanel card = new SurfacePanel(new BorderLayout(0, 8));
         card.setBorder(new EmptyBorder(14, 16, 12, 16));
@@ -309,6 +319,7 @@ public class PnlTongQuanLeTan extends JPanel {
         return card;
     }
 
+    /** Đưa dữ liệu đã tải lên các thẻ và bảng. */
     private void hienThi(DuLieu d) {
         long huy = d.lich().stream().filter(lh -> lh.trangThai() == TrangThaiLichHen.DA_HUY).count();
         long xong = d.lich().stream().filter(lh -> lh.trangThai() == TrangThaiLichHen.HOAN_TAT).count();
@@ -344,6 +355,7 @@ public class PnlTongQuanLeTan extends JPanel {
 
     }
 
+    /** Lấy tên hiển thị của trạng thái lịch hẹn. */
     private static String nhanTrangThai(TrangThaiLichHen tt) {
         return switch (tt) {
             case DA_DAT ->
@@ -357,17 +369,20 @@ public class PnlTongQuanLeTan extends JPanel {
         };
     }
 
+    /** Định dạng số tiền hiển thị. */
     private static String tien(BigDecimal so) {
         DecimalFormat f = new DecimalFormat("#,##0",
                 DecimalFormatSymbols.getInstance(Locale.of("vi", "VN")));
         return f.format(so == null ? BigDecimal.ZERO : so) + " ₫";
     }
 
+    /** Vẽ ô trạng thái dạng nhãn bo tròn. */
     private static final class ChipRenderer extends JLabel implements TableCellRenderer {
 
         private Color nen = Color.WHITE;
         private Color chipNen = Color.WHITE;
 
+        /** Tạo renderer nhãn bo tròn. */
         ChipRenderer() {
             setHorizontalAlignment(CENTER);
             setFont(bold(10));
@@ -417,18 +432,18 @@ public class PnlTongQuanLeTan extends JPanel {
         }
     }
 
-    /**
-     * Cột doanh thu theo ngày; số trên cột tính bằng triệu đồng.
-     */
+    /** Biểu đồ doanh thu theo ngày, số trên cột tính bằng triệu đồng. */
     private static final class BieuDoDoanhThu extends JPanel {
 
         private Map<LocalDate, BigDecimal> diem = Map.of();
 
+        /** Tạo biểu đồ rỗng. */
         BieuDoDoanhThu() {
             setOpaque(false);
             setPreferredSize(new Dimension(300, 160));
         }
 
+        /** Đặt dữ liệu các ngày và vẽ lại. */
         void setPoints(Map<LocalDate, BigDecimal> diem) {
             this.diem = diem;
             repaint();
@@ -464,6 +479,7 @@ public class PnlTongQuanLeTan extends JPanel {
         }
     }
 
+    /** Dữ liệu tải về: lịch hẹn, số phiếu chờ, hóa đơn và doanh thu. */
     private record DuLieu(List<LichHenDAO.TomTat> lich, int choKham,
             List<HoaDon> chuaThanhToan, Map<String, BigDecimal> tong,
             BigDecimal doanhThu, Map<LocalDate, BigDecimal> doanhThu7) {

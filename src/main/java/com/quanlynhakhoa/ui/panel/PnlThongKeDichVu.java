@@ -60,9 +60,7 @@ import static com.quanlynhakhoa.ui.component.UiConstants.font;
  */
 public class PnlThongKeDichVu extends JPanel {
 
-    /**
-     * Nguồn dữ liệu xếp hạng; tách ra để test không cần DB.
-     */
+    /** Nguồn dữ liệu xếp hạng; tách ra để test không cần DB. */
     @FunctionalInterface
     interface XepHang {
 
@@ -101,10 +99,12 @@ public class PnlThongKeDichVu extends JPanel {
     private LocalDate den;
     private SwingWorker<List<DichVuXepHang>, Void> worker;
 
+    /** Tạo bảng xếp hạng dùng DAO thật. */
     public PnlThongKeDichVu() {
         this(new ThongKeDichVuDAO()::xepHang);
     }
 
+    /** Tạo bảng xếp hạng với nguồn dữ liệu tùy ý. */
     PnlThongKeDichVu(XepHang nguon) {
         super(new BorderLayout());
         this.nguon = Objects.requireNonNull(nguon);
@@ -122,6 +122,7 @@ public class PnlThongKeDichVu extends JPanel {
         add(the, BorderLayout.CENTER);
     }
 
+    /** Dựng tiêu đề bảng. */
     private JLabel taoTieuDe() {
         JLabel tieuDe = new JLabel("Dịch vụ được sử dụng nhiều");
         tieuDe.setFont(bold(16));
@@ -129,6 +130,7 @@ public class PnlThongKeDichVu extends JPanel {
         return tieuDe;
     }
 
+    /** Dựng bảng xếp hạng dịch vụ. */
     private JScrollPane taoBang() {
         tblDichVu.setName("bangThongKeDichVu");
         tblDichVu.setFont(font(13));
@@ -176,15 +178,12 @@ public class PnlThongKeDichVu extends JPanel {
         return cuon;
     }
 
+    /** Kiểm tra cột có chứa số để căn phải. */
     private static boolean laCotSo(int cot) {
         return cot == COT_HANG || cot == COT_SO_LUOT || cot == COT_DON_GIA || cot == COT_DOANH_THU;
     }
 
-    /**
-     * Đặt thông báo tình trạng. Bảng trống thì thông báo được vẽ giữa bảng (xem
-     * {@link #veThongBaoGiuaBang}); bảng có dòng thì hiện ở dòng chữ nhỏ dưới
-     * bảng.
-     */
+    /** Hiện thông báo tình trạng, giữa bảng nếu bảng trống. */
     private void baoTinhTrang(String text, Color mau) {
         lblThongBao.setText(text);
         lblThongBao.setForeground(mau);
@@ -192,9 +191,7 @@ public class PnlThongKeDichVu extends JPanel {
         tblDichVu.repaint();
     }
 
-    /**
-     * Vẽ nội dung {@link #lblThongBao} vào giữa vùng bảng (bảng đang trống).
-     */
+    /** Vẽ thông báo vào giữa vùng bảng khi bảng trống. */
     private void veThongBaoGiuaBang(JTable bang, Graphics g) {
         String text = lblThongBao.getText();
         if (text == null || text.isBlank()) {
@@ -212,19 +209,14 @@ public class PnlThongKeDichVu extends JPanel {
         g2.dispose();
     }
 
-    /**
-     * Trang Báo cáo gọi khi đổi khoảng ngày.
-     */
+    /** Tải xếp hạng theo khoảng ngày do trang Báo cáo gọi. */
     public void taiDuLieu(LocalDate tu, LocalDate den) {
         this.tu = tu;
         this.den = den;
         taiLai();
     }
 
-    /**
-     * Trang Báo cáo gọi khi ngày chọn sai (thiếu ngày, ngày tương lai...): xóa
-     * bảng, hiện thông báo đỏ.
-     */
+    /** Xóa bảng và hiện thông báo lỗi màu đỏ. */
     public void baoLoi(String thongBao) {
         if (worker != null) {
             worker.cancel(true);
@@ -236,9 +228,7 @@ public class PnlThongKeDichVu extends JPanel {
         baoTinhTrang(thongBao, DO);
     }
 
-    /**
-     * Tải lại với khoảng ngày hiện tại (chạy nền).
-     */
+    /** Tải lại với khoảng ngày hiện tại chạy nền. */
     private void taiLai() {
         if (tu == null || den == null) {
             return; // trang chưa truyền khoảng ngày
@@ -280,6 +270,7 @@ public class PnlThongKeDichVu extends JPanel {
         worker.execute();
     }
 
+    /** Đưa danh sách xếp hạng lên bảng. */
     private void hienThi(List<DichVuXepHang> ds) {
         model.setRowCount(0);
         for (DichVuXepHang d : ds) {
@@ -299,6 +290,7 @@ public class PnlThongKeDichVu extends JPanel {
         super.removeNotify();
     }
 
+    /** Định dạng số tiền hiển thị. */
     static String tien(BigDecimal soTien) {
         DecimalFormat f = new DecimalFormat("#,##0", DecimalFormatSymbols.getInstance(Locale.of("vi", "VN")));
         return f.format(soTien == null ? BigDecimal.ZERO : soTien) + " ₫";

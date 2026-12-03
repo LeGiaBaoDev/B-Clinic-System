@@ -918,6 +918,7 @@ public class PnlLichLamViec extends JPanel {
         super.removeNotify();
     }
 
+    /** Đặt một ô vào lưới lịch tuần. */
     private void themO(JComponent cell, int col, int row, double weightY) {
         GridBagConstraints g = new GridBagConstraints();
         g.gridx = col;

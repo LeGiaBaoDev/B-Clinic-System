@@ -52,7 +52,7 @@ import com.quanlynhakhoa.ui.panel.PnlBaoCao.KhoangNgay;
  * <ul>
  * <li>{@link #theHoanTat}: số lịch hoàn tất, tỷ lệ chuyển đổi (hoàn tất / tổng)
  * và so với kỳ trước.</li>
- * <li>{@link #theHuyKhongDen}: số lịch đã hủy + không đến, chi tiết từng loại
+ * <li>{@link #theHuyKhongDen}: số lịch đã hủy
  * và so với kỳ trước.</li>
  * <li>{@link #theKetQua}: biểu đồ tròn phân bố trạng thái (JFreeChart), chú
  * thích số lượng và tỷ lệ; có ô lọc theo nha sĩ.</li>
@@ -62,9 +62,7 @@ import com.quanlynhakhoa.ui.panel.PnlBaoCao.KhoangNgay;
  */
 public class PnlThongKeLichHenKy {
 
-    /**
-     * Nguồn dữ liệu; tách ra để test không cần DB.
-     */
+    /** Nguồn dữ liệu lịch hẹn; tách ra để test không cần DB. */
     interface Nguon {
 
         TongHop tongHop(java.time.LocalDate tu, java.time.LocalDate den, String maNhaSi);
@@ -88,9 +86,7 @@ public class PnlThongKeLichHenKy {
         }
     };
 
-    /**
-     * Mục trong ô lọc nha sĩ; {@code ma == null} là "Tất cả nha sĩ".
-     */
+    /** Mục trong ô lọc nha sĩ; mã null là tất cả nha sĩ. */
     record NhaSiMuc(String ma, String ten) {
 
         @Override
@@ -99,16 +95,14 @@ public class PnlThongKeLichHenKy {
         }
     }
 
+    /** Kết quả một lần tải: tổng hợp kỳ đang xem và kỳ trước. */
     private record DuLieu(TongHop nay, TongHop truoc) {
 
     }
 
     static final String TAT_CA = "Tất cả nha sĩ";
 
-    /**
-     * "Không có lịch hẹn trong tuần này." — đổi theo nút Ngày / Tuần / Tháng /
-     * Năm / Khoảng đang chọn.
-     */
+    /** Tạo thông báo khi kỳ đang chọn không có lịch hẹn. */
     static String khongCoDuLieu(PnlBaoCao.Ky ky) {
         return "Không có lịch hẹn " + ky.trong() + " này.";
     }
@@ -147,10 +141,12 @@ public class PnlThongKeLichHenKy {
     private boolean dangNapCombo;
     private SwingWorker<DuLieu, Void> worker;
 
+    /** Tạo thẻ lịch hẹn dùng DAO thật. */
     public PnlThongKeLichHenKy() {
         this(taoNguonDao());
     }
 
+    /** Tạo thẻ lịch hẹn với nguồn dữ liệu tùy ý. */
     PnlThongKeLichHenKy(Nguon nguon) {
         this.nguon = Objects.requireNonNull(nguon);
         cboNhaSi.addItem(new NhaSiMuc(null, TAT_CA));
@@ -165,6 +161,7 @@ public class PnlThongKeLichHenKy {
         theKetQua = taoTheKetQua();
     }
 
+    /** Tạo nguồn dữ liệu lấy từ DAO. */
     private static Nguon taoNguonDao() {
         ThongKeLichHenDAO dao = new ThongKeLichHenDAO();
         NhanVienDAO nhanVienDAO = new NhanVienDAO();
@@ -182,12 +179,14 @@ public class PnlThongKeLichHenKy {
     }
 
     // ===================== Dựng 3 thẻ =====================
+    /** Dựng thẻ lịch hẹn hoàn tất. */
     private JPanel taoTheHoanTat() {
         lblHoanTat.setName("soLichHoanTat");
         lblChuyenDoi.setName("tyLeChuyenDoi");
         return theChiSo("Lịch hẹn hoàn tất", LineIcon.Type.CHECK, lblHoanTat, lblChuyenDoi, lblHoanTatSoVoiTruoc);
     }
 
+    /** Dựng thẻ lịch hẹn đã hủy. */
     private JPanel taoTheHuyKhongDen() {
         lblHuyKhongDen.setName("soHuyKhongDen");
         lblChiTietHuy.setName("chiTietHuyKhongDen");
@@ -220,6 +219,7 @@ public class PnlThongKeLichHenKy {
         return the;
     }
 
+    /** Dựng thẻ kết quả gồm biểu đồ tròn và ô lọc nha sĩ. */
     private JPanel taoTheKetQua() {
         SurfacePanel the = new SurfacePanel(new BorderLayout(0, 12));
         the.setName("theKetQuaLichHen");
@@ -268,10 +268,7 @@ public class PnlThongKeLichHenKy {
         return the;
     }
 
-    /**
-     * Biểu đồ tròn phân bố trạng thái; không nhãn trên lát cắt vì đã có chú
-     * thích số lượng bên dưới.
-     */
+    /** Dựng biểu đồ tròn phân bố trạng thái lịch hẹn. */
     private ChartPanel taoBieuDo() {
         JFreeChart chart = ChartFactory.createPieChart(null, duLieuBieuDo, false, true, false);
         chart.setBackgroundPaint(SURFACE);
@@ -301,17 +298,14 @@ public class PnlThongKeLichHenKy {
         return panel;
     }
 
+    /** Đặt màu cho một phần của biểu đồ tròn. */
     @SuppressWarnings("unchecked")
     private static void setSectionPaint(PiePlot<?> plot, String khoa, Color mau) {
         ((PiePlot<String>) plot).setSectionPaint(khoa, mau);
     }
 
     // ===================== Tải dữ liệu =====================
-    /**
-     * Trang Báo cáo gọi khi đổi bộ lọc: tải khoảng đang xem và khoảng trước đó
-     * (theo nha sĩ đang lọc) chạy nền. {@code ky} dùng để ghi chữ "so với tuần
-     * trước", "lịch hẹn trong tuần"...
-     */
+    /** Tải số liệu hai khoảng ngày chạy nền theo nha sĩ đang lọc. */
     public void taiDuLieu(KhoangNgay nay, KhoangNgay truoc, PnlBaoCao.Ky ky) {
         khoangNay = nay;
         khoangTruoc = truoc;
@@ -320,6 +314,7 @@ public class PnlThongKeLichHenKy {
         taiLai();
     }
 
+    /** Tải lại với khoảng ngày và bộ lọc hiện tại. */
     private void taiLai() {
         if (worker != null) {
             worker.cancel(true); // bỏ kết quả lần trước nếu chưa xong
@@ -360,9 +355,7 @@ public class PnlThongKeLichHenKy {
         worker.execute();
     }
 
-    /**
-     * Nạp danh sách nha sĩ cho ô lọc một lần; lỗi thì chỉ còn "Tất cả nha sĩ".
-     */
+    /** Nạp danh sách nha sĩ vào ô lọc một lần. */
     private void napNhaSi() {
         if (daNapNhaSi) {
             return;
@@ -393,9 +386,7 @@ public class PnlThongKeLichHenKy {
         }.execute();
     }
 
-    /**
-     * Khoảng ngày sai hoặc lỗi tải: xóa số liệu, hiện thông báo ở thẻ kết quả.
-     */
+    /** Xóa số liệu và hiện thông báo ở thẻ kết quả. */
     public void baoLoi(String thongBao) {
         if (worker != null) {
             worker.cancel(true);
@@ -415,6 +406,7 @@ public class PnlThongKeLichHenKy {
         baoTinhTrang(thongBao, DO);
     }
 
+    /** Đưa số liệu đã tải lên các thẻ và biểu đồ. */
     private void hienThi(DuLieu d) {
         TongHop a = d.nay();
         TongHop b = d.truoc();
@@ -440,11 +432,7 @@ public class PnlThongKeLichHenKy {
         baoTinhTrang(a.coDuLieu() ? "Tỷ lệ chuyển đổi = lịch hoàn tất / tổng số lịch." : khongCoDuLieu(ky), MUTED);
     }
 
-    /**
-     * Dòng "↑ 25,0% so với tuần trước (4 lịch)"; trước đó = 0 thì "Tuần trước:
-     * 0 lịch". {@code tangLaTot} = true thì tăng tô xanh (hoàn tất); false thì
-     * tăng tô đỏ (hủy / không đến tăng là xấu).
-     */
+    /** Hiện dòng so sánh với kỳ trước, tô màu theo tăng hay giảm. */
     private static void datSoVoiTruoc(JLabel nhan, long truoc, long nay, boolean tangLaTot, PnlBaoCao.Ky ky) {
         String pt = PnlDoanhThuKy.thayDoi(BigDecimal.valueOf(truoc), BigDecimal.valueOf(nay));
         boolean tang = pt.startsWith("+");
@@ -457,15 +445,18 @@ public class PnlThongKeLichHenKy {
         nhan.setForeground(tang ? (tangLaTot ? GREEN : DO) : giam ? (tangLaTot ? DO : GREEN) : MUTED);
     }
 
+    /** Hiện thông báo tình trạng ở thẻ kết quả. */
     private void baoTinhTrang(String text, Color mau) {
         lblThongBao.setText(text);
         lblThongBao.setForeground(mau);
     }
 
+    /** Định dạng tỷ lệ phần trăm. */
     static String phanTram(double v) {
         return String.format(VI, "%.1f%%", v);
     }
 
+    /** Tạo nhãn văn bản với font và màu. */
     private static JLabel chu(String text, java.awt.Font f, Color mau) {
         JLabel l = new JLabel(text);
         l.setFont(f);
@@ -473,9 +464,7 @@ public class PnlThongKeLichHenKy {
         return l;
     }
 
-    /**
-     * Ô vuông màu 8px dùng làm chú thích.
-     */
+    /** Tạo biểu tượng ô vuông màu cho chú thích. */
     private static Icon oVuong(Color mau) {
         return new Icon() {
             @Override
