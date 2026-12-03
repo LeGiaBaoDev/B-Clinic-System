@@ -20,7 +20,6 @@ import com.quanlynhakhoa.exception.BusinessException;
 /**
  * Truy vấn và lưu voucher giảm giá, gắn với dịch vụ.
  */
-
 public class VoucherDAO {
 
     /**
