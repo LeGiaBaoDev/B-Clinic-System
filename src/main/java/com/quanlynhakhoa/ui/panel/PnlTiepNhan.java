@@ -411,7 +411,7 @@ public class PnlTiepNhan extends JPanel {
         chkXacNhan.setMaximumSize(new Dimension(Integer.MAX_VALUE, 24));
         dongCheck.add(chkXacNhan);
         noiDung.add(dongCheck);
-        noiDung.add(Box.createVerticalStrut(4));
+        noiDung.add(Box.createVerticalStrut(16));
 
         JPanel ghiChu = new JPanel(new BorderLayout());
         ghiChu.setOpaque(false);
@@ -423,7 +423,7 @@ public class PnlTiepNhan extends JPanel {
         ghiChu.add(lblSomTre, BorderLayout.WEST);
         ghiChu.add(lblNguoiTiepNhan, BorderLayout.EAST);
         noiDung.add(ghiChu);
-        noiDung.add(Box.createVerticalStrut(6));
+        noiDung.add(Box.createVerticalStrut(14));
 
         JPanel nut = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         nut.setOpaque(false);
