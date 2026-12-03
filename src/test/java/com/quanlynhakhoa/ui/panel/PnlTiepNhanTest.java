@@ -29,6 +29,21 @@ class PnlTiepNhanTest {
     }
 
     @Test
+    void coTheTiepNhan_chanKhiNhaSiNghi_khacNgay_hoacDaHuy() {
+        LichHen lh = lich();
+        LocalDate ngayHen = lh.getNgayGioHen().toLocalDate();
+
+        assertTrue(PnlTiepNhan.coTheTiepNhan(lh, ngayHen, java.util.Set.of()));
+        assertFalse(PnlTiepNhan.coTheTiepNhan(lh, ngayHen, java.util.Set.of("LH000000123")),
+                "Nha sĩ đang nghỉ lúc hẹn thì không tiếp nhận");
+        assertFalse(PnlTiepNhan.coTheTiepNhan(lh, ngayHen.plusDays(1), java.util.Set.of()));
+        assertFalse(PnlTiepNhan.coTheTiepNhan(null, ngayHen, java.util.Set.of()));
+        lh.setLyDoHuy("Khách báo bận");
+        lh.setTrangThai(TrangThaiLichHen.DA_HUY);
+        assertFalse(PnlTiepNhan.coTheTiepNhan(lh, ngayHen, java.util.Set.of()));
+    }
+
+    @Test
     void khongKhopTuKhoaKhac() {
         assertFalse(PnlTiepNhan.khop(lich(), "trần đức huy"));
     }

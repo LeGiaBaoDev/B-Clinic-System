@@ -5,8 +5,10 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 import com.quanlynhakhoa.config.QuyDinhLichHen;
 import com.quanlynhakhoa.dao.support.JdbcHelper;
@@ -165,6 +167,12 @@ public class PhieuKhamDAO {
                     "Lịch hẹn không ở trạng thái đã đặt.");
             yeuCau(lh.getNgayGioHen().toLocalDate().equals(LocalDate.now()),
                     "Chỉ tiếp nhận lịch của ngày hiện tại.");
+            yeuCau(JdbcHelper.exists(c, "SELECT 1 FROM LichLamViec WITH(UPDLOCK,HOLDLOCK) WHERE " + DANG_TRUC,
+                    lh.getNhaSi().getMaNV(), lh.getNgayGioHen().toLocalDate(),
+                    lh.getNgayGioHen().toLocalTime(), lh.getNgayGioHen().toLocalTime()),
+                    "Nha sĩ " + lh.getNhaSi().getHoTenNV() + " đang nghỉ phép hoặc không có ca trực lúc "
+                    + lh.getNgayGioHen().toLocalTime().withSecond(0) + ", không thể tiếp nhận."
+                    + " Vui lòng dời lịch hoặc đổi nha sĩ.");
 
             HoSoBenhAn hs = new HoSoBenhAnDAO()
                     .layTheoMaKhachHang(c, lh.getKhachHang().getMaKH());
@@ -184,6 +192,31 @@ public class PhieuKhamDAO {
                     "Lịch hẹn vừa được người khác xử lý.");
             NhatKy.ghi(c, "LAP_PHIEU_KHAM", ma);
             return loc(layTheoMa(c, ma, true), actor.vaiTro());
+        });
+    }
+
+    /**
+     * Nha sĩ đang trực lúc hẹn: có ca đã phân công (không phải ca nghỉ phép) phủ giờ hẹn. Cùng quy tắc với lúc
+     * đặt lịch; tham số: mã nha sĩ, ngày, giờ hẹn, giờ hẹn.
+     */
+    private static final String DANG_TRUC = "maNV=? AND ngayTruc=? AND trangThai='DA_PHAN_CONG'"
+            + " AND gioBatDau<=? AND gioKetThuc>?";
+
+    /**
+     * Mã các lịch còn chờ tiếp nhận trong ngày mà nha sĩ đang nghỉ phép hoặc không có ca lúc hẹn, để màn tiếp
+     * nhận báo trước và khóa nút. Khi lưu, {@link #taoTuLichHen} vẫn kiểm tra lại.
+     */
+    public Set<String> layMaLichNhaSiNghi(LocalDate ngay) {
+        return JdbcHelper.doc(c -> {
+            PhanQuyen.quyen(c, VaiTro.LETAN, VaiTro.QUANLY);
+            return new HashSet<>(JdbcHelper.query(c, """
+                    SELECT lh.maLH FROM LichHen lh
+                    WHERE lh.trangThai='DA_DAT' AND lh.ngayGioHen>=? AND lh.ngayGioHen<?
+                      AND NOT EXISTS(SELECT 1 FROM LichLamViec l WHERE l.maNV=lh.maNV
+                          AND l.ngayTruc=CAST(lh.ngayGioHen AS DATE) AND l.trangThai='DA_PHAN_CONG'
+                          AND l.gioBatDau<=CAST(lh.ngayGioHen AS TIME(0))
+                          AND l.gioKetThuc>CAST(lh.ngayGioHen AS TIME(0)))
+                    """, r -> r.getString(1), ngay.atStartOfDay(), ngay.plusDays(1).atStartOfDay()));
         });
     }
 

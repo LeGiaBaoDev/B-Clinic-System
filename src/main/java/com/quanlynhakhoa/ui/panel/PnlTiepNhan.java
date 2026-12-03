@@ -76,7 +76,7 @@ public class PnlTiepNhan extends JPanel {
     /**
      * Dữ liệu một lần tải: lịch hẹn và phiếu khám.
      */
-    private record DuLieu(List<LichHen> lichHen, List<PhieuKham> phieuKham) {
+    private record DuLieu(List<LichHen> lichHen, List<PhieuKham> phieuKham, java.util.Set<String> nhaSiNghi) {
 
     }
 
@@ -127,6 +127,8 @@ public class PnlTiepNhan extends JPanel {
     private List<LichHen> dsLich = new ArrayList<>();
     private List<LichHen> dsLoc = new ArrayList<>();
     private List<PhieuKham> dsCho = new ArrayList<>();
+    /** Mã lịch có nha sĩ đang nghỉ phép hoặc không có ca lúc hẹn. */
+    private java.util.Set<String> lichNhaSiNghi = java.util.Set.of();
     private LichHen dangChon;
     private String maPKMoi;
     private LocalDate ngay = LocalDate.now(ZONE);
@@ -497,7 +499,7 @@ public class PnlTiepNhan extends JPanel {
             @Override
             protected DuLieu doInBackground() {
                 return new DuLieu(lichHenDAO.timKiem(ngay, ngay, TrangThaiLichHen.DA_DAT),
-                        phieuKhamDAO.timKiem(ngay, ngay));
+                        phieuKhamDAO.timKiem(ngay, ngay), phieuKhamDAO.layMaLichNhaSiNghi(ngay));
             }
 
             @Override
@@ -505,6 +507,7 @@ public class PnlTiepNhan extends JPanel {
                 try {
                     DuLieu d = get();
                     dsLich = new ArrayList<>(d.lichHen());
+                    lichNhaSiNghi = java.util.Set.copyOf(d.nhaSiNghi());
                     dsCho = d.phieuKham().stream()
                             .filter(pk -> pk.getTrangThai() == TrangThaiPhieuKham.CHO_KHAM
                                     || pk.getTrangThai() == TrangThaiPhieuKham.DANG_KHAM)
@@ -559,7 +562,8 @@ public class PnlTiepNhan extends JPanel {
             modelLich.addRow(new Object[]{
                 lh.getNgayGioHen().format(GIO),
                 lh.getKhachHang().getTenKH(),
-                lh.getNhaSi() == null ? "—" : lh.getNhaSi().getHoTenNV()});
+                lh.getNhaSi() == null ? "—" : lh.getNhaSi().getHoTenNV()
+                        + (lichNhaSiNghi.contains(lh.getMaLH()) ? " (đang nghỉ)" : "")});
         }
         lblTieuDeLich.setText("Chờ tiếp nhận · " + dsLoc.size() + " lịch hẹn");
         String ma = maLHCanChon != null ? maLHCanChon
@@ -613,8 +617,7 @@ public class PnlTiepNhan extends JPanel {
         chkXacNhan.setSelected(false);
         txtTienSu.setText("");
         txtTienSu.setEnabled(lh != null && lh.getTrangThai() == TrangThaiLichHen.DA_DAT);
-        chkXacNhan.setEnabled(lh != null && lh.getTrangThai() == TrangThaiLichHen.DA_DAT
-                && lh.getNgayGioHen().toLocalDate().equals(LocalDate.now(ZONE)));
+        chkXacNhan.setEnabled(coTheTiepNhan(lh, LocalDate.now(ZONE), lichNhaSiNghi));
         btnInPhieu.setEnabled(false);
         if (lh == null) {
             lblTen.setText("Chưa chọn lịch hẹn");
@@ -668,6 +671,11 @@ public class PnlTiepNhan extends JPanel {
             lblSomTre.setText("Đúng giờ hẹn");
             lblSomTre.setForeground(GREEN);
         }
+        if (lichNhaSiNghi.contains(lh.getMaLH())) {
+            lblSomTre.setText("BS. " + lh.getNhaSi().getHoTenNV()
+                    + " đang nghỉ phép lúc hẹn, không thể tiếp nhận. Hãy dời lịch hoặc đổi nha sĩ.");
+            lblSomTre.setForeground(new Color(0xC0392B));
+        }
     }
 
     /**
@@ -675,9 +683,15 @@ public class PnlTiepNhan extends JPanel {
      */
     private void capNhatNutXacNhan() {
         btnXacNhan.setEnabled(!dangXuLy && maPKMoi == null
-                && dangChon != null && dangChon.getTrangThai() == TrangThaiLichHen.DA_DAT
-                && dangChon.getNgayGioHen().toLocalDate().equals(LocalDate.now(ZONE))
+                && coTheTiepNhan(dangChon, LocalDate.now(ZONE), lichNhaSiNghi)
                 && chkXacNhan.isSelected());
+    }
+
+    /** Được tiếp nhận: lịch còn chờ, đúng ngày hôm nay và nha sĩ không nghỉ lúc hẹn. */
+    static boolean coTheTiepNhan(LichHen lh, LocalDate homNay, java.util.Set<String> lichNhaSiNghi) {
+        return lh != null && lh.getTrangThai() == TrangThaiLichHen.DA_DAT
+                && lh.getNgayGioHen().toLocalDate().equals(homNay)
+                && !lichNhaSiNghi.contains(lh.getMaLH());
     }
 
     /**

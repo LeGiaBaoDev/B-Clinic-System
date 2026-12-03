@@ -1,6 +1,7 @@
 package com.quanlynhakhoa.dao;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -95,6 +96,30 @@ class PhieuKhamDAOTest {
         DaoTestSupport.dangNhap(VaiTro.NHASI);
         assertTrue(dao.batDauKham(pk.getMaPK()));
         assertEquals(TrangThaiPhieuKham.DANG_KHAM, dao.layTheoMa(pk.getMaPK()).getTrangThai());
+    }
+
+    @Test
+    void nhaSiNghiPhep_khongTiepNhan_vaBaoTruocChoManHinh() throws SQLException {
+        assertFalse(dao.layMaLichNhaSiNghi(java.time.LocalDate.now()).contains(maLH), "Nha sĩ đang trực");
+        try (Connection c = DatabaseConnection.getInstance().getConnection()) {
+            JdbcHelper.update(c, "UPDATE LichLamViec SET trangThai='NGHI_PHEP',ghiChuNghi=N'Ốm' WHERE maLLV=?", maLLV);
+        }
+
+        assertTrue(dao.layMaLichNhaSiNghi(java.time.LocalDate.now()).contains(maLH));
+        BusinessException loi = assertThrows(BusinessException.class, () -> dao.taoTuLichHen(maLH));
+        assertTrue(loi.getMessage().contains("nghỉ phép"), loi.getMessage());
+        assertEquals(0, dem("SELECT COUNT(*) FROM PhieuKham WHERE maLH=?", maLH), "Không tạo phiếu");
+        assertEquals("DA_DAT", chuoi("SELECT trangThai FROM LichHen WHERE maLH=?", maLH), "Lịch giữ nguyên");
+    }
+
+    @Test
+    void caTrucKetThucDungGioHen_khongTiepNhan() throws SQLException {
+        try (Connection c = DatabaseConnection.getInstance().getConnection()) {
+            JdbcHelper.update(c, "UPDATE LichLamViec SET gioBatDau='07:00',gioKetThuc='10:00' WHERE maLLV=?", maLLV);
+        }
+
+        assertTrue(dao.layMaLichNhaSiNghi(java.time.LocalDate.now()).contains(maLH), "Hẹn 10:00, ca hết lúc 10:00");
+        assertThrows(BusinessException.class, () -> dao.taoTuLichHen(maLH));
     }
 
     @Test
