@@ -1,5 +1,6 @@
 package com.quanlynhakhoa.entity;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
@@ -7,21 +8,17 @@ import static org.junit.jupiter.api.Assertions.*;
 class VoucherTest {
     private static final LocalDate START = LocalDate.of(2026, 11, 1);
     private Voucher voucher() {
-        return new Voucher(null, "Ưu đãi tháng 11", true, 10, 0, START, START.plusDays(10), true);
+        return new Voucher(null, "Ưu đãi tháng 11", true, BigDecimal.valueOf(10), BigDecimal.valueOf(0), START, START.plusDays(10), true);
     }
 
-    @Test void giaGiam_khongHuuHan_biTuChoi() {
-        for (double value : new double[]{Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY}) {
-            assertThrows(IllegalArgumentException.class, () -> voucher().setGiaGiam(value));
-        }
-    }
-    @Test void mucToiDa_khongHuuHan_biTuChoi() {
-        for (double value : new double[]{Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY}) {
-            assertThrows(IllegalArgumentException.class, () -> voucher().setGiaTriGiamToiDa(value));
-        }
+    @Test void giaGiam_trong_biTuChoi_mucToiDaTrongLaKhongGioiHan() {
+        assertThrows(IllegalArgumentException.class, () -> voucher().setGiaGiam(null));
+        Voucher v = voucher();
+        v.setGiaTriGiamToiDa(null);
+        assertEquals(0, v.getGiaTriGiamToiDa().signum());
     }
     @Test void doiLoaiGiam_giaTriVuot100_giuNguyenLoaiCu() {
-        Voucher v = new Voucher(null, "Giảm tiền", false, 50000, 0, START, START.plusDays(10), true);
+        Voucher v = new Voucher(null, "Giảm tiền", false, BigDecimal.valueOf(50000), BigDecimal.valueOf(0), START, START.plusDays(10), true);
         assertThrows(IllegalArgumentException.class, () -> v.setLoaiGiam(true));
         assertFalse(v.isLoaiGiam());
     }
@@ -36,11 +33,11 @@ class VoucherTest {
     }
     @Test void giaTriGiam_bienHopLe_vaKhongHopLe() {
         Voucher v = voucher();
-        v.setGiaGiam(100);
-        assertThrows(IllegalArgumentException.class, () -> v.setGiaGiam(100.01));
-        assertThrows(IllegalArgumentException.class, () -> v.setGiaGiam(0));
-        assertThrows(IllegalArgumentException.class, () -> v.setGiaGiam(-1));
-        assertThrows(IllegalArgumentException.class, () -> v.setGiaTriGiamToiDa(-1));
+        v.setGiaGiam(BigDecimal.valueOf(100));
+        assertThrows(IllegalArgumentException.class, () -> v.setGiaGiam(BigDecimal.valueOf(100.01)));
+        assertThrows(IllegalArgumentException.class, () -> v.setGiaGiam(BigDecimal.valueOf(0)));
+        assertThrows(IllegalArgumentException.class, () -> v.setGiaGiam(BigDecimal.valueOf(-1)));
+        assertThrows(IllegalArgumentException.class, () -> v.setGiaTriGiamToiDa(BigDecimal.valueOf(-1)));
     }
     @Test void ngay_thuTuBatBuoc_caHaiSetter() {
         Voucher v = voucher();
@@ -58,16 +55,5 @@ class VoucherTest {
         for (String name : new String[]{null, " ", "A", "A".repeat(101)}) {
             assertThrows(IllegalArgumentException.class, () -> v.setTenVoucher(name));
         }
-    }
-    @Test void tinhTienGiam_phanTram_gioiHan_vaKhongVuotTong() {
-        Voucher v = voucher();
-        assertEquals(10000, v.tinhTienGiam(100000));
-        v.setGiaTriGiamToiDa(5000);
-        assertEquals(5000, v.tinhTienGiam(100000));
-        v.setLoaiGiam(false);
-        v.setGiaGiam(200000);
-        assertEquals(100000, v.tinhTienGiam(100000));
-        assertEquals(0, v.tinhTienGiam(0));
-        assertEquals(0, v.tinhTienGiam(-1));
     }
 }

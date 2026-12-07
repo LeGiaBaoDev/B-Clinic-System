@@ -1,23 +1,5 @@
 package com.quanlynhakhoa.ui.panel;
 
-import static com.quanlynhakhoa.ui.component.UiConstants.BACKGROUND;
-import static com.quanlynhakhoa.ui.component.UiConstants.BORDER;
-import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
-import static com.quanlynhakhoa.ui.component.UiConstants.TEAL;
-import static com.quanlynhakhoa.ui.component.UiConstants.TEAL_DARK;
-import static com.quanlynhakhoa.ui.component.UiConstants.TEXT;
-import static com.quanlynhakhoa.ui.component.UiConstants.bold;
-import static com.quanlynhakhoa.ui.component.UiConstants.font;
-
-import com.quanlynhakhoa.dao.ThongKeBenhNhanDAO;
-import com.quanlynhakhoa.dao.ThongKeBenhNhanDAO.BenhNhanTrongKy;
-import com.quanlynhakhoa.dao.ThongKeBenhNhanDAO.TheoNgay;
-import com.quanlynhakhoa.dao.ThongKeBenhNhanDAO.TomTat;
-import com.quanlynhakhoa.ui.component.LineIcon;
-import com.quanlynhakhoa.ui.component.SurfacePanel;
-import com.quanlynhakhoa.ui.dialog.DlgThongTinBenhNhan;
-import com.quanlynhakhoa.ui.dialog.HopThoaiLoi;
-import com.toedter.calendar.JDateChooser;
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -27,10 +9,11 @@ import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridLayout;
+import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.awt.RenderingHints;
 import java.awt.geom.RoundRectangle2D;
+import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -43,6 +26,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
+
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -59,12 +43,32 @@ import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
+import com.quanlynhakhoa.dao.ThongKeBenhNhanDAO;
+import com.quanlynhakhoa.dao.ThongKeBenhNhanDAO.BenhNhanTrongKy;
+import com.quanlynhakhoa.dao.ThongKeBenhNhanDAO.TheoNgay;
+import com.quanlynhakhoa.dao.ThongKeBenhNhanDAO.TomTat;
+import com.quanlynhakhoa.ui.component.SurfacePanel;
+import static com.quanlynhakhoa.ui.component.UiConstants.BACKGROUND;
+import static com.quanlynhakhoa.ui.component.UiConstants.BORDER;
+import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEAL;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEAL_DARK;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEXT;
+import static com.quanlynhakhoa.ui.component.UiConstants.bold;
+import static com.quanlynhakhoa.ui.component.UiConstants.font;
+import com.quanlynhakhoa.ui.dialog.DlgThongTinBenhNhan;
+import com.quanlynhakhoa.ui.dialog.HopThoaiLoi;
+import com.toedter.calendar.JDateChooser;
+
+/**
+ * Báo cáo thống kê bệnh nhân theo khoảng ngày: thẻ tổng, biểu đồ, bảng.
+ */
 public class PnlThongKeBenhNhan extends JPanel {
 
     private static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     private static final DateTimeFormatter NGAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-    private static final DateTimeFormatter THU_NGAY =
-            DateTimeFormatter.ofPattern("EEEE, dd/MM/yyyy", Locale.of("vi", "VN"));
+    private static final DateTimeFormatter THU_NGAY
+            = DateTimeFormatter.ofPattern("EEEE, dd/MM/yyyy", Locale.of("vi", "VN"));
 
     private final ThongKeBenhNhanDAO dao = new ThongKeBenhNhanDAO();
     private final JDateChooser dpTu = new JDateChooser();
@@ -92,6 +96,9 @@ public class PnlThongKeBenhNhan extends JPanel {
     private List<BenhNhanTrongKy> hienTai = List.of();
     private SwingWorker<?, ?> worker;
 
+    /**
+     * Tạo trang thống kê bệnh nhân.
+     */
     public PnlThongKeBenhNhan() {
         super(new BorderLayout(0, 14));
         setBackground(BACKGROUND);
@@ -102,10 +109,16 @@ public class PnlThongKeBenhNhan extends JPanel {
         taiDuLieu();
     }
 
+    /**
+     * Tải lại thống kê theo khoảng ngày hiện tại.
+     */
     public void lamMoi() {
         taiDuLieu();
     }
 
+    /**
+     * Dựng toàn bộ giao diện của trang.
+     */
     private void initComponents() {
         JPanel north = new JPanel();
         north.setOpaque(false);
@@ -132,6 +145,9 @@ public class PnlThongKeBenhNhan extends JPanel {
         add(body, BorderLayout.CENTER);
     }
 
+    /**
+     * Dựng tiêu đề trang.
+     */
     private JPanel taoHeader() {
         JPanel p = new JPanel(new BorderLayout());
         p.setOpaque(false);
@@ -154,6 +170,9 @@ public class PnlThongKeBenhNhan extends JPanel {
         return p;
     }
 
+    /**
+     * Dựng bộ lọc khoảng ngày.
+     */
     private JPanel taoBoLoc() {
         SurfacePanel card = new SurfacePanel(new BorderLayout(10, 0));
         card.setBorder(new EmptyBorder(10, 14, 10, 14));
@@ -183,6 +202,9 @@ public class PnlThongKeBenhNhan extends JPanel {
         return card;
     }
 
+    /**
+     * Giới hạn lịch chọn ngày không cho ngày không hợp lệ.
+     */
     private void cauHinhNgay(JDateChooser chooser) {
         chooser.setDateFormatString("dd/MM/yyyy");
         chooser.setFont(font(12));
@@ -191,6 +213,9 @@ public class PnlThongKeBenhNhan extends JPanel {
         ((javax.swing.JTextField) chooser.getDateEditor().getUiComponent()).setEditable(false);
     }
 
+    /**
+     * Dựng hàng thẻ chỉ số tổng hợp.
+     */
     private JPanel taoKpi() {
         JPanel row = new JPanel(new GridLayout(1, 3, 14, 0));
         row.setOpaque(false);
@@ -201,12 +226,18 @@ public class PnlThongKeBenhNhan extends JPanel {
         return row;
     }
 
+    /**
+     * Tạo một thẻ chỉ số.
+     */
     private static JPanel kpiCard(String title, JLabel value) {
         value.setFont(bold(26));
         value.setForeground(TEAL_DARK);
         return kpiKhung(title, value);
     }
 
+    /**
+     * Tạo khung thẻ chỉ số có tiêu đề và giá trị.
+     */
     private static JPanel kpiKhung(String title, JLabel value) {
         SurfacePanel card = new SurfacePanel(new BorderLayout(0, 6));
         card.setBorder(new EmptyBorder(14, 16, 14, 16));
@@ -218,6 +249,9 @@ public class PnlThongKeBenhNhan extends JPanel {
         return card;
     }
 
+    /**
+     * Dựng khung biểu đồ.
+     */
     private JPanel taoChart() {
         SurfacePanel card = new SurfacePanel(new BorderLayout(0, 8));
         card.setBorder(new EmptyBorder(14, 16, 12, 16));
@@ -236,6 +270,9 @@ public class PnlThongKeBenhNhan extends JPanel {
         return card;
     }
 
+    /**
+     * Dựng bảng chi tiết theo ngày.
+     */
     private JPanel taoBang() {
         SurfacePanel card = new SurfacePanel(new BorderLayout(0, 8));
         card.setBorder(new EmptyBorder(14, 16, 12, 16));
@@ -289,7 +326,9 @@ public class PnlThongKeBenhNhan extends JPanel {
         return card;
     }
 
-    /** Ô trống hiển thị gọn gàng, căn giữa ngay trong khung bảng. */
+    /**
+     * Tạo ô thông báo trống căn giữa.
+     */
     private static JPanel oTrong(String tieuDe, String moTa) {
         JPanel box = new JPanel(new java.awt.GridBagLayout());
         box.setBackground(Color.WHITE);
@@ -318,6 +357,9 @@ public class PnlThongKeBenhNhan extends JPanel {
         return box;
     }
 
+    /**
+     * Gắn sự kiện cho bộ lọc và bảng.
+     */
     private void addEvents() {
         // Ràng buộc khoảng ngày ngay trên lịch: ngày không hợp lệ bị làm mờ, không chọn được.
         dpTu.addPropertyChangeListener("date", e -> {
@@ -347,11 +389,17 @@ public class PnlThongKeBenhNhan extends JPanel {
         });
     }
 
+    /**
+     * Đặt khoảng ngày vào hai ô chọn ngày.
+     */
     private void datKhoang(LocalDate tu, LocalDate den) {
         dpTu.setDate(Date.from(tu.atStartOfDay(ZONE).toInstant()));
         dpDen.setDate(Date.from(den.atStartOfDay(ZONE).toInstant()));
     }
 
+    /**
+     * Tải dữ liệu thống kê chạy nền.
+     */
     private void taiDuLieu() {
         LocalDate tu = ngay(dpTu);
         LocalDate den = ngay(dpDen);
@@ -400,6 +448,9 @@ public class PnlThongKeBenhNhan extends JPanel {
         worker.execute();
     }
 
+    /**
+     * Đưa dữ liệu lên thẻ, biểu đồ và bảng.
+     */
     private void hienThi(LocalDate tu, LocalDate den, DuLieu d) {
         TomTat tt = d.tomTat();
         lblLuot.setText(String.valueOf(tt.soLuotKham()));
@@ -433,7 +484,7 @@ public class PnlThongKeBenhNhan extends JPanel {
         boolean coBenhNhan = !d.benhNhan().isEmpty();
         lblGhiChu.setText(co
                 ? soNgayCoDuLieu + " ngày có khám · " + tt.soLuotKham() + " lượt · "
-                  + tt.soBenhNhan() + " bệnh nhân (" + tt.soBenhNhanMoi() + " mới)"
+                + tt.soBenhNhan() + " bệnh nhân (" + tt.soBenhNhanMoi() + " mới)"
                 : "Không có dữ liệu để thống kê");
         bieuDo.setPoints(chart);
         lblChartTrong.setText(" ");
@@ -441,6 +492,9 @@ public class PnlThongKeBenhNhan extends JPanel {
         ((java.awt.CardLayout) pnlBang.getLayout()).show(pnlBang, coBenhNhan ? "bang" : "trong");
     }
 
+    /**
+     * Hiện hộp thông tin của bệnh nhân ở dòng đã chọn.
+     */
     private void moThongTin(int row) {
         if (row < 0 || row >= hienTai.size()) {
             return;
@@ -448,6 +502,9 @@ public class PnlThongKeBenhNhan extends JPanel {
         DlgThongTinBenhNhan.hien(javax.swing.SwingUtilities.getWindowAncestor(this), hienTai.get(row));
     }
 
+    /**
+     * Lấy dòng chẩn đoán đầu tiên để hiện gọn trong bảng.
+     */
     private static String chanDoanNgan(String s) {
         if (s == null || s.isBlank()) {
             return "—";
@@ -464,25 +521,41 @@ public class PnlThongKeBenhNhan extends JPanel {
         return "—";
     }
 
-    private static String money(double v) {
+    /**
+     * Định dạng số tiền hiển thị.
+     */
+    private static String money(BigDecimal v) {
         NumberFormat nf = NumberFormat.getNumberInstance(Locale.of("vi", "VN"));
         nf.setMaximumFractionDigits(0);
         return nf.format(v) + " đ";
     }
 
+    /**
+     * Lấy ngày từ ô chọn ngày, null nếu trống.
+     */
     private static LocalDate ngay(JDateChooser chooser) {
         return chooser.getDate() == null ? null
                 : chooser.getDate().toInstant().atZone(ZONE).toLocalDate();
     }
 
+    /**
+     * Dữ liệu tải về: số liệu theo ngày và tổng hợp.
+     */
     private record DuLieu(List<TheoNgay> ds, TomTat tomTat,
             List<BenhNhanTrongKy> benhNhan) {
+
     }
 
+    /**
+     * Thoát ký tự đặc biệt của HTML.
+     */
     private static String escapeHtml(String s) {
         return s == null ? "" : s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
+    /**
+     * Tạo nhãn văn bản.
+     */
     private static JLabel nhan(String text) {
         JLabel l = new JLabel(text);
         l.setFont(font(11));
@@ -490,6 +563,9 @@ public class PnlThongKeBenhNhan extends JPanel {
         return l;
     }
 
+    /**
+     * Tạo renderer cho tiêu đề cột.
+     */
     private static DefaultTableCellRenderer headerRenderer(int align) {
         DefaultTableCellRenderer h = new DefaultTableCellRenderer();
         h.setOpaque(true);
@@ -501,13 +577,18 @@ public class PnlThongKeBenhNhan extends JPanel {
         return h;
     }
 
-    /** Ô bệnh nhân trong bảng: căn lề, giãn cách thoáng, nền chọn bo gọn. */
+    /**
+     * Vẽ ô bệnh nhân trong bảng.
+     */
     private static final class OBenhNhan extends DefaultTableCellRenderer {
 
         private final int align;
         private final Color fg;
         private final java.awt.Font f;
 
+        /**
+         * Tạo renderer với căn lề, màu và font.
+         */
         OBenhNhan(int align, Color fg, java.awt.Font f) {
             this.align = align;
             this.fg = fg;
@@ -529,22 +610,33 @@ public class PnlThongKeBenhNhan extends JPanel {
         }
     }
 
+    /**
+     * Vẽ biểu đồ số bệnh nhân theo ngày.
+     */
     private static final class BieuDoBenhNhan extends JPanel {
 
         private List<TheoNgay> points = List.of();
 
+        /**
+         * Tạo biểu đồ rỗng.
+         */
         BieuDoBenhNhan() {
             setOpaque(false);
             setPreferredSize(new Dimension(280, 240));
             setMinimumSize(new Dimension(160, 160));
         }
 
+        /**
+         * Đặt dữ liệu cho biểu đồ và vẽ lại.
+         */
         void setPoints(List<TheoNgay> points) {
             this.points = List.copyOf(points);
             repaint();
         }
 
-        /** Rút gọn số tiền cho nhãn biểu đồ: 700000 → 700K, 1200000 → 1,2tr. */
+        /**
+         * Rút gọn số tiền cho nhãn biểu đồ.
+         */
         private static String tienGon(long v) {
             if (v >= 1_000_000) {
                 double tr = v / 1_000_000.0;

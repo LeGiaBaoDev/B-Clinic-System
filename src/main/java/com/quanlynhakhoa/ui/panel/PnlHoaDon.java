@@ -1,28 +1,39 @@
 package com.quanlynhakhoa.ui.panel;
 
-import static com.quanlynhakhoa.ui.component.UiConstants.*;
 import java.awt.BorderLayout;
-import javax.swing.BoxLayout;
+
 import javax.swing.Box;
+import javax.swing.BoxLayout;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.border.EmptyBorder;
 
+import static com.quanlynhakhoa.ui.component.UiConstants.BACKGROUND;
+import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEXT;
+import static com.quanlynhakhoa.ui.component.UiConstants.bold;
+import static com.quanlynhakhoa.ui.component.UiConstants.font;
+
 /**
- * Trang "Hóa đơn" (mục Hóa đơn trên thanh nav): tiêu đề như ảnh thiết kế, bên dưới là thẻ danh sách
- * hóa đơn {@link PnlDanhSachHoaDon} (tab phân loại, tìm kiếm, bảng, Xem / Thu tiền).
- * Hàng thẻ số liệu phía trên danh sách (hóa đơn chờ thu, tổng cần thu, đã thu hôm nay) sẽ thêm sau.
+ * Trang "Hóa đơn" (mục Hóa đơn trên thanh nav): tiêu đề như ảnh thiết kế, bên
+ * dưới là thẻ danh sách hóa đơn {@link PnlDanhSachHoaDon} (tab phân loại, tìm
+ * kiếm, bảng, Xem / Thu tiền). Hàng thẻ số liệu phía trên danh sách (hóa đơn
+ * chờ thu, tổng cần thu, đã thu hôm nay) sẽ thêm sau.
  *
- * <p>Thu tiền vẫn dùng hộp thanh toán của Bảo (gọi từ thẻ danh sách), trang này không viết SQL.</p>
+ * <p>
+ * Thu tiền vẫn dùng hộp thanh toán của Bảo (gọi từ thẻ danh sách), trang này
+ * không viết SQL.</p>
  */
 public class PnlHoaDon extends JPanel {
 
     private final PnlDanhSachHoaDon pnlDanhSach;
 
+    /** Tạo trang hóa đơn dùng danh sách thật. */
     public PnlHoaDon() {
         this(new PnlDanhSachHoaDon());
     }
 
+    /** Tạo trang hóa đơn với danh sách tùy ý, dùng cho test. */
     PnlHoaDon(PnlDanhSachHoaDon pnlDanhSach) {
         super(new BorderLayout(0, 18));
         this.pnlDanhSach = pnlDanhSach;
@@ -33,6 +44,7 @@ public class PnlHoaDon extends JPanel {
         add(pnlDanhSach, BorderLayout.CENTER);
     }
 
+    /** Dựng tiêu đề trang. */
     private JPanel taoTieuDe() {
         JPanel chu = new JPanel();
         chu.setOpaque(false);
@@ -49,7 +61,7 @@ public class PnlHoaDon extends JPanel {
         return chu;
     }
 
-    /** Tải lại danh sách (thanh nav gọi mỗi khi mở trang). */
+    /** Tải lại danh sách khi mở trang. */
     public void lamMoi() {
         pnlDanhSach.lamMoiDuLieu();
     }

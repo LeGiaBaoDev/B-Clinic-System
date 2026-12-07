@@ -1,18 +1,46 @@
 package com.quanlynhakhoa.ui.dialog;
 
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
+import java.awt.Window;
+import java.util.concurrent.ExecutionException;
+
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JDialog;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
+import javax.swing.border.EmptyBorder;
+
 import com.quanlynhakhoa.dao.TaiKhoanDAO;
 import com.quanlynhakhoa.exception.BusinessException;
 import com.quanlynhakhoa.exception.DataAccessException;
+import static com.quanlynhakhoa.ui.component.UiConstants.GREEN;
+import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
+import static com.quanlynhakhoa.ui.component.UiConstants.SURFACE;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEAL;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEXT;
+import static com.quanlynhakhoa.ui.component.UiConstants.bold;
+import static com.quanlynhakhoa.ui.component.UiConstants.font;
 import com.quanlynhakhoa.util.GuiMail;
-import static com.quanlynhakhoa.ui.component.UiConstants.*;
-import java.awt.*;
-import java.util.concurrent.ExecutionException;
-import javax.swing.*;
-import javax.swing.border.EmptyBorder;
 
-/** Bước 2 quên mật khẩu: nhập mã OTP đã gửi tới email liên kết. */
+/**
+ * Bước 2 quên mật khẩu: nhập mã OTP đã gửi tới email liên kết.
+ */
 public class DlgNhapOtp extends JDialog {
 
+    /**
+     * Tạo hộp thoại nhập mã OTP.
+     */
     public DlgNhapOtp(Window owner, String maTK, String email) {
         super(owner, "Xác thực mã OTP", ModalityType.APPLICATION_MODAL);
         setName("nhapOtp");
@@ -25,7 +53,11 @@ public class DlgNhapOtp extends JDialog {
         setLocationRelativeTo(owner);
     }
 
+    /**
+     * Form nhập mã OTP.
+     */
     static final class NoiDung extends JPanel {
+
         private final String maTK;
         private final String email;
         private final Window chuSoHuu;
@@ -36,6 +68,9 @@ public class DlgNhapOtp extends JDialog {
         private final JButton btnHuy = new JButton("Hủy");
         private boolean dangXuLy;
 
+        /**
+         * Tạo form nhập mã OTP.
+         */
         NoiDung(String maTK, String email, Window chuSoHuu) {
             super(new BorderLayout(0, 16));
             this.maTK = maTK;
@@ -113,6 +148,9 @@ public class DlgNhapOtp extends JDialog {
             txtOtp.addActionListener(e -> xacThuc());
         }
 
+        /**
+         * Xác thực mã OTP đã nhập.
+         */
         private void xacThuc() {
             if (dangXuLy) {
                 return;
@@ -145,7 +183,7 @@ public class DlgNhapOtp extends JDialog {
                         lblThongBao.setForeground(new Color(0xC94C48));
                         lblThongBao.setText(cause instanceof BusinessException
                                 || cause instanceof DataAccessException
-                                ? cause.getMessage() : "Không xác thực được mã. Vui lòng thử lại.");
+                                        ? cause.getMessage() : "Không xác thực được mã. Vui lòng thử lại.");
                     } catch (InterruptedException ex) {
                         Thread.currentThread().interrupt();
                         dangXuLy(false);
@@ -154,6 +192,9 @@ public class DlgNhapOtp extends JDialog {
             }.execute();
         }
 
+        /**
+         * Mở bước đặt mật khẩu mới.
+         */
         private void moDatMatKhauMoi(String otp) {
             Window cuaSo = SwingUtilities.getWindowAncestor(this);
             if (cuaSo != null) {
@@ -162,6 +203,9 @@ public class DlgNhapOtp extends JDialog {
             new DlgDatMatKhauMoi(chuSoHuu, maTK, otp).setVisible(true);
         }
 
+        /**
+         * Gửi lại mã OTP.
+         */
         private void guiLai() {
             if (dangXuLy) {
                 return;
@@ -192,7 +236,7 @@ public class DlgNhapOtp extends JDialog {
                         lblThongBao.setForeground(new Color(0xC94C48));
                         lblThongBao.setText(cause instanceof BusinessException
                                 || cause instanceof DataAccessException
-                                ? cause.getMessage() : "Không gửi lại được mã. Vui lòng thử lại.");
+                                        ? cause.getMessage() : "Không gửi lại được mã. Vui lòng thử lại.");
                     } catch (InterruptedException ex) {
                         Thread.currentThread().interrupt();
                     }
@@ -200,6 +244,9 @@ public class DlgNhapOtp extends JDialog {
             }.execute();
         }
 
+        /**
+         * Khóa hoặc mở form khi đang xử lý.
+         */
         private void dangXuLy(boolean value) {
             dangXuLy = value;
             txtOtp.setEnabled(!value);

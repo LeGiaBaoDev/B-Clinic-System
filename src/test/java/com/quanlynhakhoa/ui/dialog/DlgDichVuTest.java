@@ -93,7 +93,7 @@ class DlgDichVuTest {
         });
         nhapHopLe();
         SwingUtilities.invokeAndWait(() -> {
-            form.txaLoTrinh.setText("Buổi 1: khám\nBuổi 2: cạo vôi");
+            form.chkNhieuBuoi.setSelected(true);
             form.cboPhanLoaiThue.setSelectedIndex(3);
             form.luuDichVu();
         });
@@ -102,9 +102,9 @@ class DlgDichVuTest {
         DichVu dv = daGui.get();
         assertTrue(ngoaiEdt.get());
         assertEquals("Cạo vôi răng", dv.getTenDV());
-        assertEquals(300_000, dv.getDonGia());
+        assertEquals(0, new java.math.BigDecimal("300000").compareTo(dv.getDonGia()));
         assertEquals(30, dv.getThoiLuong());
-        assertEquals("Buổi 1: khám\nBuổi 2: cạo vôi", dv.getLoTrinhDichVu());
+        assertTrue(dv.isNhieuBuoi());
         assertEquals(LoaiDichVu.THAM_MY, dv.getLoaiDichVu().getTenLoaiDV());
         assertEquals(MucThue.THUE_10, dv.getLoaiDichVu().getMucThueGTGT());
         assertEquals("DV007", daLuu.get().getMaDV());
@@ -138,79 +138,6 @@ class DlgDichVuTest {
 
     // ---- Gợi ý lộ trình ----
 
-    /** 7 lộ trình đã lưu, mới nhất trước (giống thứ tự DAO trả về). */
-    private static final java.util.List<String> DA_LUU = java.util.List.of(
-            "Buổi 1: lấy tủy\nBuổi 2: trám bít sau 7–14 ngày",
-            "Buổi 1: khám\nBuổi 2: cạo vôi",
-            "Buổi 1: lấy dấu\nBuổi 2: gắn sứ",
-            "Buổi 1: tẩy trắng tại ghế",
-            "Buổi 1: nhổ răng\nBuổi 2: cắt chỉ sau 7 ngày",
-            "Buổi 1: chụp phim",
-            "Buổi 1: tư vấn niềng");
-
-    @Test
-    void locGoiY_theoDoanDaGo_toiDa5_giuThuTuMoiNhat() {
-        assertEquals(DA_LUU.subList(0, 5), DlgDichVu.NoiDung.locGoiY(DA_LUU, ""), "Ô trống: 5 cái mới nhất");
-        assertEquals(java.util.List.of(DA_LUU.get(0), DA_LUU.get(1), DA_LUU.get(2), DA_LUU.get(4)),
-                DlgDichVu.NoiDung.locGoiY(DA_LUU, "BUỔI 2"), "Không phân biệt hoa thường, giữ thứ tự mới nhất");
-        assertEquals(java.util.List.of(DA_LUU.get(3)), DlgDichVu.NoiDung.locGoiY(DA_LUU, "tẩy trắng"));
-        assertTrue(DlgDichVu.NoiDung.locGoiY(DA_LUU, DA_LUU.get(5)).isEmpty(), "Đã điền y hệt thì không gợi ý lại");
-        assertTrue(DlgDichVu.NoiDung.locGoiY(DA_LUU, "không có").isEmpty());
-    }
-
-    @Test
-    void moForm_hienGoiY_goThiLoc_bamThiDien() throws Exception {
-        SwingUtilities.invokeAndWait(() -> form = new DlgDichVu.NoiDung(dv -> true, daLuu::set,
-                () -> daDong.set(true), () -> DA_LUU));
-        choDen(() -> demGoiY() == DlgDichVu.NoiDung.SO_GOI_Y);
-
-        SwingUtilities.invokeAndWait(() -> form.txaLoTrinh.setText("cạo"));
-        choDen(() -> demGoiY() == 1);
-
-        SwingUtilities.invokeAndWait(() -> {
-            javax.swing.JLabel khung = (javax.swing.JLabel) timGoiY(0);
-            assertTrue(khung.getText().contains("Buổi 1: khám · Buổi 2: cạo vôi"), "Các buổi nối thành 1 dòng");
-            // Giả lập bấm chuột vào khung gợi ý.
-            for (java.awt.event.MouseListener l : khung.getMouseListeners()) {
-                l.mouseClicked(new java.awt.event.MouseEvent(khung, java.awt.event.MouseEvent.MOUSE_CLICKED,
-                        0, 0, 1, 1, 1, false));
-            }
-            assertEquals(DA_LUU.get(1), form.txaLoTrinh.getText());
-            assertEquals(0, demGoiY(), "Đã điền đúng gợi ý thì gợi ý đó biến mất");
-        });
-    }
-
-    @Test
-    void loTrinhDeTrong_guiNullXuongDao() throws Exception {
-        taoForm(dv -> true);
-        nhapHopLe();
-        SwingUtilities.invokeAndWait(() -> {
-            form.txaLoTrinh.setText("   ");
-            form.luuDichVu();
-        });
-        choDen(() -> daLuu.get() != null);
-        assertNull(daGui.get().getLoTrinhDichVu(), "Lộ trình trống được lưu NULL");
-    }
-
-    private int demGoiY() {
-        int dem = 0;
-        for (java.awt.Component c : form.pnlGoiY.getComponents()) {
-            if (c.getName() != null && c.getName().startsWith("goiY")) {
-                dem++;
-            }
-        }
-        return dem;
-    }
-
-    private java.awt.Component timGoiY(int thuTu) {
-        for (java.awt.Component c : form.pnlGoiY.getComponents()) {
-            if (("goiY" + thuTu).equals(c.getName())) {
-                return c;
-            }
-        }
-        throw new AssertionError("Thiếu khung gợi ý " + thuTu);
-    }
-
     @Test
     void nutDong_huyThaoTac() throws Exception {
         taoForm(dv -> true);
@@ -221,9 +148,9 @@ class DlgDichVuTest {
 
     @Test
     void docDonGia_nhanNhieuCachNhap() {
-        assertEquals(300_000, DlgDichVu.NoiDung.docDonGia("300.000"));
-        assertEquals(300_000, DlgDichVu.NoiDung.docDonGia("300,000 ₫"));
-        assertEquals(1_500_000, DlgDichVu.NoiDung.docDonGia(" 1 500 000đ "));
+        assertEquals(0, new java.math.BigDecimal("300000").compareTo(DlgDichVu.NoiDung.docDonGia("300.000")));
+        assertEquals(0, new java.math.BigDecimal("300000").compareTo(DlgDichVu.NoiDung.docDonGia("300,000 ₫")));
+        assertEquals(0, new java.math.BigDecimal("1500000").compareTo(DlgDichVu.NoiDung.docDonGia(" 1 500 000đ ")));
         assertNull(DlgDichVu.NoiDung.docDonGia("-5"));
         assertNull(DlgDichVu.NoiDung.docDonGia(""));
         assertNull(DlgDichVu.NoiDung.docDonGia("12a"));

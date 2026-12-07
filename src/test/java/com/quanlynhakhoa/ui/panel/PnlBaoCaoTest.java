@@ -209,4 +209,15 @@ class PnlBaoCaoTest {
             }
         }
     }
+
+    @Test
+    void kyThangDungOBienThangNganVaDauCuoiNam() {
+        KhoangNgay t12 = PnlBaoCao.khoangCua(Ky.THANG, LocalDate.of(2026, 12, 2));
+        assertEquals(new KhoangNgay(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31)), t12);
+        assertEquals(new KhoangNgay(LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30)), PnlBaoCao.kyTruoc(Ky.THANG, t12));
+        KhoangNgay t1 = PnlBaoCao.khoangCua(Ky.THANG, LocalDate.of(2026, 1, 15));
+        assertEquals(new KhoangNgay(LocalDate.of(2025, 12, 1), LocalDate.of(2025, 12, 31)), PnlBaoCao.kyTruoc(Ky.THANG, t1));
+        KhoangNgay t3 = PnlBaoCao.toiHomNay(PnlBaoCao.khoangCua(Ky.THANG, LocalDate.of(2026, 3, 31)), LocalDate.of(2026, 3, 30));
+        assertEquals(new KhoangNgay(LocalDate.of(2026, 2, 1), LocalDate.of(2026, 2, 28)), PnlBaoCao.kyTruoc(Ky.THANG, t3));
+    }
 }

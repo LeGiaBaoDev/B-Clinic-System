@@ -1,5 +1,6 @@
 package com.quanlynhakhoa.ui.panel;
 
+import java.math.BigDecimal;
 import com.quanlynhakhoa.entity.DichVu;
 import com.quanlynhakhoa.entity.KhachHang;
 import com.quanlynhakhoa.entity.LichHen;
@@ -24,9 +25,9 @@ final class LichHenMau {
             String tenNhaSi) {
         KhachHang kh = new KhachHang("KH00001", tenKH, LocalDate.of(1990, 1, 1), true, "0912345678",
                 "Hà Nội", "khach@example.com");
-        DichVu dv = new DichVu("DV001", tenDV, 100000, 30, null, true,
+        DichVu dv = new DichVu("DV001", tenDV, BigDecimal.valueOf(100000), 30, null, true,
                 new LoaiDichVu("LDV01", "Điều trị bệnh lý", MucThue.THUE_0));
         String lyDoHuy = trangThai == TrangThaiLichHen.DA_HUY ? "Khách bận" : null;
-        return new LichHen(maLH, gio, trangThai, null, lyDoHuy, kh, nhaSi("NV002", tenNhaSi, "0398682231"), dv, null);
+        return new LichHen(maLH, gio, trangThai, null, lyDoHuy, kh, nhaSi("NS001", tenNhaSi, "0398682231"), dv, null);
     }
 }

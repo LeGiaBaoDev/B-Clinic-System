@@ -36,7 +36,7 @@ class BaoCaoQuanLyDAOTest {
     }
 
     @Test void tyLeHoanTat_chiTinhLichDaKetThuc_khongChiaChoKhong() {
-        var stats = new KetQuaLich(100, 50, 20, 24, 4, 2);
+        var stats = new KetQuaLich(100, 50, 20, 24, 6);
         assertEquals(80.0, stats.tyLeHoanTat(), 0.001);
         assertEquals(0.0, KetQuaLich.TRONG.tyLeHoanTat());
     }

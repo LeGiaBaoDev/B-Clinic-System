@@ -1,32 +1,60 @@
 package com.quanlynhakhoa.entity;
 
+import java.math.BigDecimal;
 import java.util.Objects;
 
+/**
+ * Dịch vụ nha khoa của phòng khám.
+ */
 public class DichVu {
-    /** Khớp cột DichVu.tenDV NVARCHAR(150). */
+
+    /**
+     * Khớp cột DichVu.tenDV NVARCHAR(150).
+     */
     public static final int TEN_TOI_DA = 150;
 
     private String maDV;
     private String tenDV;
-    private double donGia;
+    private BigDecimal donGia = BigDecimal.ZERO;
     private int thoiLuong;
     private String loTrinhDichVu;
     private boolean trangThai = true;
     private LoaiDichVu loaiDichVu;
+    /**
+     * Làm theo từng răng (trám, nhổ...): màn khám cho chọn răng số.
+     */
+    private boolean theoRang;
 
+    /**
+     * Điều trị nhiều buổi: lộ trình được lập ở màn Khám.
+     */
+    private boolean nhieuBuoi;
+
+    public boolean isNhieuBuoi() {
+        return nhieuBuoi;
+    }
+
+    public void setNhieuBuoi(boolean nhieuBuoi) {
+        this.nhieuBuoi = nhieuBuoi;
+    }
+
+    public boolean isTheoRang() {
+        return theoRang;
+    }
+
+    public void setTheoRang(boolean theoRang) {
+        this.theoRang = theoRang;
+    }
+
+    /**
+     * Tạo đối tượng rỗng.
+     */
     public DichVu() {
     }
 
-    public DichVu(String maDV, String tenDV, double donGia, int thoiLuong, String loTrinhDichVu, boolean trangThai, LoaiDichVu loaiDichVu) {
-        setMaDV(maDV);
-        setTenDV(tenDV);
-        setDonGia(donGia);
-        setThoiLuong(thoiLuong);
-        setLoTrinhDichVu(loTrinhDichVu);
-        setTrangThai(trangThai);
-        setLoaiDichVu(loaiDichVu);
-    }
-
+    /**
+     * Tạo bản sao từ đối tượng khác.
+     */
     public DichVu(DichVu other) {
         this.maDV = other.maDV;
         this.tenDV = other.tenDV;
@@ -35,6 +63,21 @@ public class DichVu {
         this.loTrinhDichVu = other.loTrinhDichVu;
         this.trangThai = other.trangThai;
         this.loaiDichVu = other.loaiDichVu;
+        this.theoRang = other.theoRang;
+        this.nhieuBuoi = other.nhieuBuoi;
+    }
+
+    /**
+     * Tạo đối tượng và kiểm tra dữ liệu đầu vào.
+     */
+    public DichVu(String maDV, String tenDV, BigDecimal donGia, int thoiLuong, String loTrinhDichVu, boolean trangThai, LoaiDichVu loaiDichVu) {
+        setMaDV(maDV);
+        setTenDV(tenDV);
+        setDonGia(donGia);
+        setThoiLuong(thoiLuong);
+        setLoTrinhDichVu(loTrinhDichVu);
+        setTrangThai(trangThai);
+        setLoaiDichVu(loaiDichVu);
     }
 
     public String getMaDV() {
@@ -62,15 +105,15 @@ public class DichVu {
         this.tenDV = tenDV.trim();
     }
 
-    public double getDonGia() {
+    public BigDecimal getDonGia() {
         return donGia;
     }
 
-    public void setDonGia(double donGia) {
-        if (donGia <= 0) {
+    public void setDonGia(BigDecimal value) {
+        if (value == null || value.signum() <= 0) {
             throw new IllegalArgumentException("Đơn giá phải lớn hơn 0");
         }
-        this.donGia = donGia;
+        donGia = ChiTietHoaDon.tien(value);
     }
 
     public int getThoiLuong() {

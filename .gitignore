@@ -33,4 +33,6 @@ src/main/resources/database.properties
 mail.properties
 **/mail.properties
 backups/
+app.properties
 *.bak
+src/test/resources/database.properties

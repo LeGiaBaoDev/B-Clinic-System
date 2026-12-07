@@ -94,4 +94,24 @@ class PnlDoanhThuNgayTest {
         PnlThongKeDichVuTest.choDen(() -> trang.lblThongBao.getText().equals("Không thể tải doanh thu. Vui lòng thử lại."));
         SwingUtilities.invokeAndWait(() -> assertEquals("—", trang.lblTamTinh.getText()));
     }
+
+    @Test
+    void xemTheoTuanVaThang_goiNguonKhoangDungKy() throws Exception {
+        List<LocalDate[]> khoang = new ArrayList<>();
+        SwingUtilities.invokeAndWait(() -> trang = new PnlDoanhThuNgay(ngay -> MAU, (tu, den) -> {
+            synchronized (khoang) {
+                khoang.add(new LocalDate[]{tu, den});
+            }
+            return new DoanhThuTrongNgay(tu, List.of());
+        }, () -> LocalDateTime.of(2026, 11, 5, 14, 0)));
+        PnlThongKeDichVuTest.choDen(() -> trang.model.getRowCount() == 3);
+        SwingUtilities.invokeAndWait(() -> trang.btnTuan.doClick());
+        PnlThongKeDichVuTest.choDen(() -> khoang.size() == 1);
+        assertEquals(LocalDate.of(2026, 11, 2), khoang.getLast()[0], "Tuần bắt đầu thứ Hai");
+        assertEquals(LocalDate.of(2026, 11, 8), khoang.getLast()[1]);
+        SwingUtilities.invokeAndWait(() -> trang.btnThang.doClick());
+        PnlThongKeDichVuTest.choDen(() -> khoang.size() == 2);
+        assertEquals(LocalDate.of(2026, 11, 1), khoang.getLast()[0]);
+        assertEquals(LocalDate.of(2026, 11, 30), khoang.getLast()[1]);
+    }
 }

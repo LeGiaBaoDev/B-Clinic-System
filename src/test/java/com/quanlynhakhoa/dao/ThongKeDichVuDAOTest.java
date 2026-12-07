@@ -6,6 +6,7 @@ import com.quanlynhakhoa.config.DatabaseConnection;
 import com.quanlynhakhoa.dao.ThongKeDichVuDAO.DichVuXepHang;
 import com.quanlynhakhoa.dao.ThongKeDichVuDAO.TieuChi;
 import com.quanlynhakhoa.entity.DichVu;
+import com.quanlynhakhoa.entity.HoaDon;
 import com.quanlynhakhoa.entity.LoaiDichVu;
 import com.quanlynhakhoa.entity.enums.MucThue;
 import com.quanlynhakhoa.entity.enums.VaiTro;
@@ -38,7 +39,6 @@ class ThongKeDichVuDAOTest {
 
     private final ThongKeDichVuDAO dao = new ThongKeDichVuDAO();
     private final DichVuDAO dichVuDAO = new DichVuDAO();
-    private final List<String> hoaDon = new ArrayList<>();
     private final List<String> phieuKham = new ArrayList<>();
     private final List<String> dichVu = new ArrayList<>();
     private String maKH;
@@ -87,14 +87,12 @@ class ThongKeDichVuDAOTest {
     @AfterEach
     void don() throws SQLException {
         try (Connection c = ketNoi()) {
-            for (String hd : hoaDon) {
-                chay(c, "DELETE FROM HoaDon WHERE maHD=?", hd); // xóa hóa đơn trước thì trigger mới cho xóa chi tiết
-            }
             for (String pk : phieuKham) {
-                chay(c, "DELETE FROM PhieuKham WHERE maPK=?", pk); // chi tiết xóa theo (ON DELETE CASCADE)
+                HoaDonMau.don(c, pk);
             }
             chay(c, "DELETE FROM HoSoBenhAn WHERE maHSBA=?", maHS);
             chay(c, "DELETE FROM KhachHang WHERE maKH=?", maKH);
+            chay(c, "DELETE FROM VoucherDichVu WHERE maVoucher=?", maVC);
             chay(c, "DELETE FROM Voucher WHERE maVoucher=?", maVC);
             for (String dv : dichVu) {
                 chay(c, "DELETE FROM DichVu WHERE maDV=?", dv);
@@ -180,7 +178,7 @@ class ThongKeDichVuDAOTest {
     // ===================== Tạo dữ liệu =====================
 
     private DichVu themDichVu(String ten, double gia, String tenLoai, MucThue thue) {
-        DichVu dv = new DichVu(null, tien + ten, gia, 30, null, true, new LoaiDichVu(null, tenLoai, thue));
+        DichVu dv = new DichVu(null, tien + ten, BigDecimal.valueOf(gia), 30, null, true, new LoaiDichVu(null, tenLoai, thue));
         assertTrue(dichVuDAO.them(dv));
         dichVu.add(dv.getMaDV());
         return dv;
@@ -206,17 +204,15 @@ class ThongKeDichVuDAOTest {
                 };
                 chay(c, "INSERT INTO ChiTietPhieuKham(maPK,maDV,maNV_NhaSi,trieuChung,chanDoan,donViTinh,soLuong,"
                         + "donGia,mucThueGTGT) VALUES(?,?,?,N'Kiểm thử',N'Kiểm thử',N'Lần',?,?,?)",
-                        maPK, dv.getMaDV(), DaoTestSupport.NV_NHA_SI, d[1], BigDecimal.valueOf(dv.getDonGia()), thue);
+                        maPK, dv.getMaDV(), DaoTestSupport.NV_NHA_SI, d[1], dv.getDonGia(), thue);
+            }
+            HoaDonMau.lap(c, maHD, maPK, lap);
+            if (giam > 0) {
+                HoaDonMau.giamGia(c, maHD, maVC, BigDecimal.valueOf(giam));
             }
             if (daTra) {
-                chay(c, "INSERT INTO HoaDon(maHD,maPK,maVoucher,maNV_ThuNgan,ngayLap,trangThai,hinhThucThanhToan,"
-                        + "ngayThanhToan,tongKhuyenMai) VALUES(?,?,?,?,?,1,N'Tiền mặt',?,?)",
-                        maHD, maPK, giam > 0 ? maVC : null, DaoTestSupport.NV_LE_TAN, lap, lap.plusHours(1),
-                        BigDecimal.valueOf(giam));
-            } else {
-                chay(c, "INSERT INTO HoaDon(maHD,maPK,ngayLap) VALUES(?,?,?)", maHD, maPK, lap);
+                HoaDonMau.thuDu(c, maHD, DaoTestSupport.NV_LE_TAN, HoaDon.TIEN_MAT, lap.plusHours(1));
             }
-            hoaDon.add(maHD);
         }
     }
 

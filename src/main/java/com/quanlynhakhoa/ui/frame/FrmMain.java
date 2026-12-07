@@ -1,5 +1,36 @@
 package com.quanlynhakhoa.ui.frame;
 
+import java.awt.BasicStroke;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Cursor;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.GraphicsEnvironment;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
+import java.awt.Rectangle;
+import java.awt.RenderingHints;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JSeparator;
+import javax.swing.SwingWorker;
+import javax.swing.border.EmptyBorder;
+
 import com.quanlynhakhoa.dao.NhatKyHeThongDAO;
 import com.quanlynhakhoa.entity.TaiKhoan;
 import com.quanlynhakhoa.entity.enums.VaiTro;
@@ -8,12 +39,10 @@ import com.quanlynhakhoa.ui.panel.PnlLeTan;
 import com.quanlynhakhoa.ui.panel.PnlLichNhaSi;
 import com.quanlynhakhoa.ui.panel.PnlQuanLy;
 import com.quanlynhakhoa.util.SessionManager;
-import java.awt.*;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-import javax.swing.*;
-import javax.swing.border.EmptyBorder;
 
+/**
+ * Cửa sổ chính: mở màn theo vai trò, hoặc thẻ chào mừng nếu vai trò khác.
+ */
 public class FrmMain extends JFrame {
 
     private static final Color CLR_BG = new Color(0xEDF3F4);
@@ -36,6 +65,9 @@ public class FrmMain extends JFrame {
     private final TaiKhoan taiKhoan;
     private boolean dangDangXuat;
 
+    /**
+     * Tạo cửa sổ chính và nạp màn làm việc theo vai trò tài khoản.
+     */
     public FrmMain(TaiKhoan taiKhoan) {
         this.taiKhoan = taiKhoan;
         khoiTaoFrame();
@@ -62,6 +94,9 @@ public class FrmMain extends JFrame {
         }
     }
 
+    /**
+     * Hỏi xác nhận, ghi nhật ký rồi đăng xuất về màn đăng nhập.
+     */
     private void yeuCauDangXuat() {
         if (dangDangXuat) {
             return;
@@ -109,16 +144,32 @@ public class FrmMain extends JFrame {
         }.execute();
     }
 
+    /**
+     * Đặt tiêu đề, kích thước và xử lý đóng cửa sổ.
+     */
     private void khoiTaoFrame() {
         setTitle("B-Clinic \u2014 Qu\u1ea3n l\u00fd ph\u00f2ng kh\u00e1m nha khoa");
         setDefaultCloseOperation(EXIT_ON_CLOSE);
+        addWindowListener(new java.awt.event.WindowAdapter() {
+            @Override
+            public void windowClosing(java.awt.event.WindowEvent event) {
+                if (com.quanlynhakhoa.dao.BackupDAO.dangChay()) {
+                    setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
+                    JOptionPane.showMessageDialog(FrmMain.this, "Đang sao lưu/khôi phục dữ liệu. Vui lòng đợi thao tác hoàn tất trước khi thoát.");
+                } else {
+                    setDefaultCloseOperation(EXIT_ON_CLOSE);
+                }
+            }
+        });
         setSize(780, 540);
         setMinimumSize(new Dimension(700, 480));
         setLocationRelativeTo(null);
         getContentPane().setBackground(CLR_BG);
     }
 
-    // UI
+    /**
+     * Dựng giao diện thẻ chào mừng giữa cửa sổ.
+     */
     private void khoiTaoUI() {
         JPanel outer = new JPanel(new GridBagLayout());
         outer.setBackground(CLR_BG);
@@ -132,6 +183,9 @@ public class FrmMain extends JFrame {
         outer.add(card, gbc);
     }
 
+    /**
+     * Dựng thẻ bo góc có đổ bóng chứa đầu, thân, chân.
+     */
     private JPanel taoCard() {
         JPanel card = new JPanel() {
             @Override
@@ -158,7 +212,9 @@ public class FrmMain extends JFrame {
         return card;
     }
 
-    // Header
+    /**
+     * Dựng phần đầu thẻ với biểu tượng và lời chào.
+     */
     private JPanel taoHeader() {
         JPanel header = new JPanel() {
             @Override
@@ -219,7 +275,9 @@ public class FrmMain extends JFrame {
         return header;
     }
 
-    // thông tin tài khoản
+    /**
+     * Dựng phần thân hiện vai trò và thông tin tài khoản.
+     */
     private JPanel taoBody() {
         JPanel body = new JPanel();
         body.setOpaque(false);
@@ -279,6 +337,9 @@ public class FrmMain extends JFrame {
         return body;
     }
 
+    /**
+     * Thêm một dòng nhãn và giá trị vào bảng thông tin.
+     */
     private void themInfoRow(JPanel parent, int row, String label, String value) {
         GridBagConstraints gbcL = new GridBagConstraints();
         gbcL.gridx = 0;
@@ -305,6 +366,9 @@ public class FrmMain extends JFrame {
         parent.add(lblVal, gbcV);
     }
 
+    /**
+     * Dựng phần chân thẻ có ghi chú và nút đăng xuất.
+     */
     private JPanel taoFooter() {
         JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 32, 12));
         footer.setOpaque(false);
@@ -328,6 +392,9 @@ public class FrmMain extends JFrame {
         return footerWrap;
     }
 
+    /**
+     * Tạo nút đăng xuất có hiệu ứng rê chuột.
+     */
     private JButton taoBtnDangXuat() {
         JButton btn = new JButton("\u21aa  \u0110\u0103ng xu\u1ea5t") {
             private Color bg = new Color(0xF0F0F0);
@@ -395,6 +462,9 @@ public class FrmMain extends JFrame {
         return btn;
     }
 
+    /**
+     * Lấy tên hiển thị của vai trò.
+     */
     private String tenVaiTro(VaiTro vaiTro) {
         return switch (vaiTro) {
             case QUANLY ->
@@ -406,6 +476,9 @@ public class FrmMain extends JFrame {
         };
     }
 
+    /**
+     * Lấy màu đại diện của vai trò.
+     */
     private Color mauVaiTro(VaiTro vaiTro) {
         return switch (vaiTro) {
             case QUANLY ->

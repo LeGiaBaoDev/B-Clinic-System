@@ -90,14 +90,12 @@ class ThongKeDoanhThuDAOTest {
     @AfterEach
     void don() throws SQLException {
         try (Connection c = ketNoi()) {
-            for (String hd : hoaDon) {
-                chay(c, "DELETE FROM HoaDon WHERE maHD=?", hd); // xóa hóa đơn trước thì trigger mới cho xóa chi tiết
-            }
             for (String pk : phieuKham) {
-                chay(c, "DELETE FROM PhieuKham WHERE maPK=?", pk); // chi tiết xóa theo (ON DELETE CASCADE)
+                HoaDonMau.don(c, pk);
             }
             chay(c, "DELETE FROM HoSoBenhAn WHERE maHSBA=?", maHS);
             chay(c, "DELETE FROM KhachHang WHERE maKH=?", maKH);
+            chay(c, "DELETE FROM VoucherDichVu WHERE maVoucher=?", maVC);
             chay(c, "DELETE FROM Voucher WHERE maVoucher=?", maVC);
             for (String dv : dichVu) {
                 chay(c, "DELETE FROM DichVu WHERE maDV=?", dv);
@@ -109,7 +107,7 @@ class ThongKeDoanhThuDAOTest {
 
     /**
      * Dữ liệu chuẩn, mọi hóa đơn LẬP trong ngày {@code ngay}:
-     * HĐ1 08:00 tiền mặt, voucher 280.000: Cạo vôi + Tẩy trắng -> hàng 2.800.000, thuế 250.000, thực nhận 2.770.000.
+     * HĐ1 08:00 tiền mặt, voucher 280.000: Cạo vôi + Tẩy trắng -> hàng 2.800.000, thuế sau giảm 225.000, thực nhận 2.745.000.
      * HĐ2 09:00 chuyển khoản: Bàn chải × 2 -> hàng 1.700.000, thuế 85.000, thực nhận 1.785.000.
      * HĐ3 10:00 CHƯA thanh toán: Cạo vôi -> 300.000.
      * HĐ4 11:00 tiền mặt nhưng THANH TOÁN NGÀY SAU: Bàn chải × 1 -> 850.000 + 42.500 = 892.500.
@@ -129,16 +127,16 @@ class ThongKeDoanhThuDAOTest {
         TongHopDoanhThu motNgay = dao.tongHopDoanhThu(ngay, ngay);
         assertEquals(2, motNgay.soHoaDon(), "HĐ chưa thanh toán và HĐ thanh toán ngày sau không tính");
         tien(4_500_000, motNgay.tienHang());
-        tien(335_000, motNgay.thueGTGT());
+        tien(310_000, motNgay.thueGTGT());
         tien(280_000, motNgay.giamGia());
-        tien(4_555_000, motNgay.thucNhan(), "4.500.000 + 335.000 − 280.000");
-        tien(2_770_000, motNgay.tienMat());
+        tien(4_530_000, motNgay.thucNhan(), "4.500.000 + 310.000 − 280.000");
+        tien(2_745_000, motNgay.tienMat());
         tien(1_785_000, motNgay.chuyenKhoan());
 
         TongHopDoanhThu haiNgay = dao.tongHopDoanhThu(ngay, ngay.plusDays(1));
         assertEquals(3, haiNgay.soHoaDon());
-        tien(5_447_500, haiNgay.thucNhan());
-        tien(3_662_500, haiNgay.tienMat());
+        tien(5_422_500, haiNgay.thucNhan());
+        tien(3_637_500, haiNgay.tienMat());
         assertEquals(0, haiNgay.thucNhan().compareTo(haiNgay.tienMat().add(haiNgay.chuyenKhoan())),
                 "Thực nhận = tiền mặt + chuyển khoản");
     }
@@ -150,7 +148,7 @@ class ThongKeDoanhThuDAOTest {
         List<DoanhThuMotNgay> ds = dao.doanhThuTungNgay(ngay.minusDays(1), ngay.plusDays(1));
         assertEquals(List.of(ngay.minusDays(1), ngay, ngay.plusDays(1)), ds.stream().map(DoanhThuMotNgay::ngay).toList());
         tien(0, ds.get(0).thucNhan(), "Ngày không có hóa đơn vẫn có điểm 0");
-        tien(4_555_000, ds.get(1).thucNhan());
+        tien(4_530_000, ds.get(1).thucNhan());
         tien(892_500, ds.get(2).thucNhan(), "HĐ4 tính vào ngày thanh toán");
     }
 
@@ -168,11 +166,12 @@ class ThongKeDoanhThuDAOTest {
         assertNull(chuaTra.hinhThuc());
         assertEquals("Khách doanh thu", chuaTra.tenKH());
         tien(300_000, chuaTra.tongTien());
-        tien(5_747_500, kq.tamTinh(), "2.770.000 + 1.785.000 + 300.000 + 892.500");
-        tien(5_447_500, kq.daThu());
+        tien(5_722_500, kq.tamTinh(), "2.745.000 + 1.785.000 + 300.000 + 892.500");
+        tien(5_422_500, kq.daThu());
         tien(300_000, kq.chuaThu());
-        tien(3_662_500, kq.tienMat());
+        tien(2_745_000, kq.tienMat(), "chỉ tiền thực thu trong ngày: HĐ4 thu ngày sau không tính");
         tien(1_785_000, kq.chuyenKhoan());
+        tien(892_500, dao.doanhThuTrongNgay(ngay.plusDays(1)).tienMat(), "HĐ4 được tính vào ngày thu thật");
     }
 
     @Test
@@ -201,7 +200,7 @@ class ThongKeDoanhThuDAOTest {
     // ===================== Tạo dữ liệu =====================
 
     private DichVu themDichVu(String ten, double gia, String tenLoai, MucThue thue) {
-        DichVu dv = new DichVu(null, tien + ten, gia, 30, null, true, new LoaiDichVu(null, tenLoai, thue));
+        DichVu dv = new DichVu(null, tien + ten, BigDecimal.valueOf(gia), 30, null, true, new LoaiDichVu(null, tenLoai, thue));
         assertTrue(dichVuDAO.them(dv));
         dichVu.add(dv.getMaDV());
         return dv;
@@ -230,15 +229,14 @@ class ThongKeDoanhThuDAOTest {
                 };
                 chay(c, "INSERT INTO ChiTietPhieuKham(maPK,maDV,maNV_NhaSi,trieuChung,chanDoan,donViTinh,soLuong,"
                         + "donGia,mucThueGTGT) VALUES(?,?,?,N'Kiểm thử',N'Kiểm thử',N'Lần',?,?,?)",
-                        maPK, dv.getMaDV(), DaoTestSupport.NV_NHA_SI, d[1], BigDecimal.valueOf(dv.getDonGia()), thue);
+                        maPK, dv.getMaDV(), DaoTestSupport.NV_NHA_SI, d[1], dv.getDonGia(), thue);
+            }
+            HoaDonMau.lap(c, maHD, maPK, lap);
+            if (giam > 0) {
+                HoaDonMau.giamGia(c, maHD, maVC, BigDecimal.valueOf(giam));
             }
             if (thanhToan != null) {
-                chay(c, "INSERT INTO HoaDon(maHD,maPK,maVoucher,maNV_ThuNgan,ngayLap,trangThai,hinhThucThanhToan,"
-                        + "ngayThanhToan,tongKhuyenMai) VALUES(?,?,?,?,?,1,?,?,?)",
-                        maHD, maPK, giam > 0 ? maVC : null, DaoTestSupport.NV_LE_TAN, lap, hinhThuc, thanhToan,
-                        BigDecimal.valueOf(giam));
-            } else {
-                chay(c, "INSERT INTO HoaDon(maHD,maPK,ngayLap) VALUES(?,?,?)", maHD, maPK, lap);
+                HoaDonMau.thuDu(c, maHD, DaoTestSupport.NV_LE_TAN, hinhThuc, thanhToan);
             }
             hoaDon.add(maHD);
         }

@@ -1,30 +1,47 @@
 package com.quanlynhakhoa.dao;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+
 import com.quanlynhakhoa.dao.support.JdbcHelper;
 import com.quanlynhakhoa.dao.support.PhanQuyen;
 import com.quanlynhakhoa.dao.support.PhanQuyen.Actor;
 import com.quanlynhakhoa.entity.enums.VaiTro;
 import com.quanlynhakhoa.exception.BusinessException;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.util.List;
 
+/**
+ * Thống kê bệnh nhân, lượt khám và doanh thu; nha sĩ chỉ thấy số liệu của mình.
+ */
 public class ThongKeBenhNhanDAO {
 
+    /**
+     * Số bệnh nhân của một ngày.
+     */
     public record TheoNgay(LocalDate ngay, long soBenhNhan) {
 
     }
 
+    /**
+     * Số lượng dịch vụ đã dùng.
+     */
     public record DichVuSuDung(String maDV, String tenDV, long soLuong) {
 
     }
 
+    /**
+     * Một bệnh nhân khám trong kỳ kèm lần khám gần nhất.
+     */
     public record BenhNhanTrongKy(String maKH, String tenKH, LocalDate ngaySinh,
             boolean gioiTinh, String sdt, String diaChi, String maPK, LocalDate ngayKham,
             String chanDoan, String nhaSi) {
 
     }
 
+    /**
+     * Lấy danh sách bệnh nhân khám trong khoảng ngày.
+     */
     public List<BenhNhanTrongKy> danhSachBenhNhan(LocalDate tu, LocalDate den) {
         khoangNgay(tu, den);
         return JdbcHelper.doc(c -> {
@@ -33,8 +50,8 @@ public class ThongKeBenhNhanDAO {
                     WITH LanKham AS (
                         SELECT kh.maKH,kh.tenKH,kh.ngaySinh,kh.gioiTinh,kh.sdt,kh.diaChi,
                                pk.maPK,pk.ngayLap,nv.hoTenNV,
-                               (SELECT TOP 1 ct.chanDoan FROM ChiTietPhieuKham ct
-                                WHERE ct.maPK=pk.maPK ORDER BY ct.maCTPK) AS chanDoan,
+                               COALESCE(pk.chanDoan,(SELECT TOP 1 ct.chanDoan FROM ChiTietPhieuKham ct
+                                WHERE ct.maPK=pk.maPK ORDER BY ct.maCTPK)) AS chanDoan,
                                ROW_NUMBER() OVER(PARTITION BY kh.maKH
                                    ORDER BY pk.ngayLap DESC,pk.maPK DESC) AS rn
                         FROM PhieuKham pk
@@ -58,6 +75,9 @@ public class ThongKeBenhNhanDAO {
         });
     }
 
+    /**
+     * Đếm số bệnh nhân khám theo từng ngày.
+     */
     public List<TheoNgay> thongKe(LocalDate tu, LocalDate den) {
         khoangNgay(tu, den);
         return JdbcHelper.doc(c -> {
@@ -75,6 +95,9 @@ public class ThongKeBenhNhanDAO {
         });
     }
 
+    /**
+     * Thống kê dịch vụ đã dùng trong khoảng ngày.
+     */
     public List<DichVuSuDung> dichVuSuDung(LocalDate tu, LocalDate den) {
         khoangNgay(tu, den);
         return JdbcHelper.doc(c -> {
@@ -95,7 +118,9 @@ public class ThongKeBenhNhanDAO {
         });
     }
 
-    /** Doanh thu (tổng thành tiền, đơn vị đồng) theo từng ngày — dùng cho biểu đồ. */
+    /**
+     * Tính doanh thu theo từng ngày cho biểu đồ.
+     */
     public List<TheoNgay> doanhThuTheoNgay(LocalDate tu, LocalDate den) {
         khoangNgay(tu, den);
         return JdbcHelper.doc(c -> {
@@ -112,6 +137,9 @@ public class ThongKeBenhNhanDAO {
         });
     }
 
+    /**
+     * Đếm số bệnh nhân khác nhau trong khoảng ngày.
+     */
     public long demBenhNhanKhacNhau(LocalDate tu, LocalDate den) {
         khoangNgay(tu, den);
         return JdbcHelper.doc(c -> {
@@ -126,11 +154,16 @@ public class ThongKeBenhNhanDAO {
         });
     }
 
-    /** Tổng hợp các chỉ số trong khoảng: lượt khám, bệnh nhân khác nhau, bệnh nhân mới, doanh thu. */
-    public record TomTat(long soLuotKham, long soBenhNhan, long soBenhNhanMoi, double doanhThu) {
+    /**
+     * Tổng hợp lượt khám, bệnh nhân, bệnh nhân mới và doanh thu.
+     */
+    public record TomTat(long soLuotKham, long soBenhNhan, long soBenhNhanMoi, BigDecimal doanhThu) {
 
     }
 
+    /**
+     * Tính các chỉ số tổng hợp trong khoảng ngày.
+     */
     public TomTat tongHop(LocalDate tu, LocalDate den) {
         khoangNgay(tu, den);
         return JdbcHelper.doc(c -> {
@@ -156,40 +189,25 @@ public class ThongKeBenhNhanDAO {
                     + " JOIN HoSoBenhAn hs2 ON hs2.maHSBA=pk2.maHSBA JOIN LichHen lh2 ON lh2.maLH=pk2.maLH"
                     + " WHERE hs2.maKH=hs.maKH AND pk2.trangThai='HOAN_TAT' AND pk2.ngayLap<? AND (?=1 OR lh2.maNV=?))",
                     r -> r.getLong(1), tuDt, denDt, ql, maNV, tuDt, ql, maNV);
-            double doanhThu = JdbcHelper.one(c,
+            BigDecimal doanhThu = JdbcHelper.one(c,
                     "SELECT COALESCE(SUM(ct.thanhTien),0) FROM ChiTietPhieuKham ct"
                     + " JOIN PhieuKham pk ON pk.maPK=ct.maPK JOIN LichHen lh ON lh.maLH=pk.maLH"
                     + " WHERE pk.trangThai='HOAN_TAT' AND pk.ngayLap>=? AND pk.ngayLap<? AND (?=1 OR lh.maNV=?)",
-                    r -> r.getDouble(1), tuDt, denDt, ql, maNV);
+                    r -> r.getBigDecimal(1), tuDt, denDt, ql, maNV);
             return new TomTat(luot, benhNhan, moi, doanhThu);
         });
     }
 
-    /** Dịch vụ được nha sĩ thực hiện nhiều nhất (theo tổng số lượng) trong khoảng. */
-    public record DichVuTop(String tenDV, long soLuong) {
-
-    }
-
-    public DichVuTop dichVuNhieuNhat(LocalDate tu, LocalDate den) {
-        khoangNgay(tu, den);
-        return JdbcHelper.doc(c -> {
-            Actor actor = PhanQuyen.quyen(c, VaiTro.NHASI, VaiTro.QUANLY);
-            return JdbcHelper.one(c,
-                    "SELECT TOP 1 dv.tenDV, SUM(ct.soLuong) FROM ChiTietPhieuKham ct"
-                    + " JOIN DichVu dv ON dv.maDV=ct.maDV JOIN PhieuKham pk ON pk.maPK=ct.maPK"
-                    + " JOIN LichHen lh ON lh.maLH=pk.maLH"
-                    + " WHERE pk.trangThai='HOAN_TAT' AND pk.ngayLap>=? AND pk.ngayLap<? AND (?=1 OR lh.maNV=?)"
-                    + " GROUP BY dv.tenDV ORDER BY SUM(ct.soLuong) DESC",
-                    r -> new DichVuTop(r.getString(1), r.getLong(2)),
-                    tu.atStartOfDay(), den.plusDays(1).atStartOfDay(),
-                    actor.vaiTro() == VaiTro.QUANLY, actor.maNV());
-        });
-    }
-
+    /**
+     * Kiểm tra khoảng ngày hợp lệ.
+     */
     private static void khoangNgay(LocalDate tu, LocalDate den) {
         yeuCau(tu != null && den != null && !den.isBefore(tu), "Khoảng ngày không hợp lệ.");
     }
 
+    /**
+     * Báo lỗi nghiệp vụ khi điều kiện sai.
+     */
     private static void yeuCau(boolean dieuKien, String message) {
         if (!dieuKien) {
             throw new BusinessException(message);

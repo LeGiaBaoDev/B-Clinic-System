@@ -1,20 +1,58 @@
 package com.quanlynhakhoa.ui.frame;
 
+import java.awt.BasicStroke;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Cursor;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.GridLayout;
+import java.awt.Insets;
+import java.awt.RenderingHints;
+import java.awt.event.ActionEvent;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.awt.geom.RoundRectangle2D;
+import java.awt.image.BufferedImage;
+
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.ImageIcon;
+import javax.swing.JButton;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JPasswordField;
+import javax.swing.JTextField;
+import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
+import javax.swing.border.EmptyBorder;
+
 import com.quanlynhakhoa.dao.TaiKhoanDAO;
 import com.quanlynhakhoa.entity.TaiKhoan;
 import com.quanlynhakhoa.exception.BusinessException;
 import com.quanlynhakhoa.exception.DataAccessException;
-import com.quanlynhakhoa.util.SessionManager;
-import com.quanlynhakhoa.util.QuyTacTaiKhoan;
 import com.quanlynhakhoa.ui.dialog.DlgDoiMatKhauLanDau;
-import java.awt.*;
-import java.awt.event.*;
-import java.awt.geom.RoundRectangle2D;
-import java.awt.image.BufferedImage;
-import javax.swing.*;
-import javax.swing.border.EmptyBorder;
+import com.quanlynhakhoa.util.QuyTacTaiKhoan;
+import com.quanlynhakhoa.util.SessionManager;
 
+/**
+ * Màn đăng nhập: kiểm tra tài khoản, đổi mật khẩu mặc định, mở quên mật khẩu.
+ */
 public class FrmDangNhap extends JFrame {
+
     // Màu sắc
     private static final Color CLR_LEFT_BG = new Color(0x1A3C40);
     private static final Color CLR_TEAL = new Color(0x1A7A7A);
@@ -59,6 +97,9 @@ public class FrmDangNhap extends JFrame {
 
     private final BufferedImage logoProcessed;
 
+    /**
+     * Tạo màn đăng nhập và gắn sự kiện.
+     */
     public FrmDangNhap() {
         logoProcessed = loadLogo();
         khoiTaoFrame();
@@ -66,6 +107,9 @@ public class FrmDangNhap extends JFrame {
         ganSuKien();
     }
 
+    /**
+     * Nạp và thu nhỏ logo; null nếu không có ảnh.
+     */
     private BufferedImage loadLogo() {
         java.net.URL url = getClass().getClassLoader().getResource("images/logo.png");
         if (url == null) {
@@ -96,7 +140,9 @@ public class FrmDangNhap extends JFrame {
         }
     }
 
-    // Khởi tạo frame
+    /**
+     * Đặt tiêu đề, kích thước và nền cửa sổ.
+     */
     private void khoiTaoFrame() {
         setTitle("B-Clinic — Quản lý phòng khám nha khoa");
         setDefaultCloseOperation(EXIT_ON_CLOSE);
@@ -106,6 +152,9 @@ public class FrmDangNhap extends JFrame {
         getContentPane().setBackground(CLR_OUTER_BG);
     }
 
+    /**
+     * Dựng bố cục hai bên của màn đăng nhập.
+     */
     private void khoiTaoComponents() {
         JPanel outer = new JPanel(new GridBagLayout());
         outer.setBackground(CLR_OUTER_BG);
@@ -176,7 +225,9 @@ public class FrmDangNhap extends JFrame {
         outer.add(statusBar, gbc);
     }
 
-    // Panel trái
+    /**
+     * Dựng panel trái có logo và tên phòng khám.
+     */
     private JPanel taoLeftPanel() {
         JPanel panel = new JPanel() {
             @Override
@@ -262,7 +313,9 @@ public class FrmDangNhap extends JFrame {
         return panel;
     }
 
-    // Panel phải
+    /**
+     * Dựng panel phải chứa form đăng nhập.
+     */
     private JPanel taoRightPanel() {
         JPanel panel = new JPanel(new GridBagLayout());
         panel.setBackground(CLR_RIGHT_BG);
@@ -348,7 +401,9 @@ public class FrmDangNhap extends JFrame {
         return panel;
     }
 
-    // Helper components
+    /**
+     * Tạo nhãn tiêu đề cho ô nhập.
+     */
     private JLabel taoLabel(String text) {
         JLabel lbl = new JLabel(text);
         lbl.setFont(FONT_LABEL);
@@ -357,6 +412,9 @@ public class FrmDangNhap extends JFrame {
         return lbl;
     }
 
+    /**
+     * Dựng ô nhập tên đăng nhập.
+     */
     private JPanel taoUserNamePanel() {
         txtTenDangNhap = new JTextField() {
             @Override
@@ -456,6 +514,9 @@ public class FrmDangNhap extends JFrame {
         return wrapper;
     }
 
+    /**
+     * Dựng ô nhập mật khẩu kèm nút hiện/ẩn.
+     */
     private JPanel taoPasswordPanel() {
         txtMatKhau = new JPasswordField() {
             @Override
@@ -553,6 +614,9 @@ public class FrmDangNhap extends JFrame {
         return wrapper;
     }
 
+    /**
+     * Dựng banner báo lỗi.
+     */
     private JPanel taoErrorBanner() {
         JPanel panel = new JPanel(new BorderLayout(8, 0)) {
             @Override
@@ -595,6 +659,9 @@ public class FrmDangNhap extends JFrame {
         return panel;
     }
 
+    /**
+     * Tạo nút đăng nhập có hiệu ứng rê chuột.
+     */
     private JButton taoBtnDangNhap() {
         JButton btn = new JButton("→  Đăng nhập") {
             private Color currentBg = CLR_TEAL;
@@ -657,7 +724,9 @@ public class FrmDangNhap extends JFrame {
         return btn;
     }
 
-    // Sự kiện
+    /**
+     * Gắn sự kiện cho nút, ô nhập và liên kết quên mật khẩu.
+     */
     private void ganSuKien() {
         btnDangNhap.addActionListener(this::xuLyDangNhap);
         txtTenDangNhap.addActionListener(this::xuLyDangNhap);
@@ -682,21 +751,32 @@ public class FrmDangNhap extends JFrame {
         txtMatKhau.addKeyListener(hideError);
     }
 
+    /**
+     * Xử lý khi bấm đăng nhập.
+     */
     private void xuLyDangNhap(ActionEvent e) {
         thucHienDangNhap();
     }
 
+    /**
+     * Bật/tắt hiện mật khẩu.
+     */
     private void xuLyHienMatKhau(ActionEvent e) {
         hienMatKhau = !hienMatKhau;
         txtMatKhau.setEchoChar(hienMatKhau ? (char) 0 : '●');
         btnToggleMatKhau.repaint();
     }
 
+    /**
+     * Mở hộp thoại quên mật khẩu.
+     */
     private void moQuenMatKhau() {
         new com.quanlynhakhoa.ui.dialog.DlgQuenMatKhau(this).setVisible(true);
     }
 
-    // Logic đăng nhập
+    /**
+     * Kiểm tra form, đăng nhập nền, bắt đổi mật khẩu mặc định.
+     */
     private void thucHienDangNhap() {
         String ten = txtTenDangNhap.getText().trim();
         String mk = new String(txtMatKhau.getPassword());
@@ -744,7 +824,7 @@ public class FrmDangNhap extends JFrame {
                 } catch (java.util.concurrent.ExecutionException ex) {
                     Throwable cause = ex.getCause();
                     if (cause instanceof BusinessException) {
-                        // Sai mật khẩu — hiện lỗi inline ô mật khẩu
+                        // Lỗi nghiệp vụ (sai mật khẩu, khóa tạm...) — hiện cả lỗi ở ô mật khẩu
                         hienLoi("Không thể đăng nhập", cause.getMessage());
                         txtMatKhau.setText("");
                         txtMatKhau.requestFocus();
@@ -762,13 +842,16 @@ public class FrmDangNhap extends JFrame {
         worker.execute();
     }
 
+    /**
+     * Đóng màn đăng nhập và mở cửa sổ chính.
+     */
     private void dangNhapThanhCong(TaiKhoan tk) {
         dispose();
         SwingUtilities.invokeLater(() -> new FrmMain(tk).setVisible(true));
     }
 
     /**
-     * Hiện cả banner lỗi trên và lỗi inline ô mật khẩu
+     * Hiện banner lỗi và đánh dấu lỗi ở ô mật khẩu.
      */
     private void hienLoi(String title, String sub) {
         hienErrorBanner(title, sub);
@@ -779,7 +862,7 @@ public class FrmDangNhap extends JFrame {
     }
 
     /**
-     * Ẩn tất cả lỗi
+     * Ẩn mọi lỗi đang hiện.
      */
     private void anLoi() {
         anErrorBanner();
@@ -787,6 +870,9 @@ public class FrmDangNhap extends JFrame {
         lblMatKhauError.setVisible(false);
     }
 
+    /**
+     * Hiện banner lỗi với tiêu đề và mô tả.
+     */
     private void hienErrorBanner(String title, String sub) {
         lblErrorMsg.setText(title);
         lblErrorSub.setText("<html>" + sub + "</html>");
@@ -796,6 +882,9 @@ public class FrmDangNhap extends JFrame {
         repaint();
     }
 
+    /**
+     * Ẩn banner lỗi và dấu lỗi ô mật khẩu.
+     */
     private void anErrorBanner() {
         if (pnlError.isVisible()) {
             pnlError.setVisible(false);

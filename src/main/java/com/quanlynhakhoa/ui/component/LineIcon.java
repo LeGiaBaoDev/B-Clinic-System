@@ -1,9 +1,22 @@
 package com.quanlynhakhoa.ui.component;
 
-import java.awt.*;
-import java.awt.geom.*;
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.geom.Arc2D;
+import java.awt.geom.Ellipse2D;
+import java.awt.geom.Line2D;
+import java.awt.geom.Path2D;
+import java.awt.geom.RoundRectangle2D;
+
 import javax.swing.Icon;
 
+/**
+ * Biểu tượng nét mảnh vẽ bằng Java2D theo loại.
+ */
 public final class LineIcon implements Icon {
 
     public enum Type {
@@ -14,6 +27,9 @@ public final class LineIcon implements Icon {
     private final Color color;
     private final int size;
 
+    /**
+     * Tạo biểu tượng theo loại, màu và kích thước.
+     */
     public LineIcon(Type type, Color color, int size) {
         this.type = type;
         this.color = color;
@@ -28,6 +44,9 @@ public final class LineIcon implements Icon {
         return size;
     }
 
+    /**
+     * Vẽ biểu tượng theo loại đã chọn.
+     */
     public void paintIcon(Component c, Graphics graphics, int x, int y) {
         Graphics2D g = (Graphics2D) graphics.create();
         g.translate(x, y);

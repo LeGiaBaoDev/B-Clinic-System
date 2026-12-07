@@ -1,5 +1,6 @@
 package com.quanlynhakhoa.ui.panel;
 
+import java.math.BigDecimal;
 import com.formdev.flatlaf.FlatLightLaf;
 import com.quanlynhakhoa.config.DatabaseConnection;
 import com.quanlynhakhoa.config.FlywayMigration;
@@ -71,13 +72,13 @@ public final class ChayThuPnlDichVu {
         LoaiDichVu dieuTri = loai(loaiDAO, LoaiDichVu.DIEU_TRI, MucThue.THUE_0);
         LoaiDichVu vatTu = loai(loaiDAO, LoaiDichVu.VAT_TU, MucThue.THUE_5);
         LoaiDichVu thamMy = loai(loaiDAO, LoaiDichVu.THAM_MY, MucThue.THUE_10);
-        dichVuDAO.them(new DichVu(null, "Khám tổng quát", 150_000, 20, null, true, dieuTri));
-        dichVuDAO.them(new DichVu(null, "Cạo vôi răng", 300_000, 30, null, true, dieuTri));
-        dichVuDAO.them(new DichVu(null, "Điều trị tủy", 1_500_000, 60,
+        dichVuDAO.them(new DichVu(null, "Khám tổng quát", BigDecimal.valueOf(150_000), 20, null, true, dieuTri));
+        dichVuDAO.them(new DichVu(null, "Cạo vôi răng", BigDecimal.valueOf(300_000), 30, null, true, dieuTri));
+        dichVuDAO.them(new DichVu(null, "Điều trị tủy", BigDecimal.valueOf(1_500_000), 60,
                 "Buổi 1: lấy tủy\nBuổi 2: trám bít ống tủy sau 7–14 ngày", true, dieuTri));
-        dichVuDAO.them(new DichVu(null, "Bàn chải điện", 850_000, 5, null, true, vatTu));
-        dichVuDAO.them(new DichVu(null, "Tẩy trắng răng", 2_500_000, 90, null, true, thamMy));
-        DichVu cu = new DichVu(null, "Dán sứ Veneer (gói cũ)", 6_000_000, 120, null, true, thamMy);
+        dichVuDAO.them(new DichVu(null, "Bàn chải điện", BigDecimal.valueOf(850_000), 5, null, true, vatTu));
+        dichVuDAO.them(new DichVu(null, "Tẩy trắng răng", BigDecimal.valueOf(2_500_000), 90, null, true, thamMy));
+        DichVu cu = new DichVu(null, "Dán sứ Veneer (gói cũ)", BigDecimal.valueOf(6_000_000), 120, null, true, thamMy);
         dichVuDAO.them(cu);
         dichVuDAO.ngungCungCap(cu.getMaDV());
     }

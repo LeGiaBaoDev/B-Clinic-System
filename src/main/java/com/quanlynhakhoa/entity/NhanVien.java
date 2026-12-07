@@ -1,9 +1,14 @@
 package com.quanlynhakhoa.entity;
 
-import com.quanlynhakhoa.util.DinhDang;
 import java.util.Objects;
 
+import com.quanlynhakhoa.util.DinhDang;
+
+/**
+ * Nhân viên (quản lý, nha sĩ, lễ tân).
+ */
 public class NhanVien {
+
     private String maNV;
     private String hoTenNV;
     private boolean gioiTinh;
@@ -11,9 +16,15 @@ public class NhanVien {
     private String email;
     private String chuyenMon;
 
+    /**
+     * Tạo đối tượng rỗng.
+     */
     public NhanVien() {
     }
 
+    /**
+     * Tạo đối tượng và kiểm tra dữ liệu đầu vào.
+     */
     public NhanVien(String maNV, String hoTenNV, boolean gioiTinh, String sdt, String email, String chuyenMon) {
         setMaNV(maNV);
         setHoTenNV(hoTenNV);
@@ -23,7 +34,9 @@ public class NhanVien {
         setChuyenMon(chuyenMon);
     }
 
-    /** Dựng từ dữ liệu đã lưu, bỏ qua kiểm tra định dạng. */
+    /**
+     * Dựng từ dữ liệu đã lưu, bỏ qua kiểm tra định dạng.
+     */
     public static NhanVien tuDuLieu(String maNV, String hoTenNV, boolean gioiTinh,
             String sdt, String email, String chuyenMon) {
         NhanVien nv = new NhanVien();
@@ -36,6 +49,9 @@ public class NhanVien {
         return nv;
     }
 
+    /**
+     * Tạo bản sao từ đối tượng khác.
+     */
     public NhanVien(NhanVien other) {
         this.maNV = other.maNV;
         this.hoTenNV = other.hoTenNV;
@@ -50,7 +66,7 @@ public class NhanVien {
     }
 
     public void setMaNV(String maNV) {
-        if (maNV != null && !maNV.matches("NV\\d{3}")) {
+        if (maNV != null && (!maNV.matches("(QL|NS|LT)\\d{3}") || maNV.endsWith("000"))) {
             throw new IllegalArgumentException("Mã nhân viên không đúng định dạng");
         }
         this.maNV = maNV;

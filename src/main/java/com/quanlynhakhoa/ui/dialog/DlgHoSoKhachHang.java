@@ -1,17 +1,5 @@
 package com.quanlynhakhoa.ui.dialog;
 
-import com.quanlynhakhoa.dao.KhachHangDAO;
-import com.quanlynhakhoa.entity.KhachHang;
-import com.quanlynhakhoa.ui.component.LineIcon;
-import com.quanlynhakhoa.ui.component.SurfacePanel;
-import static com.quanlynhakhoa.ui.component.UiConstants.BACKGROUND;
-import static com.quanlynhakhoa.ui.component.UiConstants.GREEN;
-import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
-import static com.quanlynhakhoa.ui.component.UiConstants.TEAL;
-import static com.quanlynhakhoa.ui.component.UiConstants.TEAL_LIGHT;
-import static com.quanlynhakhoa.ui.component.UiConstants.TEXT;
-import static com.quanlynhakhoa.ui.component.UiConstants.bold;
-import static com.quanlynhakhoa.ui.component.UiConstants.font;
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
@@ -25,6 +13,7 @@ import java.awt.RenderingHints;
 import java.awt.Window;
 import java.awt.event.KeyEvent;
 import java.time.format.DateTimeFormatter;
+
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
@@ -36,6 +25,22 @@ import javax.swing.KeyStroke;
 import javax.swing.SwingConstants;
 import javax.swing.border.EmptyBorder;
 
+import com.quanlynhakhoa.dao.KhachHangDAO;
+import com.quanlynhakhoa.entity.KhachHang;
+import com.quanlynhakhoa.ui.component.LineIcon;
+import com.quanlynhakhoa.ui.component.SurfacePanel;
+import static com.quanlynhakhoa.ui.component.UiConstants.BACKGROUND;
+import static com.quanlynhakhoa.ui.component.UiConstants.GREEN;
+import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEAL;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEAL_LIGHT;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEXT;
+import static com.quanlynhakhoa.ui.component.UiConstants.bold;
+import static com.quanlynhakhoa.ui.component.UiConstants.font;
+
+/**
+ * Hộp thoại hồ sơ khách hàng gồm thông tin, lịch sử và ghi chú.
+ */
 public class DlgHoSoKhachHang extends JDialog {
 
     private static final DateTimeFormatter NGAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
@@ -62,6 +67,9 @@ public class DlgHoSoKhachHang extends JDialog {
     private final TabButton btnHoSo = new TabButton("Hồ sơ bệnh án", THE_HOSO);
     private final TabButton btnGhiChu = new TabButton("Ghi chú", THE_GHICHU);
 
+    /**
+     * Tạo hộp thoại hồ sơ khách hàng.
+     */
     private DlgHoSoKhachHang(Window owner, KhachHangDAO.TomTat tomTat, Runnable khiCapNhat) {
         super(owner, "Hồ sơ bệnh nhân", ModalityType.MODELESS);
         this.tomTat = tomTat;
@@ -86,6 +94,9 @@ public class DlgHoSoKhachHang extends JDialog {
         new DlgHoSoKhachHang(owner, tomTat, khiCapNhat).setVisible(true);
     }
 
+    /**
+     * Dựng nội dung hồ sơ.
+     */
     private JPanel taoNoiDung() {
         JPanel root = new JPanel(new BorderLayout(0, 16));
         root.setBackground(BACKGROUND);
@@ -170,6 +181,9 @@ public class DlgHoSoKhachHang extends JDialog {
         return root;
     }
 
+    /**
+     * Dựng thẻ thông tin bệnh nhân.
+     */
     private JPanel theBenhNhan() {
         SurfacePanel card = new SurfacePanel(new BorderLayout(16, 0));
         card.setBorder(new EmptyBorder(16, 18, 16, 18));
@@ -225,6 +239,9 @@ public class DlgHoSoKhachHang extends JDialog {
         return card;
     }
 
+    /**
+     * Dựng thẻ tóm tắt một chỉ số.
+     */
     private JPanel theTomTat(String nhan, JLabel giaTri, LineIcon.Type icon, Color mau) {
         SurfacePanel card = new SurfacePanel(new BorderLayout(0, 5));
         card.setBorder(new EmptyBorder(12, 14, 12, 14));
@@ -242,6 +259,9 @@ public class DlgHoSoKhachHang extends JDialog {
         return card;
     }
 
+    /**
+     * Dựng thẻ lịch sử khám.
+     */
     private JPanel taoTheLichSu() {
         SurfacePanel card = new SurfacePanel(new BorderLayout(0, 10));
         card.setBorder(new EmptyBorder(16, 18, 16, 18));
@@ -262,6 +282,9 @@ public class DlgHoSoKhachHang extends JDialog {
         return card;
     }
 
+    /**
+     * Dựng thẻ hồ sơ bệnh án.
+     */
     private JPanel taoTheHoSo() {
         SurfacePanel card = new SurfacePanel(new BorderLayout(0, 10));
         card.setBorder(new EmptyBorder(16, 18, 16, 18));
@@ -282,6 +305,9 @@ public class DlgHoSoKhachHang extends JDialog {
         return card;
     }
 
+    /**
+     * Dựng thẻ ghi chú.
+     */
     private JPanel taoTheGhiChu() {
         SurfacePanel card = new SurfacePanel(new BorderLayout());
         card.setBorder(new EmptyBorder(16, 18, 16, 18));
@@ -292,6 +318,9 @@ public class DlgHoSoKhachHang extends JDialog {
         return card;
     }
 
+    /**
+     * Nạp dữ liệu hồ sơ lên các thẻ.
+     */
     private void napDuLieu() {
         KhachHang kh = tomTat.khachHang();
         lblTen.setText(kh.getTenKH());
@@ -325,6 +354,9 @@ public class DlgHoSoKhachHang extends JDialog {
         }
     }
 
+    /**
+     * Chuyển sang thẻ được chọn.
+     */
     private void chonTab(String the) {
         theTab.show(pnlTab, the);
         btnLich.datChon(THE_LICH.equals(the));
@@ -332,6 +364,9 @@ public class DlgHoSoKhachHang extends JDialog {
         btnGhiChu.datChon(THE_GHICHU.equals(the));
     }
 
+    /**
+     * Mở form sửa thông tin khách hàng.
+     */
     private void moSua() {
         try {
             KhachHang ketQua = DlgKhachHang.capNhat(this, tomTat.khachHang());
@@ -355,6 +390,9 @@ public class DlgHoSoKhachHang extends JDialog {
         }
     }
 
+    /**
+     * Rút gọn tên thành chữ viết tắt.
+     */
     private static String vietTat(String ten) {
         String[] phan = ten.trim().split("\\s+");
         if (phan.length == 1) {
@@ -364,11 +402,17 @@ public class DlgHoSoKhachHang extends JDialog {
                 .toUpperCase(java.util.Locale.ROOT);
     }
 
+    /**
+     * Nút chuyển giữa các thẻ của hồ sơ.
+     */
     private final class TabButton extends JButton {
 
         private final String the;
         private boolean chon;
 
+        /**
+         * Tạo nút chuyển thẻ.
+         */
         TabButton(String text, String the) {
             super(text);
             this.the = the;
@@ -382,6 +426,9 @@ public class DlgHoSoKhachHang extends JDialog {
             addActionListener(e -> chonTab(the));
         }
 
+        /**
+         * Đổi kiểu nút theo đang chọn hay không.
+         */
         void datChon(boolean chon) {
             this.chon = chon;
             setForeground(chon ? TEAL : MUTED);

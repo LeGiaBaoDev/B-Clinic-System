@@ -1,33 +1,77 @@
 package com.quanlynhakhoa.ui.dialog;
 
-import com.quanlynhakhoa.dao.TaiKhoanDAO;
-import com.quanlynhakhoa.entity.NhanVien;
-import com.quanlynhakhoa.entity.TaiKhoan;
-import com.quanlynhakhoa.entity.enums.VaiTro;
-import com.quanlynhakhoa.exception.BusinessException;
-import static com.quanlynhakhoa.ui.component.UiConstants.*;
-import com.quanlynhakhoa.util.SessionManager;
-import com.quanlynhakhoa.util.QuyTacTaiKhoan;
-import java.awt.*;
-import java.awt.event.*;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Container;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.GraphicsEnvironment;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.GridLayout;
+import java.awt.Insets;
+import java.awt.Rectangle;
+import java.awt.Window;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
+import java.awt.event.KeyEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.util.concurrent.ExecutionException;
 import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import javax.swing.*;
+
+import javax.swing.DefaultListCellRenderer;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JComponent;
+import javax.swing.JDialog;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextField;
+import javax.swing.JViewport;
+import javax.swing.KeyStroke;
+import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
 import javax.swing.border.EmptyBorder;
 
+import com.quanlynhakhoa.dao.TaiKhoanDAO;
+import com.quanlynhakhoa.entity.NhanVien;
+import com.quanlynhakhoa.entity.TaiKhoan;
+import com.quanlynhakhoa.entity.enums.VaiTro;
+import com.quanlynhakhoa.exception.BusinessException;
+import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
+import static com.quanlynhakhoa.ui.component.UiConstants.SURFACE;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEAL;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEXT;
+import static com.quanlynhakhoa.ui.component.UiConstants.bold;
+import static com.quanlynhakhoa.ui.component.UiConstants.font;
+import com.quanlynhakhoa.util.QuyTacTaiKhoan;
+import com.quanlynhakhoa.util.SessionManager;
+
+/**
+ * Hộp thoại thêm nhân viên cùng tài khoản.
+ */
 public class DlgThemNhanVien extends JDialog {
 
-    public DlgThemNhanVien(Window owner, Consumer<NhanVien> daTao) {
-        super(owner, "Thêm nhân viên và tài khoản", ModalityType.APPLICATION_MODAL);
-        NoiDung form = new NoiDung(new TaiKhoanDAO()::taoNhanVienVaTaiKhoan,
-                nv -> { dispose(); daTao.accept(nv); }, this::dispose);
+    /**
+     * Form thêm nhân viên dạng panel để nhúng cạnh danh sách (PnlNhanVien);
+     * dialog bên dưới dùng lại cùng form.
+     */
+    public static JPanel taoForm(Consumer<NhanVien> daTao, Runnable dong) {
+        NoiDung form = new NoiDung(new TaiKhoanDAO()::taoNhanVienVaTaiKhoan, daTao, dong);
         new SwingWorker<java.util.List<String>, Void>() {
             protected java.util.List<String> doInBackground() {
                 return new TaiKhoanDAO().layTatCa().stream().map(TaiKhoan::getTenTK).toList();
             }
+
             protected void done() {
                 try {
                     form.capNhatTenDaDung(get());
@@ -38,11 +82,25 @@ public class DlgThemNhanVien extends JDialog {
                 }
             }
         }.execute();
+        return form;
+    }
+
+    /**
+     * Tạo hộp thoại thêm nhân viên.
+     */
+    public DlgThemNhanVien(Window owner, Consumer<NhanVien> daTao) {
+        super(owner, "Thêm nhân viên và tài khoản", ModalityType.APPLICATION_MODAL);
+        NoiDung form = (NoiDung) taoForm(nv -> {
+            dispose();
+            daTao.accept(nv);
+        }, this::dispose);
         setContentPane(form);
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
         addWindowListener(new WindowAdapter() {
             @Override
-            public void windowClosing(WindowEvent e) { form.yeuCauDong(); }
+            public void windowClosing(WindowEvent e) {
+                form.yeuCauDong();
+            }
         });
         getRootPane().setDefaultButton(form.btnLuu);
         getRootPane().registerKeyboardAction(e -> form.yeuCauDong(),
@@ -53,8 +111,12 @@ public class DlgThemNhanVien extends JDialog {
         setLocationRelativeTo(owner);
     }
 
-    /** Nội dung tách khỏi cửa sổ để kiểm tra nhập liệu và luồng lưu không cần mở dialog. */
+    /**
+     * Nội dung tách khỏi cửa sổ để kiểm tra nhập liệu và luồng lưu không cần mở
+     * dialog.
+     */
     static final class NoiDung extends JPanel {
+
         private static final Logger LOG = Logger.getLogger(DlgThemNhanVien.class.getName());
         private final JTextField txtHoTen = new JTextField();
         private final JComboBox<String> cboGioiTinh = new JComboBox<>(new String[]{"Nam", "Nữ"});
@@ -78,17 +140,30 @@ public class DlgThemNhanVien extends JDialog {
         private String hoTenDaNhap = "";
         private java.util.List<String> tenDaDung = java.util.List.of();
 
+        /**
+         * Cập nhật danh sách tên đăng nhập đã dùng.
+         */
         void capNhatTenDaDung(java.util.List<String> ten) {
             tenDaDung = java.util.List.copyOf(ten);
-            if (!dangLuu) { dongBoVaiTro(); }
+            if (!dangLuu) {
+                dongBoVaiTro();
+            }
         }
 
-        JButton nutLuu() { return btnLuu; }
+        JButton nutLuu() {
+            return btnLuu;
+        }
 
+        /**
+         * Tạo form thêm nhân viên.
+         */
         NoiDung(BiPredicate<NhanVien, TaiKhoan> luu, Consumer<NhanVien> daTao, Runnable dong) {
             this(luu, daTao, dong, null, () -> true);
         }
 
+        /**
+         * Tạo form thêm hoặc sửa nhân viên và tài khoản.
+         */
         NoiDung(BiPredicate<NhanVien, TaiKhoan> luu, Consumer<NhanVien> daTao, Runnable dong,
                 TaiKhoan banDau, java.util.function.BooleanSupplier xacNhanKhoa) {
             super(new BorderLayout(0, 16));
@@ -125,7 +200,9 @@ public class DlgThemNhanVien extends JDialog {
             txtHoTen.addFocusListener(new FocusAdapter() {
                 @Override
                 public void focusLost(FocusEvent e) {
-                    if (!dangLuu) { chotHoTen(); }
+                    if (!dangLuu) {
+                        chotHoTen();
+                    }
                 }
             });
             cboChuyenMon.setEditable(false);
@@ -138,9 +215,12 @@ public class DlgThemNhanVien extends JDialog {
                         boolean selected, boolean focus) {
                     super.getListCellRendererComponent(list, value, index, selected, focus);
                     setText(value == null ? "" : switch ((VaiTro) value) {
-                        case QUANLY -> "Quản lý";
-                        case NHASI -> "Nha sĩ";
-                        case LETAN -> "Lễ tân";
+                        case QUANLY ->
+                            "Quản lý";
+                        case NHASI ->
+                            "Nha sĩ";
+                        case LETAN ->
+                            "Lễ tân";
                     });
                     return this;
                 }
@@ -187,7 +267,9 @@ public class DlgThemNhanVien extends JDialog {
                 field.addFocusListener(new FocusAdapter() {
                     @Override
                     public void focusLost(FocusEvent e) {
-                        if (!dangLuu) { hienLoiTruong(field); }
+                        if (!dangLuu) {
+                            hienLoiTruong(field);
+                        }
                     }
                 });
             }
@@ -200,7 +282,12 @@ public class DlgThemNhanVien extends JDialog {
                 txtEmail.setText(nv.getEmail());
                 cboGioiTinh.setSelectedIndex(nv.isGioiTinh() ? 0 : 1);
                 cboChuyenMon.setSelectedIndex(switch (banDau.getVaiTro()) {
-                    case NHASI -> 0; case LETAN -> 1; case QUANLY -> 2;
+                    case NHASI ->
+                        0;
+                    case LETAN ->
+                        1;
+                    case QUANLY ->
+                        2;
                 });
                 cboTrangThai.setSelectedIndex(banDau.isTrangThai() ? 0 : 1);
                 chotHoTen();
@@ -208,7 +295,10 @@ public class DlgThemNhanVien extends JDialog {
             }
         }
 
-        /** Nền và nhãn nhận click để kết thúc nhập; giữ thao tác riêng của các ô/nút. */
+        /**
+         * Nền và nhãn nhận click để kết thúc nhập; giữ thao tác riêng của các
+         * ô/nút.
+         */
         private void choPhepRoiOTrenNen(Component component) {
             if (!(component instanceof JPanel || component instanceof JLabel
                     || component instanceof JViewport || component instanceof JScrollPane)) {
@@ -223,23 +313,38 @@ public class DlgThemNhanVien extends JDialog {
                 }
             });
             if (component instanceof Container container) {
-                for (Component child : container.getComponents()) { choPhepRoiOTrenNen(child); }
+                for (Component child : container.getComponents()) {
+                    choPhepRoiOTrenNen(child);
+                }
             }
         }
 
+        /**
+         * Lấy các ô nhập văn bản của form.
+         */
         private JTextField[] cacTruong() {
             return new JTextField[]{txtHoTen, txtSdt, txtEmail};
         }
 
+        /**
+         * Suy ra vai trò từ chuyên môn đã chọn.
+         */
         private VaiTro vaiTroTheoChuyenMon() {
             return switch (cboChuyenMon.getSelectedIndex()) {
-                case 0 -> VaiTro.NHASI;
-                case 1 -> VaiTro.LETAN;
-                case 2 -> VaiTro.QUANLY;
-                default -> throw new IllegalStateException("Chuyên môn chưa được chọn.");
+                case 0 ->
+                    VaiTro.NHASI;
+                case 1 ->
+                    VaiTro.LETAN;
+                case 2 ->
+                    VaiTro.QUANLY;
+                default ->
+                    throw new IllegalStateException("Chuyên môn chưa được chọn.");
             };
         }
 
+        /**
+         * Đồng bộ vai trò với chuyên môn.
+         */
         private void dongBoVaiTro() {
             cboVaiTro.setSelectedItem(vaiTroTheoChuyenMon());
             cboVaiTro.setEnabled(false);
@@ -255,6 +360,9 @@ public class DlgThemNhanVien extends JDialog {
             }
         }
 
+        /**
+         * Chuẩn hóa họ tên khi rời ô nhập.
+         */
         private void chotHoTen() {
             String ten = java.text.Normalizer.normalize(txtHoTen.getText(), java.text.Normalizer.Form.NFC)
                     .replaceAll("(?U)\\s+", " ").trim().toLowerCase(java.util.Locale.ROOT);
@@ -269,17 +377,26 @@ public class DlgThemNhanVien extends JDialog {
             dongBoVaiTro();
         }
 
+        /**
+         * Thêm tiêu đề mục vào form.
+         */
         private void themMuc(JPanel form, int row, String text) {
             JLabel label = new JLabel(text);
             label.setFont(bold(11));
             label.setForeground(TEAL);
             GridBagConstraints c = new GridBagConstraints();
-            c.gridx = 0; c.gridy = row; c.gridwidth = 2; c.weightx = 1;
+            c.gridx = 0;
+            c.gridy = row;
+            c.gridwidth = 2;
+            c.weightx = 1;
             c.fill = GridBagConstraints.HORIZONTAL;
             c.insets = new Insets(row == 0 ? 0 : 12, 0, 10, 0);
             form.add(label, c);
         }
 
+        /**
+         * Thêm một ô nhập kèm nhãn vào form.
+         */
         private void themTruong(JPanel form, int row, int col, String text, JComponent input, String name) {
             JPanel group = new JPanel(new BorderLayout(0, 5));
             group.setOpaque(false);
@@ -302,30 +419,48 @@ public class DlgThemNhanVien extends JDialog {
                 group.add(error, BorderLayout.SOUTH);
             }
             GridBagConstraints c = new GridBagConstraints();
-            c.gridx = col; c.gridy = row; c.weightx = 1;
+            c.gridx = col;
+            c.gridy = row;
+            c.weightx = 1;
             c.fill = GridBagConstraints.HORIZONTAL;
             c.insets = new Insets(0, col == 0 ? 0 : 10, 12, col == 0 ? 10 : 0);
             form.add(group, c);
         }
 
+        /**
+         * Kiểm tra một ô và trả lỗi nếu có.
+         */
         private String loiTruong(JTextField field) {
             try {
                 NhanVien nv = new NhanVien();
-                if (field == txtHoTen) { nv.setHoTenNV(field.getText()); }
-                else if (field == txtSdt) { nv.setSdt(field.getText()); }
-                else if (field == txtEmail) {
-                    if (field.getText().trim().length() > 100) { return "Email tối đa 100 ký tự."; }
+                if (field == txtHoTen) {
+                    nv.setHoTenNV(field.getText());
+                } else if (field == txtSdt) {
+                    nv.setSdt(field.getText());
+                } else if (field == txtEmail) {
+                    if (field.getText().trim().length() > 100) {
+                        return "Email tối đa 100 ký tự.";
+                    }
                     nv.setEmail(field.getText());
                 }
                 return null;
             } catch (IllegalArgumentException ex) {
-                if (field == txtHoTen) { return "Họ tên cần ít nhất 2 từ, tối đa 100 ký tự."; }
-                if (field == txtSdt) { return "10 số, bắt đầu 03/05/07/08/09."; }
-                if (field == txtEmail) { return "Email dạng ten@example.com (≤100 ký tự)."; }
+                if (field == txtHoTen) {
+                    return "Họ tên cần ít nhất 2 từ, tối đa 100 ký tự.";
+                }
+                if (field == txtSdt) {
+                    return "10 số, bắt đầu 03/05/07/08/09.";
+                }
+                if (field == txtEmail) {
+                    return "Email dạng ten@example.com (≤100 ký tự).";
+                }
                 return ex.getMessage();
             }
         }
 
+        /**
+         * Kiểm tra một ô và hiện lỗi ngay dưới ô.
+         */
         private String hienLoiTruong(JTextField field) {
             String error = loiTruong(field);
             field.putClientProperty("JComponent.outline", error == null ? null : "error");
@@ -337,8 +472,13 @@ public class DlgThemNhanVien extends JDialog {
             return error;
         }
 
+        /**
+         * Kiểm tra và lưu nhân viên cùng tài khoản.
+         */
         private void taoNhanVien() {
-            if (dangLuu) { return; }
+            if (dangLuu) {
+                return;
+            }
             TaiKhoan actor = SessionManager.getInstance().getCurrentUser();
             if (actor == null || actor.getVaiTro() != VaiTro.QUANLY) {
                 lblThongBao.setText("Chỉ Quản lý được quản lý nhân viên và tài khoản.");
@@ -359,9 +499,11 @@ public class DlgThemNhanVien extends JDialog {
             TaiKhoan tk;
             try {
                 tk = new TaiKhoan(banDau == null ? null : banDau.getMaTK(),
-                        banDau == null ? QuyTacTaiKhoan.tenDangNhap(nv.getHoTenNV(), vaiTroTheoChuyenMon()) : banDau.getTenTK(),
+                        banDau == null ? QuyTacTaiKhoan.goiYTenDangNhap(vaiTroTheoChuyenMon(), tenDaDung) : banDau.getTenTK(),
                         banDau == null ? QuyTacTaiKhoan.MAT_KHAU_MAC_DINH : "[Ẩn]", vaiTroTheoChuyenMon(), true, nv);
-                if (banDau != null) { tk.setTrangThai(cboTrangThai.getSelectedIndex() == 0); }
+                if (banDau != null) {
+                    tk.setTrangThai(cboTrangThai.getSelectedIndex() == 0);
+                }
             } catch (IllegalArgumentException ex) {
                 lblThongBao.setText(ex.getMessage());
                 return;
@@ -373,14 +515,18 @@ public class DlgThemNhanVien extends JDialog {
             lblThongBao.setText("Đang lưu nhân viên và tài khoản...");
             new SwingWorker<Boolean, Void>() {
                 @Override
-                protected Boolean doInBackground() { return luu.test(nv, tk); }
+                protected Boolean doInBackground() {
+                    return luu.test(nv, tk);
+                }
 
                 @Override
                 protected void done() {
                     boolean success = false;
                     try {
                         success = get();
-                        if (!success) { lblThongBao.setText("Chưa lưu được nhân viên. Vui lòng thử lại."); }
+                        if (!success) {
+                            lblThongBao.setText("Chưa lưu được nhân viên. Vui lòng thử lại.");
+                        }
                     } catch (ExecutionException ex) {
                         Throwable cause = ex.getCause();
                         lblThongBao.setText(cause instanceof BusinessException || cause instanceof IllegalArgumentException
@@ -394,14 +540,21 @@ public class DlgThemNhanVien extends JDialog {
                         tk.setMatKhau("[Ẩn]");
                         datDangLuu(false);
                     }
-                    if (success) { daTao.accept(nv); }
+                    if (success) {
+                        daTao.accept(nv);
+                    }
                 }
             }.execute();
         }
 
+        /**
+         * Khóa hoặc mở form khi đang lưu.
+         */
         private void datDangLuu(boolean value) {
             dangLuu = value;
-            for (JTextField field : cacTruong()) { field.setEnabled(!value); }
+            for (JTextField field : cacTruong()) {
+                field.setEnabled(!value);
+            }
             cboGioiTinh.setEnabled(!value);
             cboChuyenMon.setEnabled(!value);
             cboTrangThai.setEnabled(!value);
@@ -413,6 +566,9 @@ public class DlgThemNhanVien extends JDialog {
             btnHuy.setEnabled(!value);
         }
 
+        /**
+         * Đóng form, hỏi lại nếu có thay đổi chưa lưu.
+         */
         void yeuCauDong() {
             if (!dangLuu) {
                 dong.run();

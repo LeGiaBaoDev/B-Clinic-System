@@ -1,5 +1,6 @@
 package com.quanlynhakhoa.entity;
 
+import java.math.BigDecimal;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.quanlynhakhoa.entity.enums.MucThue;
@@ -11,7 +12,7 @@ class DichVuTest {
 
     @Test
     void taoMoi_macDinhDangCungCap_vaCatKhoangTrang() {
-        DichVu dv = new DichVu(null, "  Cạo vôi răng  ", 300_000, 30, "   ", true, dieuTri);
+        DichVu dv = new DichVu(null, "  Cạo vôi răng  ", BigDecimal.valueOf(300_000), 30, "   ", true, dieuTri);
         assertEquals("Cạo vôi răng", dv.getTenDV());
         assertNull(dv.getLoTrinhDichVu(), "Lộ trình rỗng lưu null");
         assertTrue(new DichVu().isTrangThai());
@@ -30,8 +31,8 @@ class DichVuTest {
     void donGiaVaThoiLuong_khongDuong_nemLoi() {
         DichVu dv = new DichVu();
         assertEquals("Đơn giá phải lớn hơn 0",
-                assertThrows(IllegalArgumentException.class, () -> dv.setDonGia(0)).getMessage());
-        assertThrows(IllegalArgumentException.class, () -> dv.setDonGia(-1));
+                assertThrows(IllegalArgumentException.class, () -> dv.setDonGia(BigDecimal.valueOf(0))).getMessage());
+        assertThrows(IllegalArgumentException.class, () -> dv.setDonGia(BigDecimal.valueOf(-1)));
         assertThrows(IllegalArgumentException.class, () -> dv.setThoiLuong(0));
     }
 

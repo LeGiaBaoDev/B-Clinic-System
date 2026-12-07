@@ -1,5 +1,12 @@
 package com.quanlynhakhoa.dao;
 
+import java.math.BigDecimal;
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
+
 import com.quanlynhakhoa.dao.support.JdbcHelper;
 import com.quanlynhakhoa.dao.support.MaSinh;
 import com.quanlynhakhoa.dao.support.NhatKy;
@@ -9,36 +16,35 @@ import com.quanlynhakhoa.entity.LoaiDichVu;
 import com.quanlynhakhoa.entity.enums.MucThue;
 import com.quanlynhakhoa.entity.enums.VaiTro;
 import com.quanlynhakhoa.exception.BusinessException;
-import java.math.BigDecimal;
-import java.sql.*;
-import java.util.ArrayList;
-import java.util.List;
 
+/**
+ * Quản lý danh mục dịch vụ; chỉ Quản lý được thêm, sửa, ngừng.
+ */
 public class DichVuDAO {
 
     private static final String SQL_SELECT = """
-            SELECT dv.maDV, dv.tenDV, dv.donGia, dv.thoiLuong, dv.loTrinhDichVu, dv.trangThai,
-                   ldv.maLoaiDV, ldv.tenLoaiDV, ldv.mucThueGTGT
+            SELECT dv.maDV, dv.tenDV, dv.donGia, dv.thoiLuong, dv.loTrinhDichVu, dv.trangThai, dv.theoRang, dv.nhieuBuoi,
+                   ldv.maLoaiDV, ldv.tenLoaiDV, ldv.mucThueGTGT, ldv.loaiGTGT
             FROM DichVu dv
             LEFT JOIN LoaiDichVu ldv ON ldv.maLoaiDV = dv.maLoaiDV
             """;
 
+    /**
+     * Lấy tất cả dịch vụ.
+     */
     public List<DichVu> layTatCa() {
         return timKiem("", false);
     }
 
-    
+    /**
+     * Tìm dịch vụ theo tên hoặc mã, có thể chỉ lấy dịch vụ đang hoạt động.
+     */
     public List<DichVu> timKiem(String ten, boolean chiDangHoatDong) {
         return timKiem(ten, chiDangHoatDong ? Boolean.TRUE : null, null);
     }
 
     /**
-     * tra cứu danh mục theo tên hoặc mã, lọc trạng thái và phân loại thuế.
-     *
-     * @param tuKhoa một phần tên hoặc mã dịch vụ; rỗng/null = tất cả
-     * @param trangThai true = đang cung cấp, false = ngừng cung cấp, null = tất
-     * cả
-     * @param mucThue mức thuế GTGT của loại dịch vụ; null = tất cả
+     * Tìm dịch vụ theo tên hoặc mã, lọc trạng thái và mức thuế.
      */
     public List<DichVu> timKiem(String tuKhoa, Boolean trangThai, MucThue mucThue) {
         StringBuilder sql = new StringBuilder(SQL_SELECT)
@@ -65,7 +71,7 @@ public class DichVuDAO {
     }
 
     /**
-     * Mẫu LIKE coi %, _, [ người dùng gõ là ký tự thường.
+     * Tạo mẫu LIKE coi %, _, [ là ký tự thường.
      */
     private static String mauTimKiem(String tuKhoa) {
         String text = tuKhoa == null ? "" : tuKhoa.trim();
@@ -74,25 +80,31 @@ public class DichVuDAO {
     }
 
     /**
-     * Số lộ trình tối đa nạp lên để gợi ý; form lọc trên máy và chỉ hiện 5 cái
-     * đầu.
+     * Lấy mã các dịch vụ đang cung cấp dùng nhiều nhất trong số ngày gần đây.
      */
-    static final int SO_LO_TRINH_GOI_Y_TOI_DA = 200;
-
-    /**
-     * @return danh sách lộ trình (không trùng), mới nhất trước, tối đa
-     * {@value #SO_LO_TRINH_GOI_Y_TOI_DA}
-     */
-    public List<String> layLoTrinhDaLuu() {
+    public List<String> layMaPhoBien(int soNgay, int gioiHan) {
+        if (soNgay < 1 || gioiHan < 1 || gioiHan > 50) {
+            throw new BusinessException("Khoảng ngày hoặc số dịch vụ gợi ý không hợp lệ.");
+        }
         return JdbcHelper.doc(c -> {
             PhanQuyen.quyen(c);
-            return JdbcHelper.query(c, "SELECT TOP (" + SO_LO_TRINH_GOI_Y_TOI_DA + ") loTrinhDichVu FROM DichVu"
-                    + " WHERE loTrinhDichVu IS NOT NULL AND LEN(LTRIM(RTRIM(loTrinhDichVu))) > 0"
-                    + " GROUP BY loTrinhDichVu ORDER BY MAX(maDV) DESC",
-                    r -> r.getString(1));
+            return JdbcHelper.query(c, """
+                    SELECT TOP (?) ct.maDV
+                    FROM ChiTietPhieuKham ct
+                    JOIN PhieuKham pk ON pk.maPK = ct.maPK
+                    JOIN DichVu dv ON dv.maDV = ct.maDV
+                    WHERE pk.trangThai = 'HOAN_TAT' AND dv.trangThai = 1
+                      AND COALESCE(pk.ngayHoanTat, pk.ngayLap) >= ?
+                    GROUP BY ct.maDV
+                    ORDER BY COUNT(DISTINCT ct.maPK) DESC, ct.maDV
+                    """, r -> r.getString(1), gioiHan,
+                    java.time.LocalDate.now().minusDays(soNgay).atStartOfDay());
         });
     }
 
+    /**
+     * Lấy dịch vụ theo mã.
+     */
     public DichVu layTheoMa(String ma) {
         return JdbcHelper.doc(c -> {
             PhanQuyen.quyen(c);
@@ -100,10 +112,16 @@ public class DichVuDAO {
         });
     }
 
+    /**
+     * Lấy dịch vụ theo mã trên kết nối có sẵn.
+     */
     DichVu layTheoMa(Connection c, String ma) throws SQLException {
         return JdbcHelper.one(c, SQL_SELECT + " WHERE dv.maDV=?", this::mapRow, ma);
     }
 
+    /**
+     * Thêm dịch vụ mới, chỉ Quản lý.
+     */
     public boolean them(DichVu dv) {
         return JdbcHelper.transaction(c -> {
             PhanQuyen.quyen(c, VaiTro.QUANLY);
@@ -116,9 +134,9 @@ public class DichVuDAO {
 
             String ma = MaSinh.maMoi(c, MaSinh.Bang.DICH_VU, null);
             int rows = JdbcHelper.update(c, "INSERT INTO DichVu(maDV,tenDV,maLoaiDV,donGia,thoiLuong,"
-                    + "loTrinhDichVu,trangThai) VALUES(?,?,?,?,?,?,1)",
-                    ma, dv.getTenDV(), loai.getMaLoaiDV(), BigDecimal.valueOf(dv.getDonGia()),
-                    dv.getThoiLuong(), dv.getLoTrinhDichVu());
+                    + "loTrinhDichVu,trangThai,theoRang,nhieuBuoi) VALUES(?,?,?,?,?,?,1,?,?)",
+                    ma, dv.getTenDV(), loai.getMaLoaiDV(), dv.getDonGia(),
+                    dv.getThoiLuong(), dv.getLoTrinhDichVu(), dv.isTheoRang(), dv.isNhieuBuoi());
             if (rows == 1) {
                 dv.setMaDV(ma);
                 dv.setTrangThai(true);
@@ -130,11 +148,8 @@ public class DichVuDAO {
     }
 
     /**
-     * @param dv dịch vụ đã sửa, phải có {@code maDV} của dịch vụ cần cập nhật
-     * @return true nếu đã lưu
-     * @throws BusinessException dịch vụ không tồn tại / đã ngừng, không có thay
-     * đổi, tên trùng, đổi thời lượng khi còn lịch hẹn chưa xử lý, không có
-     * quyền
+     * Cập nhật dịch vụ đang hoạt động, chỉ Quản lý; lỗi nếu không đổi gì hoặc
+     * trùng tên.
      */
     public boolean capNhat(DichVu dv) {
         return JdbcHelper.transaction(c -> {
@@ -160,9 +175,9 @@ public class DichVuDAO {
             LoaiDichVu loai = new LoaiDichVuDAO().layHoacTao(c, dv.getLoaiDichVu());
 
             int rows = JdbcHelper.update(c, "UPDATE DichVu SET tenDV=?,maLoaiDV=?,donGia=?,thoiLuong=?,"
-                    + "loTrinhDichVu=? WHERE maDV=? AND trangThai=1",
-                    dv.getTenDV(), loai.getMaLoaiDV(), BigDecimal.valueOf(dv.getDonGia()),
-                    dv.getThoiLuong(), dv.getLoTrinhDichVu(), dv.getMaDV());
+                    + "loTrinhDichVu=?,theoRang=?,nhieuBuoi=? WHERE maDV=? AND trangThai=1",
+                    dv.getTenDV(), loai.getMaLoaiDV(), dv.getDonGia(),
+                    dv.getThoiLuong(), dv.getLoTrinhDichVu(), dv.isTheoRang(), dv.isNhieuBuoi(), dv.getMaDV());
             if (rows == 1) {
                 dv.setTrangThai(true);
                 dv.setLoaiDichVu(loai);
@@ -173,8 +188,7 @@ public class DichVuDAO {
     }
 
     /**
-     * Chạy lại validate của entity (Bảng 4.6) phòng trường hợp bên gọi tạo
-     * DichVu rỗng rồi set thiếu.
+     * Kiểm tra dữ liệu dịch vụ hợp lệ theo entity.
      */
     private static void kiemTraDuLieu(DichVu dv) {
         new DichVu(dv.getMaDV(), dv.getTenDV(), dv.getDonGia(), dv.getThoiLuong(),
@@ -182,12 +196,8 @@ public class DichVuDAO {
     }
 
     /**
-     * Tên không trùng dịch vụ đang hoạt động khác. Collation Vietnamese_CI_AS
-     * nên "Cạo vôi" và "cạo VÔI" bị coi là trùng. UPDLOCK,HOLDLOCK giữ khóa đến
-     * hết transaction để hai người lưu cùng lúc không cùng lọt qua bước kiểm
-     * tra.
-     *
-     * @param maBoQua mã dịch vụ đang sửa (null khi thêm mới)
+     * Kiểm tra tên không trùng dịch vụ đang hoạt động khác, có khóa chống ghi
+     * trùng.
      */
     private static void kiemTraTenKhongTrung(Connection c, String ten, String maBoQua, String thongBao)
             throws SQLException {
@@ -197,8 +207,7 @@ public class DichVuDAO {
     }
 
     /**
-     * Lịch hẹn đã đặt hoặc khách đã đến (đang chờ/đang khám) còn dùng dịch vụ
-     * này.
+     * Kiểm tra còn lịch hẹn đã đặt hoặc đang khám dùng dịch vụ.
      */
     private static boolean conLichHenChuaXuLy(Connection c, String maDV) throws SQLException {
         return JdbcHelper.exists(c, "SELECT 1 FROM LichHen WHERE maDV=? AND trangThai IN('DA_DAT','DA_DEN')",
@@ -206,20 +215,18 @@ public class DichVuDAO {
     }
 
     /**
-     * So sánh bản cũ và bản mới; trả mô tả các trường thay đổi (rỗng nếu không
-     * đổi gì). Loại dịch vụ so theo tên vì form chỉ biết tên loại (mã có thể
-     * null). Hàm thuần (không truy cập DB), DlgDichVu dùng lại để báo "Không có
-     * thay đổi" ngay trên form.
+     * Mô tả các trường thay đổi giữa bản cũ và mới; rỗng nếu không đổi, không
+     * truy cập DB.
      */
     public static String moTaThayDoi(DichVu cu, DichVu moi) {
         List<String> doi = new ArrayList<>();
         if (!cu.getTenDV().equals(moi.getTenDV())) {
             doi.add("tên '" + cu.getTenDV() + "' -> '" + moi.getTenDV() + "'");
         }
-        if (Double.compare(cu.getDonGia(), moi.getDonGia()) != 0) {
+        if (cu.getDonGia().compareTo(moi.getDonGia()) != 0) {
             // stripTrailingZeros để ghi "300000" thay vì "300000.0".
-            doi.add("đơn giá " + BigDecimal.valueOf(cu.getDonGia()).stripTrailingZeros().toPlainString()
-                    + " -> " + BigDecimal.valueOf(moi.getDonGia()).stripTrailingZeros().toPlainString());
+            doi.add("đơn giá " + cu.getDonGia().stripTrailingZeros().toPlainString()
+                    + " -> " + moi.getDonGia().stripTrailingZeros().toPlainString());
         }
         if (cu.getThoiLuong() != moi.getThoiLuong()) {
             doi.add("thời lượng " + cu.getThoiLuong() + " -> " + moi.getThoiLuong() + " phút");
@@ -228,16 +235,17 @@ public class DichVuDAO {
             doi.add("phân loại '" + cu.getLoaiDichVu().getTenLoaiDV() + "' -> '"
                     + moi.getLoaiDichVu().getTenLoaiDV() + "'");
         }
-        if (!java.util.Objects.equals(cu.getLoTrinhDichVu(), moi.getLoTrinhDichVu())) {
-            doi.add("lộ trình");
+        if (cu.isNhieuBuoi() != moi.isNhieuBuoi()) {
+            doi.add(moi.isNhieuBuoi() ? "bật điều trị nhiều buổi" : "tắt điều trị nhiều buổi");
+        }
+        if (cu.isTheoRang() != moi.isTheoRang()) {
+            doi.add(moi.isTheoRang() ? "bật làm theo từng răng" : "tắt làm theo từng răng");
         }
         return String.join("; ", doi);
     }
 
     /**
-     * @return true nếu đã ngừng
-     * @throws BusinessException dịch vụ không tồn tại / đã ngừng sẵn, còn lịch
-     * hẹn chưa xử lý, không có quyền
+     * Ngừng cung cấp dịch vụ, chỉ Quản lý; lỗi nếu còn lịch hẹn chưa xử lý.
      */
     public boolean ngungCungCap(String ma) {
         return JdbcHelper.transaction(c -> {
@@ -261,9 +269,7 @@ public class DichVuDAO {
     }
 
     /**
-     * @return true nếu đã mở lại
-     * @throws BusinessException dịch vụ không tồn tại / đang cung cấp sẵn,
-     * trùng tên, không có quyền
+     * Mở lại cung cấp dịch vụ, chỉ Quản lý; lỗi nếu trùng tên.
      */
     public boolean moLaiCungCap(String ma) {
         return JdbcHelper.transaction(c -> {
@@ -284,13 +290,15 @@ public class DichVuDAO {
     }
 
     /**
-     * Giữ tên chuẩn của DAO (NAMING_CONVENTIONS): "xóa" dịch vụ = ngừng cung
-     * cấp, không xóa cứng.
+     * Xóa dịch vụ, thực chất là ngừng cung cấp, không xóa cứng.
      */
     public boolean xoa(String ma) {
         return ngungCungCap(ma);
     }
 
+    /**
+     * Chuyển một dòng kết quả thành dịch vụ.
+     */
     private DichVu mapRow(ResultSet r) throws SQLException {
         LoaiDichVu loai = null;
         if (r.getString("maLoaiDV") != null) {
@@ -298,17 +306,24 @@ public class DichVuDAO {
                     r.getString("maLoaiDV"),
                     r.getString("tenLoaiDV"),
                     mucThue(r.getInt("mucThueGTGT")));
+            loai.setLoaiGTGT(com.quanlynhakhoa.entity.enums.LoaiGTGT.valueOf(r.getString("loaiGTGT")));
         }
-        return new DichVu(
+        DichVu dv = new DichVu(
                 r.getString("maDV"),
                 r.getString("tenDV"),
-                r.getDouble("donGia"),
+                r.getBigDecimal("donGia"),
                 r.getInt("thoiLuong"),
                 r.getString("loTrinhDichVu"),
                 r.getBoolean("trangThai"),
                 loai);
+        dv.setTheoRang(r.getBoolean("theoRang"));
+        dv.setNhieuBuoi(r.getBoolean("nhieuBuoi"));
+        return dv;
     }
 
+    /**
+     * Đổi số thuế thành mức thuế GTGT.
+     */
     private static com.quanlynhakhoa.entity.enums.MucThue mucThue(int value) {
         return switch (value) {
             case 0 ->
@@ -322,9 +337,28 @@ public class DichVuDAO {
         };
     }
 
+    /**
+     * Báo lỗi nghiệp vụ khi điều kiện sai.
+     */
     private static void yeuCau(boolean dieuKien, String message) {
         if (!dieuKien) {
             throw new BusinessException(message);
         }
+    }
+
+    /**
+     * Thuế và giá sau thuế để xem trước một đơn giá.
+     */
+    public record GiaXemTruoc(BigDecimal tienThue, BigDecimal sauThue) {
+
+    }
+
+    /**
+     * Tính thuế và giá sau thuế của một đơn giá.
+     */
+    public static GiaXemTruoc tinhGia(BigDecimal donGia, MucThue mucThue) {
+        BigDecimal thue = ChiTietPhieuKhamDAO.tinhTienThue(donGia,
+                BigDecimal.valueOf(LoaiDichVuDAO.thue(mucThue)));
+        return new GiaXemTruoc(thue, donGia.add(thue));
     }
 }

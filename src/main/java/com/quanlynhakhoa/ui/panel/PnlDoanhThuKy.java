@@ -1,17 +1,16 @@
 package com.quanlynhakhoa.ui.panel;
 
-import com.quanlynhakhoa.dao.ThongKeDoanhThuDAO;
-import com.quanlynhakhoa.dao.ThongKeDoanhThuDAO.DoanhThuMotNgay;
-import com.quanlynhakhoa.dao.ThongKeDoanhThuDAO.TongHopDoanhThu;
-import com.quanlynhakhoa.exception.BusinessException;
-import com.quanlynhakhoa.ui.component.LineIcon;
-import com.quanlynhakhoa.ui.component.SurfacePanel;
-import com.quanlynhakhoa.ui.panel.PnlBaoCao.KhoangNgay;
-import com.quanlynhakhoa.ui.panel.PnlBaoCao.Ky;
-import static com.quanlynhakhoa.ui.component.UiConstants.*;
-import java.awt.*;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.time.DayOfWeek;
@@ -19,49 +18,85 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.concurrent.ExecutionException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import javax.swing.*;
+
+import javax.swing.Icon;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.SwingWorker;
 import javax.swing.border.EmptyBorder;
 
+import com.quanlynhakhoa.dao.ThongKeDoanhThuDAO;
+import com.quanlynhakhoa.dao.ThongKeDoanhThuDAO.DoanhThuMotNgay;
+import com.quanlynhakhoa.dao.ThongKeDoanhThuDAO.TongHopDoanhThu;
+import com.quanlynhakhoa.exception.BusinessException;
+import com.quanlynhakhoa.ui.component.LineIcon;
+import com.quanlynhakhoa.ui.component.SurfacePanel;
+import static com.quanlynhakhoa.ui.component.UiConstants.BORDER;
+import static com.quanlynhakhoa.ui.component.UiConstants.GREEN;
+import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEAL;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEAL_DARK;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEXT;
+import static com.quanlynhakhoa.ui.component.UiConstants.bold;
+import static com.quanlynhakhoa.ui.component.UiConstants.font;
+import com.quanlynhakhoa.ui.panel.PnlBaoCao.KhoangNgay;
+import com.quanlynhakhoa.ui.panel.PnlBaoCao.Ky;
+
 /**
- * Phần doanh thu trên trang Báo cáo của Quản lý: 2 thẻ dùng chung một lần tải dữ liệu.
+ * Phần doanh thu trên trang Báo cáo của Quản lý: 2 thẻ dùng chung một lần tải
+ * dữ liệu.
  * <ul>
- *   <li>{@link #theChiSo} "Doanh thu đã thu": doanh thu thực nhận của ngày / tuần / tháng / năm / khoảng đang xem,
- *       % tăng/giảm so với ngày trước / tuần trước...</li>
- *   <li>{@link #theBieuDo} biểu đồ cột, tiêu đề và cách vẽ đổi theo nút đang chọn:
- *     <ul>
- *       <li>Ngày: 2 cột đậm/nhạt — ngày đang xem cạnh ngày trước đó.</li>
- *       <li>Tuần: 1 màu, 7 cột Thứ 2 → CN của tuần đó.</li>
- *       <li>Tháng: 1 màu, 12 cột Th1 → Th12 của năm chứa tháng đó.</li>
- *       <li>Năm: 1 màu, mỗi năm 1 cột ({@link #SO_NAM_BIEU_DO} năm, tính tới năm đang xem).</li>
- *       <li>Khoảng: 1 màu, mỗi ngày 1 cột (khoảng dài thì gộp theo tuần / tháng).</li>
- *     </ul>
- *   </li>
+ * <li>{@link #theChiSo} "Doanh thu đã thu": doanh thu thực nhận của ngày / tuần
+ * / tháng / năm / khoảng đang xem, % tăng/giảm so với ngày trước / tuần
+ * trước...</li>
+ * <li>{@link #theBieuDo} biểu đồ cột, tiêu đề và cách vẽ đổi theo nút đang
+ * chọn:
+ * <ul>
+ * <li>Ngày: 2 cột đậm/nhạt — ngày đang xem cạnh ngày trước đó.</li>
+ * <li>Tuần: 1 màu, 7 cột Thứ 2 → CN của tuần đó.</li>
+ * <li>Tháng: 1 màu, 12 cột Th1 → Th12 của năm chứa tháng đó.</li>
+ * <li>Năm: 1 màu, mỗi năm 1 cột ({@link #SO_NAM_BIEU_DO} năm, tính tới năm đang
+ * xem).</li>
+ * <li>Khoảng: 1 màu, mỗi ngày 1 cột (khoảng dài thì gộp theo tuần /
+ * tháng).</li>
+ * </ul>
+ * </li>
  * </ul>
  * Số liệu chỉ tính hóa đơn đã thanh toán, theo ngày thanh toán; cách tính xem
- * {@link ThongKeDoanhThuDAO#tongHopDoanhThu}. Trang Báo cáo gọi {@link #taiDuLieu} mỗi khi đổi bộ lọc.
+ * {@link ThongKeDoanhThuDAO#tongHopDoanhThu}. Trang Báo cáo gọi
+ * {@link #taiDuLieu} mỗi khi đổi bộ lọc.
  */
 public class PnlDoanhThuKy {
 
-    /** Nguồn dữ liệu; tách ra để test không cần DB. */
+    /**
+     * Nguồn dữ liệu doanh thu; tách ra để test không cần DB.
+     */
     interface Nguon {
+
         TongHopDoanhThu tongHop(LocalDate tu, LocalDate den);
 
         List<DoanhThuMotNgay> tungNgay(LocalDate tu, LocalDate den);
     }
 
-    /** Kết quả một lần tải: tổng của khoảng đang xem, của khoảng trước đó và các cột biểu đồ. */
+    /**
+     * Kết quả một lần tải: tổng kỳ đang xem, kỳ trước và các cột biểu đồ.
+     */
     private record DuLieu(TongHopDoanhThu nay, TongHopDoanhThu truoc, List<Cot> cot) {
+
     }
 
-    /** Một cột (cặp cột khi xem theo ngày) trên biểu đồ: nhãn trục ngang, doanh thu đang xem và trước đó. */
+    /**
+     * Một cột hoặc cặp cột của biểu đồ: nhãn, doanh thu đang xem và kỳ trước.
+     */
     record Cot(String nhan, BigDecimal nay, BigDecimal truoc) {
+
     }
 
     private static final Logger LOG = Logger.getLogger(PnlDoanhThuKy.class.getName());
@@ -71,7 +106,9 @@ public class PnlDoanhThuKy {
     private static final DateTimeFormatter NGAY_DAY_DU = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter THANG = DateTimeFormatter.ofPattern("MM/yyyy");
     private static final String[] THU = {"Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "CN"};
-    /** Số năm trên biểu đồ khi xem theo năm. */
+    /**
+     * Số năm trên biểu đồ khi xem theo năm.
+     */
     static final int SO_NAM_BIEU_DO = 5;
 
     private final Nguon nguon;
@@ -86,16 +123,25 @@ public class PnlDoanhThuKy {
 
     private SwingWorker<DuLieu, Void> worker;
 
+    /**
+     * Tạo thẻ doanh thu dùng DAO thật.
+     */
     public PnlDoanhThuKy() {
         this(taoNguonDao());
     }
 
+    /**
+     * Tạo thẻ doanh thu với nguồn dữ liệu tùy ý.
+     */
     PnlDoanhThuKy(Nguon nguon) {
         this.nguon = Objects.requireNonNull(nguon);
         theChiSo = taoTheChiSo();
         theBieuDo = taoTheBieuDo();
     }
 
+    /**
+     * Tạo nguồn dữ liệu lấy từ DAO.
+     */
     private static Nguon taoNguonDao() {
         ThongKeDoanhThuDAO dao = new ThongKeDoanhThuDAO();
         return new Nguon() {
@@ -112,7 +158,9 @@ public class PnlDoanhThuKy {
     }
 
     // ===================== Dựng 2 thẻ =====================
-
+    /**
+     * Dựng thẻ chỉ số doanh thu đã thu.
+     */
     private JPanel taoTheChiSo() {
         SurfacePanel the = new SurfacePanel(new BorderLayout(0, 8));
         the.setName("theDoanhThuDaThu");
@@ -131,6 +179,9 @@ public class PnlDoanhThuKy {
         return the;
     }
 
+    /**
+     * Dựng thẻ biểu đồ doanh thu.
+     */
     private JPanel taoTheBieuDo() {
         SurfacePanel the = new SurfacePanel(new BorderLayout(0, 8));
         the.setName("theBieuDoDoanhThu");
@@ -163,10 +214,8 @@ public class PnlDoanhThuKy {
     }
 
     // ===================== Tải dữ liệu =====================
-
     /**
-     * Trang Báo cáo gọi khi đổi bộ lọc: tải tổng của {@code nay} và {@code truoc} cùng dữ liệu biểu đồ chạy nền,
-     * rồi cập nhật cả 2 thẻ. {@code ky} quyết định chữ "so với ..." và kiểu biểu đồ.
+     * Tải doanh thu của hai khoảng ngày chạy nền rồi cập nhật hai thẻ.
      */
     public void taiDuLieu(KhoangNgay nay, KhoangNgay truoc, Ky ky) {
         Objects.requireNonNull(ky);
@@ -209,7 +258,9 @@ public class PnlDoanhThuKy {
         worker.execute();
     }
 
-    /** Tiêu đề và chú thích biểu đồ theo bộ lọc; chỉ xem theo ngày mới có chú thích màu nhạt. */
+    /**
+     * Đặt tiêu đề và chú thích biểu đồ theo bộ lọc.
+     */
     private void datKhungBieuDo(Ky ky, KhoangNgay nay, KhoangNgay truoc) {
         lblTieuDeBieuDo.setText(ky.tieuDeBieuDo());
         lblChuThichNay.setText(chuThichBieuDo(ky, nay));
@@ -217,7 +268,9 @@ public class PnlDoanhThuKy {
         lblChuThichTruoc.setVisible(ky == Ky.NGAY);
     }
 
-    /** Ngày sai hoặc lỗi tải: xóa số liệu, hiện thông báo giữa biểu đồ. */
+    /**
+     * Xóa số liệu và hiện thông báo giữa biểu đồ.
+     */
     public void baoLoi(String thongBao) {
         if (worker != null) {
             worker.cancel(true);
@@ -229,6 +282,9 @@ public class PnlDoanhThuKy {
         bieuDo.datDuLieu(List.of(), false, thongBao);
     }
 
+    /**
+     * Đưa số liệu đã tải lên thẻ chỉ số và biểu đồ.
+     */
     private void hienThi(DuLieu d, Ky ky) {
         TongHopDoanhThu a = d.nay();
         TongHopDoanhThu b = d.truoc();
@@ -241,25 +297,21 @@ public class PnlDoanhThuKy {
     }
 
     // ===================== Tính toán phụ (static để test) =====================
-
     /**
-     * % thay đổi so với trước đó, 1 chữ số thập phân: "+12,4%", "−3,0%", "0,0%".
-     * Trước đó = 0 thì không tính được % -> "—".
+     * Tính phần trăm thay đổi so với kỳ trước.
      */
     static String thayDoi(BigDecimal truoc, BigDecimal sau) {
         if (truoc == null || sau == null || truoc.signum() == 0) {
             return "—";
         }
-        BigDecimal pt = sau.subtract(truoc).multiply(BigDecimal.valueOf(100))
-                .divide(truoc.abs(), 1, RoundingMode.HALF_UP);
+        BigDecimal pt = ThongKeDoanhThuDAO.tinhPhanTramThayDoi(truoc, sau);
         DecimalFormat f = new DecimalFormat("0.0", DecimalFormatSymbols.getInstance(Locale.of("vi", "VN")));
         String chu = f.format(pt.abs()) + "%";
         return pt.signum() > 0 ? "+" + chu : pt.signum() < 0 ? "−" + chu : chu;
     }
 
     /**
-     * Dòng dưới số doanh thu: "↑ 12,4% so với tuần trước (65.180.000 ₫)". Không tính được % (trước đó = 0)
-     * thì chỉ ghi số của trước đó: "Tuần trước: 0 ₫".
+     * Tạo dòng so sánh với kỳ trước.
      */
     static String soVoiTruoc(String phanTram, String tenTruoc, BigDecimal tienTruoc) {
         String tien = PnlThongKeDichVu.tien(tienTruoc);
@@ -271,92 +323,85 @@ public class PnlDoanhThuKy {
     }
 
     /**
-     * Khoảng ngày cần đọc doanh thu từng ngày để vẽ biểu đồ: Tuần -> cả tuần chứa ngày đầu (thứ Hai → CN);
-     * Tháng -> cả năm chứa tháng đó; Năm -> {@link #SO_NAM_BIEU_DO} năm tới năm đang xem; Khoảng -> đúng khoảng.
-     * Ngày không cần đọc thêm (dùng luôn 2 số tổng) nên trả {@code null}.
+     * Xác định khoảng ngày cần đọc để vẽ biểu đồ, null với kiểu ngày.
      */
     static KhoangNgay khoangBieuDo(Ky ky, KhoangNgay nay) {
         LocalDate dau = nay.tu();
         return switch (ky) {
-            case NGAY -> null;
-            case TUAN -> new KhoangNgay(dau.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)),
-                    dau.with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY)));
-            case THANG -> new KhoangNgay(dau.withDayOfYear(1), dau.withMonth(12).withDayOfMonth(31));
-            case NAM -> new KhoangNgay(dau.minusYears(SO_NAM_BIEU_DO - 1L).withDayOfYear(1),
-                    dau.withMonth(12).withDayOfMonth(31));
-            case KHOANG -> nay;
+            case NGAY ->
+                null;
+            case TUAN ->
+                new KhoangNgay(dau.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)),
+                dau.with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY)));
+            case THANG ->
+                new KhoangNgay(dau.withDayOfYear(1), dau.withMonth(12).withDayOfMonth(31));
+            case NAM ->
+                new KhoangNgay(dau.minusYears(SO_NAM_BIEU_DO - 1L).withDayOfYear(1),
+                dau.withMonth(12).withDayOfMonth(31));
+            case KHOANG ->
+                nay;
         };
     }
 
     /**
-     * Các cột biểu đồ từ doanh thu từng ngày của {@link #khoangBieuDo}. Ngày: 1 cặp cột (đang xem, ngày trước);
-     * Tuần: 7 cột theo thứ; Tháng: 12 cột theo tháng; Năm: mỗi năm 1 cột; Khoảng: theo {@link #gopCot}.
+     * Dựng các cột biểu đồ từ doanh thu từng ngày.
      */
     static List<Cot> cotBieuDo(Ky ky, KhoangNgay nay, List<DoanhThuMotNgay> ngay, BigDecimal tongNay,
             BigDecimal tongTruoc) {
         List<Cot> kq = new ArrayList<>();
         switch (ky) {
-            case NGAY -> kq.add(new Cot(nay.tu().format(NGAY_DAY_DU), tongNay, tongTruoc));
+            case NGAY ->
+                kq.add(new Cot(nay.tu().format(NGAY_DAY_DU), tongNay, tongTruoc));
             case TUAN -> {
-                BigDecimal[] theoThu = mangKhong(7);
-                for (DoanhThuMotNgay d : ngay) {
-                    int i = d.ngay().getDayOfWeek().getValue() - 1;
-                    theoThu[i] = theoThu[i].add(d.thucNhan());
-                }
+                BigDecimal[] theoThu = ThongKeDoanhThuDAO.tinhTongTheoCot(ngay, 7,
+                        d -> d.getDayOfWeek().getValue() - 1);
                 for (int i = 0; i < 7; i++) {
                     kq.add(new Cot(THU[i], theoThu[i], BigDecimal.ZERO));
                 }
             }
             case THANG -> {
-                BigDecimal[] theoThang = mangKhong(12);
-                for (DoanhThuMotNgay d : ngay) {
-                    int i = d.ngay().getMonthValue() - 1;
-                    theoThang[i] = theoThang[i].add(d.thucNhan());
-                }
+                BigDecimal[] theoThang = ThongKeDoanhThuDAO.tinhTongTheoCot(ngay, 12,
+                        d -> d.getMonthValue() - 1);
                 for (int i = 0; i < 12; i++) {
                     kq.add(new Cot("Th" + (i + 1), theoThang[i], BigDecimal.ZERO));
                 }
             }
             case NAM -> {
                 int namDau = nay.tu().getYear() - SO_NAM_BIEU_DO + 1;
-                BigDecimal[] theoNam = mangKhong(SO_NAM_BIEU_DO);
-                for (DoanhThuMotNgay d : ngay) {
-                    int i = d.ngay().getYear() - namDau;
-                    if (i >= 0 && i < SO_NAM_BIEU_DO) {
-                        theoNam[i] = theoNam[i].add(d.thucNhan());
-                    }
-                }
+                BigDecimal[] theoNam = ThongKeDoanhThuDAO.tinhTongTheoCot(ngay, SO_NAM_BIEU_DO,
+                        d -> d.getYear() - namDau);
                 for (int i = 0; i < SO_NAM_BIEU_DO; i++) {
                     kq.add(new Cot(String.valueOf(namDau + i), theoNam[i], BigDecimal.ZERO));
                 }
             }
-            case KHOANG -> kq.addAll(gopCot(ngay, List.of(), nay.soNgay()));
+            case KHOANG ->
+                kq.addAll(gopCot(ngay, List.of(), nay.soNgay()));
         }
         return kq;
     }
 
-    private static BigDecimal[] mangKhong(int n) {
-        BigDecimal[] a = new BigDecimal[n];
-        Arrays.fill(a, BigDecimal.ZERO);
-        return a;
-    }
-
-    /** Chú thích màu đậm: ngày đang xem, tuần (thứ Hai → CN), năm, các năm hoặc khoảng ngày. */
+    /**
+     * Chú thích màu đậm: ngày đang xem, tuần (thứ Hai → CN), năm, các năm hoặc
+     * khoảng ngày.
+     */
     static String chuThichBieuDo(Ky ky, KhoangNgay nay) {
         int nam = nay.tu().getYear();
         return switch (ky) {
-            case NGAY -> nay.tu().format(NGAY_DAY_DU);
-            case TUAN -> "Tuần " + nhanKhoang(khoangBieuDo(ky, nay));
-            case THANG -> "Năm " + nam;
-            case NAM -> "Năm " + (nam - SO_NAM_BIEU_DO + 1) + " – " + nam;
-            case KHOANG -> nhanKhoang(nay);
+            case NGAY ->
+                nay.tu().format(NGAY_DAY_DU);
+            case TUAN ->
+                "Tuần " + nhanKhoang(khoangBieuDo(ky, nay));
+            case THANG ->
+                "Năm " + nam;
+            case NAM ->
+                "Năm " + (nam - SO_NAM_BIEU_DO + 1) + " – " + nam;
+            case KHOANG ->
+                nhanKhoang(nay);
         };
     }
 
     /**
-     * Gộp doanh thu từng ngày thành các cột biểu đồ, ghép 2 danh sách theo thứ tự (ngày thứ 1 với ngày thứ 1...).
-     * Cách gộp theo số ngày: tới 31 ngày -> mỗi ngày 1 cột; tới 120 ngày -> mỗi 7 ngày 1 cột; dài hơn -> mỗi
-     * tháng dương lịch 1 cột. Danh sách thứ 2 thiếu ngày thì tính 0.
+     * Gộp doanh thu từng ngày thành các cột biểu đồ.
      */
     static List<Cot> gopCot(List<DoanhThuMotNgay> nay, List<DoanhThuMotNgay> truoc, long soNgay) {
         List<Cot> kq = new ArrayList<>();
@@ -385,7 +430,9 @@ public class PnlDoanhThuKy {
         return kq;
     }
 
-    /** Chia danh sách ngày thành các đoạn [đầu, cuối) theo tháng dương lịch. */
+    /**
+     * Chia danh sách ngày thành các đoạn theo tháng.
+     */
     private static List<int[]> chiaThang(List<DoanhThuMotNgay> ds) {
         List<int[]> doan = new ArrayList<>();
         int dau = 0;
@@ -398,24 +445,31 @@ public class PnlDoanhThuKy {
         return doan;
     }
 
+    /**
+     * Lấy doanh thu của ngày thứ i, 0 nếu thiếu.
+     */
     private static BigDecimal lay(List<DoanhThuMotNgay> ds, int i) {
         return i < ds.size() ? ds.get(i).thucNhan() : BigDecimal.ZERO;
     }
 
+    /**
+     * Cộng doanh thu các ngày trong một đoạn.
+     */
     private static BigDecimal cong(List<DoanhThuMotNgay> ds, int tu, int den) {
-        BigDecimal tong = BigDecimal.ZERO;
-        for (int i = tu; i < Math.min(den, ds.size()); i++) {
-            tong = tong.add(ds.get(i).thucNhan());
-        }
-        return tong;
+        return ThongKeDoanhThuDAO.tinhTongDoan(ds, tu, den);
     }
 
-    /** "12/10 – 16/10/2026"; một ngày thì "16/10/2026". */
+    /**
+     * Tạo nhãn hiển thị cho khoảng ngày.
+     */
     static String nhanKhoang(KhoangNgay k) {
         return k.tu().equals(k.den()) ? k.tu().format(NGAY_DAY_DU)
                 : k.tu().format(NGAY_NGAN) + " – " + k.den().format(NGAY_DAY_DU);
     }
 
+    /**
+     * Tạo nhãn văn bản với font và màu.
+     */
     private static JLabel chu(String text, Font f, Color mau) {
         JLabel l = new JLabel(text);
         l.setFont(f);
@@ -423,6 +477,9 @@ public class PnlDoanhThuKy {
         return l;
     }
 
+    /**
+     * Tạo biểu tượng ô vuông màu cho chú thích.
+     */
     private static Icon oVuong(Color mau) {
         return new Icon() {
             @Override
@@ -444,11 +501,8 @@ public class PnlDoanhThuKy {
     }
 
     // ===================== Biểu đồ cột =====================
-
     /**
-     * Biểu đồ cột tự vẽ (dự án không dùng thư viện biểu đồ), giá trị theo triệu đồng. {@code haiMau} = true (xem
-     * theo ngày) thì mỗi nhóm có cột trước đó (xanh nhạt) cạnh cột đang xem (teal); còn lại chỉ 1 cột teal.
-     * Trục dọc 3 mốc 0 / giữa / đỉnh làm tròn lên số đẹp.
+     * Biểu đồ cột tự vẽ, giá trị theo triệu đồng.
      */
     static class BieuDoCot extends JComponent {
 
@@ -456,6 +510,9 @@ public class PnlDoanhThuKy {
         private boolean haiMau;
         private String thongBao = "Đang tải...";
 
+        /**
+         * Đặt dữ liệu cho biểu đồ và vẽ lại.
+         */
         void datDuLieu(List<Cot> cot, boolean haiMau, String thongBao) {
             this.cot = List.copyOf(cot);
             this.haiMau = haiMau;
@@ -463,14 +520,23 @@ public class PnlDoanhThuKy {
             repaint();
         }
 
+        /**
+         * Lấy danh sách cột đang vẽ.
+         */
         List<Cot> cot() {
             return cot;
         }
 
+        /**
+         * Cho biết biểu đồ có vẽ hai màu.
+         */
         boolean haiMau() {
             return haiMau;
         }
 
+        /**
+         * Lấy thông báo đang hiện thay biểu đồ.
+         */
         String thongBao() {
             return thongBao;
         }
@@ -545,7 +611,9 @@ public class PnlDoanhThuKy {
             g.dispose();
         }
 
-        /** Ghi giá trị (triệu đồng) căn giữa tại x, ngay trên đỉnh cột. */
+        /**
+         * Ghi giá trị căn giữa trên đỉnh cột.
+         */
         private static void ghiSo(Graphics2D g, double giaTri, int x, int y, Color mau) {
             String gt = soGon(giaTri);
             g.setColor(mau);
@@ -554,11 +622,16 @@ public class PnlDoanhThuKy {
             g.setFont(font(10));
         }
 
+        /**
+         * Đổi số tiền sang đơn vị triệu đồng.
+         */
         private static double trieu(BigDecimal dong) {
             return dong == null ? 0 : dong.doubleValue() / 1_000_000d;
         }
 
-        /** Làm tròn lên 1, 2, 2,5, 5 × 10^k để trục dọc dễ đọc. */
+        /**
+         * Làm tròn lên số đẹp cho trục dọc.
+         */
         static double soDep(double v) {
             if (v <= 0) {
                 return 1;
@@ -572,7 +645,9 @@ public class PnlDoanhThuKy {
             return 10 * mu;
         }
 
-        /** 13.8 -> "13,80"; 20 -> "20"; 0.15 -> "0,15". */
+        /**
+         * Định dạng số gọn cho nhãn trục.
+         */
         private static String soGon(double v) {
             DecimalFormatSymbols vi = DecimalFormatSymbols.getInstance(Locale.of("vi", "VN"));
             return v == Math.rint(v) ? new DecimalFormat("#,##0", vi).format(v) : new DecimalFormat("#,##0.00", vi).format(v);

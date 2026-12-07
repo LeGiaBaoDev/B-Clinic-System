@@ -48,15 +48,15 @@ class PnlThongKeLichHenKyTest {
 
             @Override
             public List<NhanVien> danhSachNhaSi() {
-                return List.of(LichHenMau.nhaSi("NV002", "Trần Dũng", "0398682231"),
-                        LichHenMau.nhaSi("NV004", "Lê Hà", "0398682232"));
+                return List.of(LichHenMau.nhaSi("NS001", "Trần Dũng", "0398682231"),
+                        LichHenMau.nhaSi("NS004", "Lê Hà", "0398682232"));
             }
         }));
     }
 
     /** Kỳ này 10 lịch: 1 đặt, 1 đến, 5 hoàn tất, 2 hủy, 1 không đến. Kỳ trước 8 lịch: 4 hoàn tất, 3 hủy + không đến. */
     private static TongHop mau(LocalDate tu, LocalDate den, String maNhaSi) {
-        return tu.equals(NAY.tu()) ? new TongHop(10, 1, 1, 5, 2, 1) : new TongHop(8, 1, 0, 4, 2, 1);
+        return tu.equals(NAY.tu()) ? new TongHop(10, 1, 1, 5, 2) : new TongHop(8, 1, 0, 4, 2);
     }
 
     @Test
@@ -74,16 +74,16 @@ class PnlThongKeLichHenKyTest {
     void theHuyKhongDen_bangKyTruoc_hienKhongPhanTram() throws Exception {
         tao(PnlThongKeLichHenKyTest::mau);
         SwingUtilities.invokeAndWait(() -> the.taiDuLieu(NAY, TRUOC, PnlBaoCao.Ky.TUAN));
-        PnlThongKeDichVuTest.choDen(() -> the.lblHuyKhongDen.getText().equals("3"));
+        PnlThongKeDichVuTest.choDen(() -> the.lblHuyKhongDen.getText().equals("2"));
         SwingUtilities.invokeAndWait(() -> {
-            assertEquals("Hủy 2 · Không đến 1", the.lblChiTietHuy.getText());
-            assertEquals("0,0% so với tuần trước (3 lịch)", the.lblHuySoVoiTruoc.getText(), "Cùng 3 nên thay đổi 0,0%");
+            assertEquals("Hủy 2 lịch", the.lblChiTietHuy.getText());
+            assertEquals("0,0% so với tuần trước (2 lịch)", the.lblHuySoVoiTruoc.getText(), "Cùng 2 nên thay đổi 0,0%");
         });
     }
 
     @Test
     void theHuyKhongDen_tangSoVoiKyTruoc_toDo() throws Exception {
-        tao((tu, den, ns) -> tu.equals(NAY.tu()) ? new TongHop(10, 0, 0, 5, 3, 2) : new TongHop(8, 0, 0, 5, 1, 2));
+        tao((tu, den, ns) -> tu.equals(NAY.tu()) ? new TongHop(10, 0, 0, 5, 5) : new TongHop(8, 0, 0, 5, 3));
         SwingUtilities.invokeAndWait(() -> the.taiDuLieu(NAY, TRUOC, PnlBaoCao.Ky.TUAN));
         PnlThongKeDichVuTest.choDen(() -> the.lblHuyKhongDen.getText().equals("5"));
         SwingUtilities.invokeAndWait(() -> {
@@ -96,7 +96,7 @@ class PnlThongKeLichHenKyTest {
     void bieuDoTronVaChuThich_namTrangThai() throws Exception {
         tao(PnlThongKeLichHenKyTest::mau);
         SwingUtilities.invokeAndWait(() -> the.taiDuLieu(NAY, TRUOC, PnlBaoCao.Ky.TUAN));
-        PnlThongKeDichVuTest.choDen(() -> the.duLieuBieuDo.getItemCount() == 5);
+        PnlThongKeDichVuTest.choDen(() -> the.duLieuBieuDo.getItemCount() == 4);
         SwingUtilities.invokeAndWait(() -> {
             assertEquals(5.0, the.duLieuBieuDo.getValue("Hoàn tất").doubleValue());
             assertEquals(2.0, the.duLieuBieuDo.getValue("Đã hủy").doubleValue());
@@ -108,7 +108,7 @@ class PnlThongKeLichHenKyTest {
 
     @Test
     void trangThaiBangKhong_khongCoLatCatTrenBieuDo() throws Exception {
-        tao((tu, den, ns) -> new TongHop(3, 0, 0, 2, 1, 0));
+        tao((tu, den, ns) -> new TongHop(3, 0, 0, 2, 1));
         SwingUtilities.invokeAndWait(() -> the.taiDuLieu(NAY, TRUOC, PnlBaoCao.Ky.TUAN));
         PnlThongKeDichVuTest.choDen(() -> the.duLieuBieuDo.getItemCount() == 2);
         SwingUtilities.invokeAndWait(() -> assertEquals("0 · 0,0%", the.lblSoLuong[1].getText()));
@@ -116,7 +116,7 @@ class PnlThongKeLichHenKyTest {
 
     @Test
     void khongCoDuLieu_baoKhongCoDuLieu() throws Exception {
-        tao((tu, den, ns) -> new TongHop(0, 0, 0, 0, 0, 0));
+        tao((tu, den, ns) -> new TongHop(0, 0, 0, 0, 0));
         SwingUtilities.invokeAndWait(() -> the.taiDuLieu(NAY, TRUOC, PnlBaoCao.Ky.TUAN));
         PnlThongKeDichVuTest.choDen(() -> the.lblThongBao.getText().equals(PnlThongKeLichHenKy.khongCoDuLieu(PnlBaoCao.Ky.TUAN)));
         SwingUtilities.invokeAndWait(() -> {
@@ -137,7 +137,7 @@ class PnlThongKeLichHenKyTest {
         });
         PnlThongKeDichVuTest.choDen(() -> {
             synchronized (daGoi) {
-                return daGoi.stream().anyMatch(g -> "NV002".equals(g[2]));
+                return daGoi.stream().anyMatch(g -> "NS001".equals(g[2]));
             }
         });
         synchronized (daGoi) {
@@ -166,7 +166,7 @@ class PnlThongKeLichHenKyTest {
     void baoLoi_xoaSoLieuVaBieuDo() throws Exception {
         tao(PnlThongKeLichHenKyTest::mau);
         SwingUtilities.invokeAndWait(() -> the.taiDuLieu(NAY, TRUOC, PnlBaoCao.Ky.TUAN));
-        PnlThongKeDichVuTest.choDen(() -> the.duLieuBieuDo.getItemCount() == 5);
+        PnlThongKeDichVuTest.choDen(() -> the.duLieuBieuDo.getItemCount() == 4);
         SwingUtilities.invokeAndWait(() -> {
             the.baoLoi("Vui lòng chọn đủ ngày bắt đầu và ngày kết thúc.");
             assertEquals("—", the.lblHuyKhongDen.getText());

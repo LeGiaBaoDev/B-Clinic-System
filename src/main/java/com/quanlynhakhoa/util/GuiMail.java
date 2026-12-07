@@ -1,7 +1,12 @@
 package com.quanlynhakhoa.util;
 
+import java.io.UnsupportedEncodingException;
+import java.nio.charset.StandardCharsets;
+import java.util.Properties;
+
 import com.quanlynhakhoa.config.MailConfig;
 import com.quanlynhakhoa.exception.BusinessException;
+
 import jakarta.mail.Authenticator;
 import jakarta.mail.Message;
 import jakarta.mail.MessagingException;
@@ -10,22 +15,28 @@ import jakarta.mail.Session;
 import jakarta.mail.Transport;
 import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
-import java.io.UnsupportedEncodingException;
-import java.nio.charset.StandardCharsets;
-import java.util.Properties;
 
-/** Gửi email HTML qua SMTP; cấu hình lấy từ {@link MailConfig}. */
+/**
+ * Gửi email HTML qua SMTP; cấu hình lấy từ {@link MailConfig}.
+ */
 public final class GuiMail {
+
     private static final int TIMEOUT_MS = 10_000;
     private static final String TEN_NGUOI_GUI = "BClinic";
 
     private GuiMail() {
     }
 
+    /**
+     * Gửi mã OTP đặt lại mật khẩu qua email.
+     */
     public static void guiOtp(String emailNhan, String otp) {
         gui(emailNhan, "BClinic - Mã xác thực đặt lại mật khẩu", noiDungOtpHtml(otp));
     }
 
+    /**
+     * Gửi email HTML tới một địa chỉ.
+     */
     public static void gui(String emailNhan, String tieuDe, String noiDungHtml) {
         if (emailNhan == null || emailNhan.isBlank()) {
             throw new BusinessException("Tài khoản chưa có email nhận mã xác thực.");
@@ -48,6 +59,9 @@ public final class GuiMail {
         }
     }
 
+    /**
+     * Tạo phiên SMTP từ cấu hình mail.
+     */
     private static Session taoSession() {
         Properties props = new Properties();
         props.put("mail.smtp.host", MailConfig.host());
@@ -65,6 +79,9 @@ public final class GuiMail {
         });
     }
 
+    /**
+     * Dựng nội dung HTML của email OTP.
+     */
     private static String noiDungOtpHtml(String otp) {
         return """
                 <div style="font-family:Segoe UI,Arial,sans-serif;color:#333;max-width:480px">

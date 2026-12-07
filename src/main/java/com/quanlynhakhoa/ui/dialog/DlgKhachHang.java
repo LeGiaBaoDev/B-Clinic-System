@@ -1,18 +1,5 @@
 package com.quanlynhakhoa.ui.dialog;
 
-import com.quanlynhakhoa.dao.KhachHangDAO;
-import com.quanlynhakhoa.entity.KhachHang;
-import com.quanlynhakhoa.exception.BusinessException;
-import com.quanlynhakhoa.exception.DataAccessException;
-import com.quanlynhakhoa.ui.component.SurfacePanel;
-import com.toedter.calendar.JDateChooser;
-import static com.quanlynhakhoa.ui.component.UiConstants.BACKGROUND;
-import static com.quanlynhakhoa.ui.component.UiConstants.BORDER;
-import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
-import static com.quanlynhakhoa.ui.component.UiConstants.TEAL;
-import static com.quanlynhakhoa.ui.component.UiConstants.TEXT;
-import static com.quanlynhakhoa.ui.component.UiConstants.bold;
-import static com.quanlynhakhoa.ui.component.UiConstants.font;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -31,6 +18,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.ExecutionException;
+
 import javax.swing.BorderFactory;
 import javax.swing.ButtonGroup;
 import javax.swing.JButton;
@@ -48,8 +36,29 @@ import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import javax.swing.border.EmptyBorder;
 
+import com.quanlynhakhoa.dao.KhachHangDAO;
+import com.quanlynhakhoa.entity.KhachHang;
+import com.quanlynhakhoa.exception.BusinessException;
+import com.quanlynhakhoa.exception.DataAccessException;
+import com.quanlynhakhoa.ui.component.SurfacePanel;
+import com.quanlynhakhoa.ui.component.ThanhBen;
+import static com.quanlynhakhoa.ui.component.UiConstants.BACKGROUND;
+import static com.quanlynhakhoa.ui.component.UiConstants.BORDER;
+import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEAL;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEXT;
+import static com.quanlynhakhoa.ui.component.UiConstants.bold;
+import static com.quanlynhakhoa.ui.component.UiConstants.font;
+import com.toedter.calendar.JDateChooser;
+
+/**
+ * Hộp thoại thêm hoặc sửa khách hàng.
+ */
 public class DlgKhachHang extends JDialog {
 
+    /**
+     * Chế độ của form: thêm mới hoặc cập nhật.
+     */
     public enum CheDo {
         THEM_MOI, CAP_NHAT
     }
@@ -75,6 +84,9 @@ public class DlgKhachHang extends JDialog {
 
     private KhachHang ketQua;
 
+    /**
+     * Tạo hộp thoại thêm hoặc sửa khách hàng.
+     */
     private DlgKhachHang(Window owner, CheDo cheDo, KhachHang goc) {
         super(owner, cheDo == CheDo.THEM_MOI ? "Thêm bệnh nhân" : "Cập nhật hồ sơ bệnh nhân",
                 ModalityType.APPLICATION_MODAL);
@@ -83,11 +95,12 @@ public class DlgKhachHang extends JDialog {
         khoiTao();
         napDuLieu();
         addEvents();
-        pack();
-        setMinimumSize(new Dimension(560, Math.max(560, getHeight())));
-        setLocationRelativeTo(owner);
+        ThanhBen.gan(this, owner, 520);
     }
 
+    /**
+     * Mở form thêm khách hàng mới.
+     */
     public static KhachHang themMoi(Window owner) {
         DlgKhachHang dlg = new DlgKhachHang(owner, CheDo.THEM_MOI, null);
         SwingUtilities.invokeLater(dlg::toFront);
@@ -95,6 +108,9 @@ public class DlgKhachHang extends JDialog {
         return dlg.ketQua;
     }
 
+    /**
+     * Mở form sửa thông tin khách hàng.
+     */
     public static KhachHang capNhat(Window owner, KhachHang khachHang) {
         DlgKhachHang dlg = new DlgKhachHang(owner, CheDo.CAP_NHAT, Objects.requireNonNull(khachHang));
         SwingUtilities.invokeLater(dlg::toFront);
@@ -106,6 +122,9 @@ public class DlgKhachHang extends JDialog {
         return ketQua;
     }
 
+    /**
+     * Dựng giao diện form.
+     */
     private void khoiTao() {
         JPanel root = new JPanel(new BorderLayout(0, 16));
         root.setBackground(BACKGROUND);
@@ -144,14 +163,15 @@ public class DlgKhachHang extends JDialog {
         themDong(form, dong++, "Họ và tên *", txtHoTen);
         dpNgaySinh.setDateFormatString("dd/MM/yyyy");
         dpNgaySinh.setFont(font(13));
-        dpNgaySinh.setPreferredSize(new Dimension(320, 34));
+        ThanhBen.kieuLich(dpNgaySinh);
+        dpNgaySinh.setPreferredSize(new Dimension(100, 34));
         dpNgaySinh.setMaxSelectableDate(Date.from(LocalDate.now().atTime(23, 59, 59)
                 .atZone(ZoneId.systemDefault()).toInstant()));
         themDong(form, dong++, "Ngày sinh *", dpNgaySinh);
         ButtonGroup nhom = new ButtonGroup();
         nhom.add(radNam);
         nhom.add(radNu);
-        JPanel pnlGioiTinh = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
+        JPanel pnlGioiTinh = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 4));
         pnlGioiTinh.setOpaque(false);
         radNam.setOpaque(false);
         radNu.setOpaque(false);
@@ -167,11 +187,14 @@ public class DlgKhachHang extends JDialog {
             txaTienSu.setFont(font(13));
             JScrollPane scr = new JScrollPane(txaTienSu);
             scr.setBorder(BorderFactory.createLineBorder(BORDER));
-            scr.setPreferredSize(new Dimension(320, 70));
+            scr.setPreferredSize(new Dimension(100, 90));
             themDong(form, dong++, "Tiền sử bệnh / dị ứng", scr);
         }
-        card.add(form, BorderLayout.CENTER);
-        root.add(card, BorderLayout.CENTER);
+        card.add(form, BorderLayout.NORTH);
+        JPanel tren = new JPanel(new BorderLayout());
+        tren.setOpaque(false);
+        tren.add(card, BorderLayout.NORTH);
+        root.add(tren, BorderLayout.CENTER);
 
         JPanel pnlNut = new JPanel(new BorderLayout(8, 0));
         pnlNut.setOpaque(false);
@@ -201,27 +224,33 @@ public class DlgKhachHang extends JDialog {
         getRootPane().setDefaultButton(btnLuu);
     }
 
+    /**
+     * Thêm một hàng nhãn và ô nhập vào form.
+     */
     private void themDong(JPanel form, int dong, String nhan, Component truong) {
         GridBagConstraints c = new GridBagConstraints();
-        c.gridy = dong;
-        c.insets = new Insets(5, 0, 5, 12);
+        c.gridx = 0;
+        c.weightx = 1;
+        c.fill = GridBagConstraints.HORIZONTAL;
         c.anchor = GridBagConstraints.NORTHWEST;
         JLabel lbl = new JLabel(nhan);
         lbl.setFont(font(11));
         lbl.setForeground(MUTED);
-        c.gridx = 0;
+        c.gridy = dong * 2;
+        c.insets = new Insets(8, 0, 2, 0);
         form.add(lbl, c);
-        c.gridx = 1;
-        c.weightx = 1;
-        c.fill = GridBagConstraints.HORIZONTAL;
-        c.insets = new Insets(5, 0, 5, 0);
         if (truong instanceof JTextField tf) {
             tf.setFont(font(13));
-            tf.setPreferredSize(new Dimension(320, 34));
+            tf.setPreferredSize(new Dimension(100, 34));
         }
+        c.gridy = dong * 2 + 1;
+        c.insets = new Insets(0, 0, 4, 0);
         form.add(truong, c);
     }
 
+    /**
+     * Điền dữ liệu khách hàng vào form.
+     */
     private void napDuLieu() {
         if (cheDo != CheDo.CAP_NHAT) {
             return;
@@ -240,6 +269,9 @@ public class DlgKhachHang extends JDialog {
         }
     }
 
+    /**
+     * Gắn sự kiện cho nút.
+     */
     private void addEvents() {
         btnHuy.addActionListener(e -> dispose());
         btnLuu.addActionListener(e -> {
@@ -253,6 +285,9 @@ public class DlgKhachHang extends JDialog {
                 KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), JComponent.WHEN_IN_FOCUSED_WINDOW);
     }
 
+    /**
+     * Kiểm tra và lưu khách hàng mới.
+     */
     private void luuThemMoi() {
         KhachHang kh;
         try {
@@ -280,6 +315,9 @@ public class DlgKhachHang extends JDialog {
         }.execute();
     }
 
+    /**
+     * Hỏi người dùng khi phát hiện khách hàng trùng.
+     */
     private void xuLyGoiYTrung(KhachHang kh, String tienSu, List<KhachHang> trung) {
         KhachHang cungSdt = trung.stream().filter(k -> k.getSdt().equals(kh.getSdt())).findFirst().orElse(null);
         if (cungSdt != null) {
@@ -314,6 +352,9 @@ public class DlgKhachHang extends JDialog {
         luuMoi(kh, tienSu);
     }
 
+    /**
+     * Lưu khách hàng mới vào hệ thống.
+     */
     private void luuMoi(KhachHang kh, String tienSu) {
         new SwingWorker<Boolean, Void>() {
             @Override
@@ -342,6 +383,9 @@ public class DlgKhachHang extends JDialog {
         }.execute();
     }
 
+    /**
+     * Đọc và kiểm tra dữ liệu khách hàng mới từ form.
+     */
     private KhachHang docThemMoi() throws LoiNhap {
         String ten = txtHoTen.getText().trim();
         String sdt = txtSdt.getText().trim();
@@ -361,6 +405,9 @@ public class DlgKhachHang extends JDialog {
         }
     }
 
+    /**
+     * Kiểm tra và lưu thay đổi của khách hàng.
+     */
     private void luuCapNhat() {
         KhachHang moi = new KhachHang(goc);
         try {
@@ -417,6 +464,9 @@ public class DlgKhachHang extends JDialog {
         }.execute();
     }
 
+    /**
+     * Khóa hoặc mở form khi đang xử lý.
+     */
     private void datDangXuLy(boolean dangXuLy) {
         btnLuu.setEnabled(!dangXuLy);
         btnHuy.setEnabled(!dangXuLy);
@@ -424,6 +474,9 @@ public class DlgKhachHang extends JDialog {
                 : java.awt.Cursor.getDefaultCursor());
     }
 
+    /**
+     * Hiện thông báo lỗi khi lưu thất bại.
+     */
     private void xuLyLoi(Exception loi) {
         datDangXuLy(false);
         Throwable goc = loi instanceof ExecutionException && loi.getCause() != null ? loi.getCause() : loi;
@@ -438,6 +491,9 @@ public class DlgKhachHang extends JDialog {
         }
     }
 
+    /**
+     * Báo lỗi nhập và đưa con trỏ về ô sai.
+     */
     private void baoLoiNhap(LoiNhap loi) {
         JOptionPane.showMessageDialog(this, loi.getMessage(), "Dữ liệu chưa hợp lệ", JOptionPane.WARNING_MESSAGE);
         if (loi.truong != null) {
@@ -445,6 +501,9 @@ public class DlgKhachHang extends JDialog {
         }
     }
 
+    /**
+     * Tạo nhãn báo lỗi dưới ô nhập.
+     */
     private JComponent truongLoi(String thongBao) {
         if (thongBao == null) {
             return txtHoTen;
@@ -461,10 +520,16 @@ public class DlgKhachHang extends JDialog {
         return txtHoTen;
     }
 
+    /**
+     * Lỗi nhập gắn với ô bị sai.
+     */
     private static final class LoiNhap extends Exception {
 
         private final transient JComponent truong;
 
+        /**
+         * Tạo lỗi nhập kèm ô bị sai.
+         */
         LoiNhap(String thongBao, JComponent truong) {
             super(thongBao);
             this.truong = truong;

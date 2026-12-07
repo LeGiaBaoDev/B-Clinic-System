@@ -1,5 +1,8 @@
 package com.quanlynhakhoa.util;
 
+/**
+ * Kiểm tra dữ liệu đăng nhập, đổi và đặt lại mật khẩu.
+ */
 public final class KiemTraXacThuc {
 
     public static final int DO_DAI_MAT_KHAU_TOI_THIEU = 6;
@@ -7,6 +10,9 @@ public final class KiemTraXacThuc {
     private KiemTraXacThuc() {
     }
 
+    /**
+     * Kiểm tra mật khẩu mới khi đổi lần đầu; trả câu lỗi hoặc null.
+     */
     public static String loiDoiMatKhauLanDau(String matKhauMoi, String nhapLai) {
         if (matKhauMoi == null || matKhauMoi.isBlank() || matKhauMoi.length() < DO_DAI_MAT_KHAU_TOI_THIEU) {
             return "Mật khẩu mới phải có ít nhất " + DO_DAI_MAT_KHAU_TOI_THIEU + " ký tự, không chỉ gồm khoảng trắng.";
@@ -14,12 +20,14 @@ public final class KiemTraXacThuc {
         if (QuyTacTaiKhoan.MAT_KHAU_MAC_DINH.equals(matKhauMoi)) {
             return "Mật khẩu mới phải khác mật khẩu mặc định.";
         }
-        if (!matKhauMoi.equals(nhapLai)) { return "Xác nhận mật khẩu không khớp."; }
+        if (!matKhauMoi.equals(nhapLai)) {
+            return "Xác nhận mật khẩu không khớp.";
+        }
         return null;
     }
 
     /**
-     * @return câu lỗi, hoặc null nếu dữ liệu đăng nhập hợp lệ.
+     * Kiểm tra dữ liệu đăng nhập; trả câu lỗi hoặc null.
      */
     public static String loiDangNhap(String tenDangNhap, String matKhau) {
         if (tenDangNhap == null || tenDangNhap.isBlank()) {
@@ -32,7 +40,7 @@ public final class KiemTraXacThuc {
     }
 
     /**
-     * @return câu lỗi, hoặc null nếu dữ liệu đặt lại mật khẩu hợp lệ.
+     * Kiểm tra dữ liệu đặt lại mật khẩu; trả câu lỗi hoặc null.
      */
     public static String loiDatLaiMatKhau(String lienHe, String matKhauMoi, String nhapLai) {
         if (lienHe == null || lienHe.isBlank()) {
@@ -50,6 +58,9 @@ public final class KiemTraXacThuc {
         return null;
     }
 
+    /**
+     * Kiểm tra số điện thoại hoặc email hợp lệ.
+     */
     public static boolean laLienHeHopLe(String lienHe) {
         if (lienHe == null) {
             return false;

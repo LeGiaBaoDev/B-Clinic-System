@@ -1,22 +1,5 @@
 package com.quanlynhakhoa.ui.panel;
 
-import static com.quanlynhakhoa.ui.component.UiConstants.BACKGROUND;
-import static com.quanlynhakhoa.ui.component.UiConstants.BORDER;
-import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
-import static com.quanlynhakhoa.ui.component.UiConstants.SURFACE;
-import static com.quanlynhakhoa.ui.component.UiConstants.TEAL;
-import static com.quanlynhakhoa.ui.component.UiConstants.TEXT;
-import static com.quanlynhakhoa.ui.component.UiConstants.bold;
-import static com.quanlynhakhoa.ui.component.UiConstants.font;
-
-import com.quanlynhakhoa.dao.LichHenDAO;
-import com.quanlynhakhoa.dao.ThongKeLichHenDAO;
-import com.quanlynhakhoa.dao.ThongKeLichHenDAO.TongHop;
-import com.quanlynhakhoa.entity.LichHen;
-import com.quanlynhakhoa.exception.BusinessException;
-import com.quanlynhakhoa.ui.component.LineIcon;
-import com.quanlynhakhoa.ui.component.SurfacePanel;
-import com.toedter.calendar.JDateChooser;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -42,34 +25,56 @@ import java.util.function.BiFunction;
 import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+
+import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
-import javax.swing.BorderFactory;
+import javax.swing.ButtonGroup;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.ButtonGroup;
 import javax.swing.JScrollPane;
-import javax.swing.JToggleButton;
 import javax.swing.JTable;
+import javax.swing.JToggleButton;
 import javax.swing.SwingWorker;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
+import com.quanlynhakhoa.dao.LichHenDAO;
+import com.quanlynhakhoa.dao.ThongKeLichHenDAO;
+import com.quanlynhakhoa.dao.ThongKeLichHenDAO.TongHop;
+import com.quanlynhakhoa.entity.LichHen;
+import com.quanlynhakhoa.exception.BusinessException;
+import com.quanlynhakhoa.ui.component.LineIcon;
+import com.quanlynhakhoa.ui.component.SurfacePanel;
+import static com.quanlynhakhoa.ui.component.UiConstants.BACKGROUND;
+import static com.quanlynhakhoa.ui.component.UiConstants.BORDER;
+import static com.quanlynhakhoa.ui.component.UiConstants.MUTED;
+import static com.quanlynhakhoa.ui.component.UiConstants.SURFACE;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEAL;
+import static com.quanlynhakhoa.ui.component.UiConstants.TEXT;
+import static com.quanlynhakhoa.ui.component.UiConstants.bold;
+import static com.quanlynhakhoa.ui.component.UiConstants.font;
+import com.toedter.calendar.JDateChooser;
+
 /**
- * UC034 – Nha sĩ xem số lịch hẹn của chính mình trong một khoảng ngày, theo từng trạng thái (đã đặt, đã đến,
- * hoàn tất, đã hủy, không đến), kèm danh sách các lịch đó.
+ * UC034 – Nha sĩ xem số lịch hẹn của chính mình trong một khoảng ngày, theo
+ * từng trạng thái (đã đặt, đã đến, hoàn tất, đã hủy), kèm danh sách các lịch
+ * đó.
  *
- * <p>Chọn kỳ Ngày / Tuần / Tháng rồi chỉ cần chọn MỘT ngày trên lịch: Ngày = đúng ngày đó, Tuần = tuần chứa
- * ngày đó (thứ Hai đến Chủ nhật), Tháng = tháng chứa ngày đó. Kỳ Khoảng mới cần chọn Từ và Đến. Mặc định hiện
- * tuần này (gồm cả lịch sắp tới); nút Hôm nay xem riêng hôm nay. Nha sĩ chỉ thấy lịch của mình: quyền do {@link ThongKeLichHenDAO} và {@link LichHenDAO} kiểm.
- * Chỉ đọc, không thay đổi dữ liệu.</p>
+ * <p>
+ * Chọn kỳ Ngày / Tuần / Tháng rồi chỉ cần chọn MỘT ngày trên lịch: Ngày = đúng
+ * ngày đó, Tuần = tuần chứa ngày đó (thứ Hai đến Chủ nhật), Tháng = tháng chứa
+ * ngày đó. Kỳ Khoảng mới cần chọn Từ và Đến. Mặc định hiện tuần này (gồm cả
+ * lịch sắp tới); nút Hôm nay xem riêng hôm nay. Nha sĩ chỉ thấy lịch của mình:
+ * quyền do {@link ThongKeLichHenDAO} và {@link LichHenDAO} kiểm. Chỉ đọc, không
+ * thay đổi dữ liệu.</p>
  */
 public class PnlThongKeLichHenNhaSi extends JPanel {
 
     static final String KHONG_CO_LICH = "Không có lịch hẹn trong kỳ này";
-    static final int COT_GIO = 0, COT_MA = 1, COT_KHACH = 2, COT_DICH_VU = 3, COT_TRANG_THAI = 4;
+    static final int COT_NGAY = 0, COT_GIO = 1, COT_MA = 2, COT_KHACH = 3, COT_DICH_VU = 4, COT_TRANG_THAI = 5;
 
     private static final Logger LOG = Logger.getLogger(PnlThongKeLichHenNhaSi.class.getName());
     private static final Color DO = new Color(0xC94C48);
@@ -79,11 +84,15 @@ public class PnlThongKeLichHenNhaSi extends JPanel {
     private static final Color XAM = new Color(0x6B7785);
     private static final Color NEN_HEADER = new Color(0xF7F9FB);
     private static final DateTimeFormatter NGAY_GIO = DateTimeFormatter.ofPattern("dd/MM HH:mm");
+    private static final DateTimeFormatter CELL_NGAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final DateTimeFormatter CELL_GIO = DateTimeFormatter.ofPattern("HH:mm");
     private static final DateTimeFormatter NGAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter GIO_NGAY = DateTimeFormatter.ofPattern("HH:mm, dd/MM/yyyy");
     private static final Locale VI = Locale.forLanguageTag("vi-VN");
 
-    /** Kết quả một lần tải: số liệu tổng hợp và danh sách lịch hẹn của khoảng ngày. */
+    /**
+     * Kết quả một lần tải: số liệu tổng hợp và danh sách lịch hẹn.
+     */
     record KetQua(TongHop tongHop, List<LichHen> lich) {
 
     }
@@ -93,8 +102,13 @@ public class PnlThongKeLichHenNhaSi extends JPanel {
     private final Supplier<LocalDateTime> bayGio;
 
     final JLabel lblPhuDe = new JLabel(" ");
-    /** Kỳ xem; KHOANG là tự chọn Từ – Đến. */
-    enum Ky { NGAY, TUAN, THANG, KHOANG }
+
+    /**
+     * Kỳ xem; KHOANG là tự chọn Từ – Đến.
+     */
+    enum Ky {
+        NGAY, TUAN, THANG, KHOANG
+    }
 
     final JDateChooser dcNgay = new JDateChooser();
     final JDateChooser dcTu = new JDateChooser();
@@ -113,15 +127,13 @@ public class PnlThongKeLichHenNhaSi extends JPanel {
     final JLabel lblDaDen = new JLabel("—");
     final JLabel lblHoanTat = new JLabel("—");
     final JLabel lblDaHuy = new JLabel("—");
-    final JLabel lblKhongDen = new JLabel("—");
     final JLabel lblTyLeDaDat = new JLabel(" ");
     final JLabel lblTyLeDaDen = new JLabel(" ");
     final JLabel lblTyLeHoanTat = new JLabel(" ");
     final JLabel lblTyLeDaHuy = new JLabel(" ");
-    final JLabel lblTyLeKhongDen = new JLabel(" ");
     final JLabel lblThongBao = new JLabel(" ");
     final DefaultTableModel model = new DefaultTableModel(new String[]{
-        "NGÀY GIỜ", "MÃ LỊCH", "KHÁCH HÀNG", "DỊCH VỤ", "TRẠNG THÁI"}, 0) {
+        "NGÀY", "GIỜ", "MÃ LỊCH", "KHÁCH HÀNG", "DỊCH VỤ", "TRẠNG THÁI"}, 0) {
         @Override
         public boolean isCellEditable(int row, int column) {
             return false;
@@ -137,16 +149,25 @@ public class PnlThongKeLichHenNhaSi extends JPanel {
         }
     };
 
-    /** true khi code đang tự đặt ngày, để sự kiện đổi ngày không tải lại nhiều lần. */
+    /**
+     * true khi code đang tự đặt ngày, để sự kiện đổi ngày không tải lại nhiều
+     * lần.
+     */
     private boolean dangDatNgay;
     private SwingWorker<KetQua, Void> worker;
 
+    /**
+     * Dựng trang thống kê với DAO thật.
+     */
     public PnlThongKeLichHenNhaSi() {
         // nha sĩ truyền maNhaSi = null: DAO tự giới hạn về lịch của chính nha sĩ đang đăng nhập
         this((tu, den) -> new ThongKeLichHenDAO().tongHop(tu, den, null),
                 (tu, den) -> new LichHenDAO().timKiem(tu, den, null), LocalDateTime::now);
     }
 
+    /**
+     * Dựng trang thống kê với nguồn dữ liệu cho trước.
+     */
     PnlThongKeLichHenNhaSi(BiFunction<LocalDate, LocalDate, TongHop> nguon,
             BiFunction<LocalDate, LocalDate, List<LichHen>> nguonDanhSach, Supplier<LocalDateTime> bayGio) {
         super(new BorderLayout(0, 16));
@@ -167,7 +188,9 @@ public class PnlThongKeLichHenNhaSi extends JPanel {
     }
 
     // ===================== Dựng giao diện =====================
-
+    /**
+     * Dựng tiêu đề trang.
+     */
     private JPanel taoTieuDe() {
         JPanel chu = new JPanel();
         chu.setOpaque(false);
@@ -181,6 +204,9 @@ public class PnlThongKeLichHenNhaSi extends JPanel {
         return chu;
     }
 
+    /**
+     * Dựng hàng chọn kỳ và ngày.
+     */
     private JPanel taoHangChonNgay() {
         JPanel hang = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         hang.setOpaque(false);
@@ -193,7 +219,7 @@ public class PnlThongKeLichHenNhaSi extends JPanel {
             b.setName(ten[i]);
             b.setFont(bold(13));
             b.setFocusPainted(false);
-            b.setPreferredSize(new Dimension(80, 38));
+            b.setPreferredSize(new Dimension(b == btnKhoang ? 100 : 80, 38)); // "Khoảng" dài hơn nên cần rộng hơn
             // FlatLaf tự tô nút đang chọn bằng màu riêng, nên đặt lại về teal của nhóm (như trang Báo cáo).
             b.putClientProperty("FlatLaf.style", "selectedBackground: #008991; selectedForeground: #FFFFFF");
             b.addActionListener(e -> chonKy(k));
@@ -226,6 +252,9 @@ public class PnlThongKeLichHenNhaSi extends JPanel {
         return hang;
     }
 
+    /**
+     * Thiết lập ô chọn ngày.
+     */
     private void cauHinhNgay(JDateChooser dc, String ten) {
         dc.setName(ten);
         dc.setLocale(VI);
@@ -239,26 +268,29 @@ public class PnlThongKeLichHenNhaSi extends JPanel {
         });
     }
 
-    /** 6 thẻ chia đều một hàng: tổng số lịch rồi từng trạng thái. */
+    /**
+     * Dựng hàng thẻ: tổng số lịch rồi từng trạng thái.
+     */
     private JPanel taoHangThe() {
-        JPanel hang = new JPanel(new GridLayout(1, 6, 16, 0));
+        JPanel hang = new JPanel(new GridLayout(1, 5, 16, 0));
         hang.setOpaque(false);
         lblTong.setName("tongLichHenNhaSi");
         lblDaDat.setName("soDaDatNhaSi");
         lblDaDen.setName("soDaDenNhaSi");
         lblHoanTat.setName("soHoanTatNhaSi");
         lblDaHuy.setName("soDaHuyNhaSi");
-        lblKhongDen.setName("soKhongDenNhaSi");
         hang.add(theSo("Tổng số lịch", LineIcon.Type.CALENDAR, lblTong, nhan("Trong kỳ đã chọn", font(11), MUTED),
                 TEXT));
         hang.add(theSo("Đã đặt", LineIcon.Type.CLIPBOARD, lblDaDat, lblTyLeDaDat, XANH_DUONG));
         hang.add(theSo("Đã đến", LineIcon.Type.PEOPLE, lblDaDen, lblTyLeDaDen, VANG));
         hang.add(theSo("Hoàn tất", LineIcon.Type.CHECK, lblHoanTat, lblTyLeHoanTat, XANH_LA));
         hang.add(theSo("Đã hủy", LineIcon.Type.CLIPBOARD, lblDaHuy, lblTyLeDaHuy, DO));
-        hang.add(theSo("Không đến", LineIcon.Type.CLIPBOARD, lblKhongDen, lblTyLeKhongDen, XAM));
         return hang;
     }
 
+    /**
+     * Tạo một thẻ số liệu.
+     */
     private static JPanel theSo(String tieuDe, LineIcon.Type bieuTuong, JLabel giaTri, JLabel ghiChu, Color mau) {
         SurfacePanel the = new SurfacePanel(new BorderLayout(0, 8));
         the.setBorder(new EmptyBorder(14, 16, 14, 16));
@@ -276,6 +308,9 @@ public class PnlThongKeLichHenNhaSi extends JPanel {
         return the;
     }
 
+    /**
+     * Dựng thẻ chứa bảng lịch hẹn.
+     */
     private JPanel taoTheBang() {
         SurfacePanel the = new SurfacePanel(new BorderLayout(0, 12));
         the.setBorder(new EmptyBorder(16, 18, 16, 18));
@@ -317,7 +352,7 @@ public class PnlThongKeLichHenNhaSi extends JPanel {
                 return this;
             }
         });
-        int[] rong = {120, 130, 230, 240, 120};
+        int[] rong = {110, 70, 130, 230, 240, 120};
         for (int i = 0; i < rong.length; i++) {
             tblLich.getColumnModel().getColumn(i).setPreferredWidth(rong[i]);
         }
@@ -333,37 +368,51 @@ public class PnlThongKeLichHenNhaSi extends JPanel {
         return the;
     }
 
+    /**
+     * Chọn màu theo nhãn trạng thái.
+     */
     private static Color mauTrangThai(String nhan) {
         return switch (nhan) {
-            case "Đã đặt" -> XANH_DUONG;
-            case "Đã đến" -> VANG;
-            case "Hoàn tất" -> XANH_LA;
-            case "Đã hủy" -> DO;
-            default -> XAM;
+            case "Đã đặt" ->
+                XANH_DUONG;
+            case "Đã đến" ->
+                VANG;
+            case "Hoàn tất" ->
+                XANH_LA;
+            case "Đã hủy" ->
+                DO;
+            default ->
+                XAM;
         };
     }
 
     // ===================== Khoảng ngày nhanh =====================
-
-    /** Tuần chứa {@code ngay}: thứ Hai đến Chủ nhật. */
+    /**
+     * Tuần chứa {@code ngay}: thứ Hai đến Chủ nhật.
+     */
     static LocalDate[] tuanCua(LocalDate ngay) {
         return new LocalDate[]{ngay.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)),
             ngay.with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY))};
     }
 
-    /** Tháng chứa {@code ngay}: ngày 1 đến ngày cuối tháng. */
+    /**
+     * Tháng chứa {@code ngay}: ngày 1 đến ngày cuối tháng.
+     */
     static LocalDate[] thangCua(LocalDate ngay) {
         return new LocalDate[]{ngay.withDayOfMonth(1), ngay.with(TemporalAdjusters.lastDayOfMonth())};
     }
 
     // ===================== Tải dữ liệu =====================
-
-    /** Menu Nha sĩ gọi mỗi lần mở trang: tải lại khoảng ngày đang xem. */
+    /**
+     * Menu Nha sĩ gọi mỗi lần mở trang: tải lại khoảng ngày đang xem.
+     */
     public void lamMoi() {
         taiDuLieu();
     }
 
-    /** Đặt ngày và kỳ (không phát sự kiện tự chọn) rồi tải một lần. */
+    /**
+     * Đặt ngày và kỳ (không phát sự kiện tự chọn) rồi tải một lần.
+     */
     private void datNgayVaKy(LocalDate ngay, Ky kyMoi) {
         dangDatNgay = true;
         try {
@@ -376,7 +425,10 @@ public class PnlThongKeLichHenNhaSi extends JPanel {
         taiDuLieu();
     }
 
-    /** Bấm nút kỳ: giữ khoảng đang xem khi chuyển sang Khoảng; từ Khoảng quay lại thì lấy ngày bắt đầu. */
+    /**
+     * Bấm nút kỳ: giữ khoảng đang xem khi chuyển sang Khoảng; từ Khoảng quay
+     * lại thì lấy ngày bắt đầu.
+     */
     private void chonKy(Ky kyMoi) {
         LocalDate[] hienTai = khoangHienTai();
         dangDatNgay = true;
@@ -395,6 +447,9 @@ public class PnlThongKeLichHenNhaSi extends JPanel {
         taiDuLieu();
     }
 
+    /**
+     * Tô nút kỳ đang chọn.
+     */
     private void capNhatNutKy() {
         btnNgay.setSelected(ky == Ky.NGAY);
         btnTuan.setSelected(ky == Ky.TUAN);
@@ -408,7 +463,10 @@ public class PnlThongKeLichHenNhaSi extends JPanel {
         pnlKhoang.setVisible(ky == Ky.KHOANG);
     }
 
-    /** Khoảng ngày [tu, den] theo kỳ và ngày đang chọn; phần tử {@code null} nếu chưa chọn ngày. */
+    /**
+     * Khoảng ngày [tu, den] theo kỳ và ngày đang chọn; phần tử {@code null} nếu
+     * chưa chọn ngày.
+     */
     private LocalDate[] khoangHienTai() {
         if (ky == Ky.KHOANG) {
             return new LocalDate[]{sangLocalDate(dcTu.getDate()), sangLocalDate(dcDen.getDate())};
@@ -418,12 +476,18 @@ public class PnlThongKeLichHenNhaSi extends JPanel {
             return new LocalDate[]{null, null};
         }
         return switch (ky) {
-            case NGAY -> new LocalDate[]{ngay, ngay};
-            case TUAN -> tuanCua(ngay);
-            default -> thangCua(ngay);
+            case NGAY ->
+                new LocalDate[]{ngay, ngay};
+            case TUAN ->
+                tuanCua(ngay);
+            default ->
+                thangCua(ngay);
         };
     }
 
+    /**
+     * Tải số liệu và danh sách lịch của khoảng ngày ở luồng nền.
+     */
     private void taiDuLieu() {
         LocalDate[] khoang = khoangHienTai();
         LocalDate tu = khoang[0];
@@ -474,11 +538,14 @@ public class PnlThongKeLichHenNhaSi extends JPanel {
         worker.execute();
     }
 
+    /**
+     * Đổ kết quả lên thẻ và bảng.
+     */
     private void hienThi(KetQua kq) {
         TongHop t = kq.tongHop();
         model.setRowCount(0);
         for (LichHen lh : kq.lich()) {
-            model.addRow(new Object[]{lh.getNgayGioHen().format(NGAY_GIO), lh.getMaLH(),
+            model.addRow(new Object[]{lh.getNgayGioHen().format(CELL_NGAY), lh.getNgayGioHen().format(CELL_GIO), lh.getMaLH(),
                 lh.getKhachHang().getTenKH(), lh.getDichVu().getTenDV(),
                 PnlLichHen.nhanTrangThai(lh.getTrangThai())});
         }
@@ -487,27 +554,30 @@ public class PnlThongKeLichHenNhaSi extends JPanel {
         lblDaDen.setText(String.valueOf(t.daDen()));
         lblHoanTat.setText(String.valueOf(t.hoanTat()));
         lblDaHuy.setText(String.valueOf(t.daHuy()));
-        lblKhongDen.setText(String.valueOf(t.khongDen()));
-        lblTyLeDaDat.setText(PnlThongKeLichHenNgay.tyLe(t.tyLeDaDat()));
-        lblTyLeDaDen.setText(PnlThongKeLichHenNgay.tyLe(t.tyLeDaDen()));
-        lblTyLeHoanTat.setText(PnlThongKeLichHenNgay.tyLe(t.tyLeHoanTat()));
-        lblTyLeDaHuy.setText(PnlThongKeLichHenNgay.tyLe(t.tyLeDaHuy()));
-        lblTyLeKhongDen.setText(PnlThongKeLichHenNgay.tyLe(t.tyLeKhongDen()));
+        lblTyLeDaDat.setText(tyLe(t.tyLeDaDat()));
+        lblTyLeDaDen.setText(tyLe(t.tyLeDaDen()));
+        lblTyLeHoanTat.setText(tyLe(t.tyLeHoanTat()));
+        lblTyLeDaHuy.setText(tyLe(t.tyLeDaHuy()));
         baoTinhTrang(t.coDuLieu() ? t.tong() + " lịch hẹn trong kỳ đã chọn" : KHONG_CO_LICH, MUTED);
     }
 
+    /**
+     * Hiện thông báo lỗi.
+     */
     private void hienLoi(String thongBao) {
         model.setRowCount(0);
-        for (JLabel l : new JLabel[]{lblTong, lblDaDat, lblDaDen, lblHoanTat, lblDaHuy, lblKhongDen}) {
+        for (JLabel l : new JLabel[]{lblTong, lblDaDat, lblDaDen, lblHoanTat, lblDaHuy}) {
             l.setText("—");
         }
-        for (JLabel l : new JLabel[]{lblTyLeDaDat, lblTyLeDaDen, lblTyLeHoanTat, lblTyLeDaHuy, lblTyLeKhongDen}) {
+        for (JLabel l : new JLabel[]{lblTyLeDaDat, lblTyLeDaDen, lblTyLeHoanTat, lblTyLeDaHuy}) {
             l.setText(" ");
         }
         baoTinhTrang(thongBao, DO);
     }
 
-    /** Bảng trống thì thông báo vẽ giữa bảng; có dòng thì hiện dưới bảng. */
+    /**
+     * Bảng trống thì thông báo vẽ giữa bảng; có dòng thì hiện dưới bảng.
+     */
     private void baoTinhTrang(String text, Color mau) {
         lblThongBao.setText(text);
         lblThongBao.setForeground(mau);
@@ -515,6 +585,9 @@ public class PnlThongKeLichHenNhaSi extends JPanel {
         tblLich.repaint();
     }
 
+    /**
+     * Vẽ thông báo giữa bảng khi bảng trống.
+     */
     private void veThongBaoGiuaBang(JTable bang, Graphics g) {
         String text = lblThongBao.getText();
         if (text == null || text.isBlank()) {
@@ -539,18 +612,34 @@ public class PnlThongKeLichHenNhaSi extends JPanel {
         super.removeNotify();
     }
 
+    /**
+     * Đổi ngày sang kiểu Date.
+     */
     private static Date sangDate(LocalDate ngay) {
         return Date.from(ngay.atStartOfDay(ZoneId.systemDefault()).toInstant());
     }
 
+    /**
+     * Đổi Date sang LocalDate.
+     */
     private static LocalDate sangLocalDate(Date ngay) {
         return ngay == null ? null : ngay.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
     }
 
+    /**
+     * Tạo nhãn với font và màu.
+     */
     private static JLabel nhan(String text, java.awt.Font f, Color mau) {
         JLabel l = new JLabel(text);
         l.setFont(f);
         l.setForeground(mau);
         return l;
+    }
+
+    /**
+     * Định dạng tỷ lệ phần trăm.
+     */
+    static String tyLe(double phanTram) {
+        return String.format(java.util.Locale.forLanguageTag("vi-VN"), "%.1f%% tổng số lịch", phanTram);
     }
 }

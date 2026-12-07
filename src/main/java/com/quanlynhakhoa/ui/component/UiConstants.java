@@ -3,6 +3,9 @@ package com.quanlynhakhoa.ui.component;
 import java.awt.Color;
 import java.awt.Font;
 
+/**
+ * Màu và phông chữ dùng chung của giao diện.
+ */
 public final class UiConstants {
 
     public static final Color BACKGROUND = new Color(0xF3F5F8);
@@ -17,13 +20,22 @@ public final class UiConstants {
     public static final Color RED = new Color(0xC0392B);
     public static final Color RED_LIGHT = new Color(0xFDECEA);
 
+    /**
+     * Chặn tạo đối tượng vì chỉ có hằng và hàm tĩnh.
+     */
     private UiConstants() {
     }
 
+    /**
+     * Tạo phông thường theo cỡ.
+     */
     public static Font font(int size) {
         return new Font("Segoe UI", Font.PLAIN, size);
     }
 
+    /**
+     * Tạo phông đậm theo cỡ.
+     */
     public static Font bold(int size) {
         return new Font("Segoe UI", Font.BOLD, size);
     }
